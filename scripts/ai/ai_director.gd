@@ -56,7 +56,7 @@ func setup(w: World) -> void:
 	next_expand_t = float(cfg["expand_t"])
 	next_earth_t = float(cfg["first_raid"])
 	for id: String in DataDB.planet_order:
-		known[id] = {"str": 0.0, "t": -9999.0, "nests": 0, "buildings": 0, "workers": 0, "command": false, "comp": {}, "pos": Vector3.ZERO}
+		known[id] = {"str": 0.0, "t": -9999.0, "nests": 0, "mines": 0, "buildings": 0, "workers": 0, "command": false, "comp": {}, "pos": Vector3.ZERO}
 		fail_mult[id] = 1.0
 	fleet = AIFleet.new(self)
 
@@ -92,7 +92,6 @@ func tick(dt: float) -> void:
 		_pick_home()
 		_economy(step)
 		_construction(step)
-		_tribute(step)
 		_aging()
 		_production()
 		fleet.tick(step)
@@ -159,6 +158,7 @@ func _update_knowledge() -> void:
 		var comp: Dictionary = {"rifleman": 0, "heavy": 0, "missile": 0}
 		var pos: Vector3 = Vector3.ZERO
 		var n: int = 0
+		var mines_seen: int = 0
 		for e: Entity in seen.values():
 			if e.faction != ENEMY:
 				continue
@@ -167,6 +167,8 @@ func _update_knowledge() -> void:
 				blds += 1
 				if e.type_id == "mg_nest":
 					nests += 1
+				if e.type_id == "naq_mine":
+					mines_seen += 1
 				if e.def.get("command", false):
 					cmd = true
 				pos += e.position
@@ -181,6 +183,7 @@ func _update_knowledge() -> void:
 			k["str"] = s
 			k["comp"] = comp
 		k["nests"] = nests
+		k["mines"] = mines_seen
 		k["buildings"] = blds
 		k["workers"] = workers
 		k["command"] = cmd
@@ -232,7 +235,7 @@ func _economy(_step: float) -> void:
 				idle.append(u)
 		var share: Dictionary = {"supplies": 0.34, "materials": 0.4, "naquadah": 0.26}
 		for u: Unit in idle:
-			var order: Array = ["supplies", "materials", "naquadah"]
+			var order: Array = ["naquadah"]   # supplies and materials are unlimited
 			order.sort_custom(func(a: String, b: String) -> bool:
 				return float(counts[a]) / float(share[a]) < float(counts[b]) / float(share[b]))
 			for kind: String in order:
@@ -282,6 +285,34 @@ func _build(type: String, z: PlanetZone, near: Vector3) -> Building:
 	_acted = true
 	_assign_builders(b, 2)
 	return b
+
+## Keep up to `want` working naquadah mines on a planet, one per deposit with crystals left. True if one was started.
+func _build_mine(z: PlanetZone, want: int) -> bool:
+	var have: int = 0
+	for b: Building in z.buildings:
+		if b.alive and b.faction == FACTION and b.type_id == "goauld_mine" and not b.exhausted:
+			have += 1
+	if have >= want:
+		return false
+	# only where slaves can build it: a remote site nobody works stalls all other construction
+	if _slaves(z).size() < 2:
+		return false
+	for k: String in ["naq1", "naq2", "naq3", "naq4", "naq5"]:
+		if not z.poi.has(k):
+			continue
+		var p: Vector3 = z.poi[k]
+		if z.res_amount_near(p, "naquadah", 12.0) < 300.0:
+			continue
+		var taken: bool = false
+		for b2: Building in z.buildings:
+			if b2.alive and b2.def.has("near_res") and b2.flat_dist(p) < 22.0:
+				taken = true
+				break
+		if taken:
+			continue
+		if _build("goauld_mine", z, p) != null:
+			return true
+	return false
 
 func _assign_builders(b: Building, n: int) -> void:
 	var slaves: Array = _slaves(b.zone)
@@ -355,9 +386,8 @@ func _construction(step: float) -> void:
 	if _count(h, "training_grounds") < 1:
 		if _build("training_grounds", h, spot) != null:
 			return
-	if _count(h, "slave_fields") < 2:
-		if _build("slave_fields", h, spot) != null:
-			return
+	if _build_mine(h, 2):
+		return
 	if _count(h, "storehouse") < 1:
 		if _build("storehouse", h, spot) != null:
 			return
@@ -373,9 +403,8 @@ func _construction(step: float) -> void:
 	if t > 540.0 * late and _count(h, "staff_cannon") < 4:
 		if _build("staff_cannon", h, base + Vector3(randf_range(-22, 22), 0, randf_range(8, 24))) != null:
 			return
-	if t > 600.0 * late and _count(h, "slave_fields") < 3:
-		if _build("slave_fields", h, spot) != null:
-			return
+	if t > 600.0 * late and _build_mine(h, 3):
+		return
 	# outposts
 	for z: PlanetZone in world.zone_list:
 		if z.id == home_id:
@@ -386,6 +415,8 @@ func _construction(step: float) -> void:
 		if _count(z, "storehouse") < 1 and z.poi.has("naq1"):
 			if _build("storehouse", z, (z.poi["naq1"] as Vector3).lerp(oc.position, 0.25)) != null:
 				return
+		if _build_mine(z, 2):
+			return
 		if _count(z, "staff_cannon") < 2 and t > 300.0:
 			if _build("staff_cannon", z, oc.position.lerp(z.gate_pos, 0.4)) != null:
 				return
@@ -631,7 +662,7 @@ func _strategy() -> void:
 		var k: Dictionary = known[id]
 		if not presence_known(id):
 			continue
-		var value: float = 2.0 * float(k["buildings"]) + float(k["workers"]) + (4.0 if bool(k["command"]) else 0.0) + (2.0 if id == "abydos" else 0.0) + (3.0 if (world.zones[id] as PlanetZone).has_command(FACTION) else 0.0)
+		var value: float = 4.0 * float(k.get("mines", 0)) + 2.0 * float(k["buildings"]) + float(k["workers"]) + (4.0 if bool(k["command"]) else 0.0) + (2.0 if id == "abydos" else 0.0) + (3.0 if (world.zones[id] as PlanetZone).has_command(FACTION) else 0.0)
 		var score: float = (value + 1.0) / (1.0 + float(k["str"]) * float(fail_mult[id]))
 		if score > best_score:
 			second = best
@@ -780,6 +811,8 @@ func _pick_objective(s: AISquad, z: PlanetZone, c: Vector3, own: float) -> Node3
 			score += 2.0
 			if e.def.get("command", false):
 				score += 3.0 if s.role != "raid" else 0.5
+			if e.type_id == "naq_mine":
+				score += 5.0     # Tau'ri naquadah is what Apophis wants most
 			if e.type_id == "mg_nest":
 				score += 1.5 if own > 8.0 else -2.0
 			elif own < float(_nests_near(z, e.position)) * 4.0:

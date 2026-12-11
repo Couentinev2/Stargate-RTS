@@ -11,7 +11,7 @@
     "cost": {
       "supplies": 200,
       "materials": 150,
-      "naquadah": 0
+      "naquadah": 50
     },
     "time": 45,
     "building": "sgc_command",
@@ -39,7 +39,7 @@
     "cost": {
       "supplies": 400,
       "materials": 300,
-      "naquadah": 75
+      "naquadah": 105
     },
     "time": 75,
     "building": "sgc_command",
@@ -76,7 +76,7 @@
     "cost": {
       "supplies": 200,
       "materials": 150,
-      "naquadah": 0
+      "naquadah": 50
     },
     "time": 45,
     "building": "barracks",
@@ -104,7 +104,7 @@
     "cost": {
       "supplies": 400,
       "materials": 300,
-      "naquadah": 75
+      "naquadah": 105
     },
     "time": 75,
     "building": "barracks",
@@ -137,7 +137,7 @@
     "cost": {
       "supplies": 200,
       "materials": 150,
-      "naquadah": 0
+      "naquadah": 50
     },
     "time": 45,
     "building": "barracks",
@@ -165,7 +165,7 @@
     "cost": {
       "supplies": 400,
       "materials": 300,
-      "naquadah": 75
+      "naquadah": 105
     },
     "time": 75,
     "building": "barracks",
@@ -194,7 +194,7 @@
     "cost": {
       "supplies": 400,
       "materials": 300,
-      "naquadah": 75
+      "naquadah": 105
     },
     "time": 75,
     "building": "armory",
@@ -232,7 +232,7 @@
     "cost": {
       "supplies": 150,
       "materials": 100,
-      "naquadah": 0
+      "naquadah": 40
     },
     "time": 45,
     "desc": "Kevlar vests. +10% infantry HP."
@@ -259,7 +259,7 @@
     "cost": {
       "supplies": 250,
       "materials": 200,
-      "naquadah": 0
+      "naquadah": 70
     },
     "time": 60,
     "desc": "Ceramic trauma plates. Another +10% infantry HP.",
@@ -287,7 +287,7 @@
     "cost": {
       "supplies": 400,
       "materials": 300,
-      "naquadah": 75
+      "naquadah": 105
     },
     "time": 75,
     "desc": "Armour woven with trinium fibre. Another +10% infantry HP.",
@@ -314,7 +314,7 @@
     "cost": {
       "supplies": 100,
       "materials": 150,
-      "naquadah": 0
+      "naquadah": 40
     },
     "time": 45,
     "desc": "Armour-piercing rounds. +10% small-arms damage."
@@ -340,7 +340,7 @@
     "cost": {
       "supplies": 200,
       "materials": 250,
-      "naquadah": 0
+      "naquadah": 70
     },
     "time": 60,
     "desc": "Hollow-point and tracer mixes. Another +10%.",
@@ -368,7 +368,7 @@
     "cost": {
       "supplies": 300,
       "materials": 400,
-      "naquadah": 75
+      "naquadah": 105
     },
     "time": 75,
     "desc": "Naquadah-tipped rounds and warheads. Another +10%, missiles too.",
@@ -396,7 +396,7 @@
     "cost": {
       "supplies": 250,
       "materials": 150,
-      "naquadah": 0
+      "naquadah": 60
     },
     "time": 60,
     "desc": "Offworld lessons fed back into training. Units train 20% faster."
@@ -413,7 +413,7 @@
     "cost": {
       "supplies": 200,
       "materials": 150,
-      "naquadah": 0
+      "naquadah": 50
     },
     "time": 45,
     "building": "palace",
@@ -437,7 +437,7 @@
     "cost": {
       "supplies": 200,
       "materials": 150,
-      "naquadah": 0
+      "naquadah": 50
     },
     "time": 45,
     "building": "training_grounds",
@@ -465,7 +465,7 @@
     "cost": {
       "supplies": 400,
       "materials": 300,
-      "naquadah": 75
+      "naquadah": 105
     },
     "time": 75,
     "building": "training_grounds",
@@ -498,7 +498,7 @@
     "cost": {
       "supplies": 200,
       "materials": 150,
-      "naquadah": 0
+      "naquadah": 50
     },
     "time": 45,
     "building": "training_grounds",
@@ -526,7 +526,7 @@
     "cost": {
       "supplies": 400,
       "materials": 300,
-      "naquadah": 75
+      "naquadah": 105
     },
     "time": 75,
     "building": "training_grounds",
@@ -555,7 +555,7 @@
     "cost": {
       "supplies": 400,
       "materials": 300,
-      "naquadah": 75
+      "naquadah": 105
     },
     "time": 75,
     "building": "glider_pad",
@@ -591,7 +591,7 @@
     "cost": {
       "supplies": 150,
       "materials": 100,
-      "naquadah": 25
+      "naquadah": 40
     },
     "time": 45,
     "desc": "Heavier chain and plate. +10% Jaffa and Serpent Guard HP."
@@ -617,7 +617,7 @@
     "cost": {
       "supplies": 150,
       "materials": 100,
-      "naquadah": 25
+      "naquadah": 40
     },
     "time": 45,
     "desc": "Tuned focusing crystals. +10% staff and cannon damage."
@@ -642,7 +642,7 @@
     "cost": {
       "supplies": 250,
       "materials": 200,
-      "naquadah": 50
+      "naquadah": 70
     },
     "time": 60,
     "desc": "Heavier chain and plate. +10% Jaffa and Serpent Guard HP.",
@@ -669,7 +669,7 @@
     "cost": {
       "supplies": 250,
       "materials": 200,
-      "naquadah": 50
+      "naquadah": 70
     },
     "time": 60,
     "desc": "Tuned focusing crystals. +10% staff and cannon damage.",
@@ -695,7 +695,7 @@
     "cost": {
       "supplies": 400,
       "materials": 300,
-      "naquadah": 100
+      "naquadah": 105
     },
     "time": 75,
     "desc": "Heavier chain and plate. +10% Jaffa and Serpent Guard HP.",
@@ -722,7 +722,7 @@
     "cost": {
       "supplies": 400,
       "materials": 300,
-      "naquadah": 100
+      "naquadah": 105
     },
     "time": 75,
     "desc": "Tuned focusing crystals. +10% staff and cannon damage.",

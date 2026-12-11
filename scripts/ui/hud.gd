@@ -527,16 +527,13 @@ func _refresh() -> void:
 	age_btn.text = "AGE %s" % GameState.AGE_ROMAN[ag]
 	age_btn.modulate = Color(1.0, 0.9, 0.4) if ag < GameState.MAX_AGE and GameState.age_locked("tauri") == "" and not GameState.flags.has("aging_tauri") else Color.WHITE
 	for k: String in res_labels:
-		(res_labels[k] as Label).text = str(int(float(f["res"][k])))
+		(res_labels[k] as Label).text = "∞" if GameState.is_infinite(k) else str(int(float(f["res"][k])))
 	_bonus_t -= 1
 	if _bonus_t <= 0:
 		_bonus_t = 30
-		var tip: String = "Income\nPentagon funding: +50 Supplies / min"
+		var tip: String = "Supplies and Materials: unlimited (Earth's industry).\nNaquadah is not found on Earth: mine it off-world, trade with allies or take Goa'uld mines.\nNaquadah income, last minute: %d" % int(round(GameState.naq_per_min("tauri")))
 		for line: String in GameState.bonus_lines("tauri"):
 			tip += "\n" + line
-		for b: Building in world.zones["earth"].buildings:
-			if b.alive and b.faction == "tauri" and b.def.has("production"):
-				tip += "\n%s (Lv %d): +%d %s / min" % [str(b.def["name"]), b.level, int(round(b.production_rate())), str(b.def["production"]["res"]).capitalize()]
 		for ir: Control in res_icons:
 			ir.tooltip_text = tip
 		for l: Label in res_labels.values():

@@ -99,9 +99,9 @@
     },
     "tollan": {
       "bonus": {
-        "materials": 30
+        "naquadah": 30
       },
-      "bonus_text": "+30 Materials / min (ore from the mines)",
+      "bonus_text": "+30 Naquadah / min (the old Goa'uld ore mines)",
       "name": "P3R-636",
       "subtitle": "Goa'uld naquadah mine",
       "designation": "P3R-636",

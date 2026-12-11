@@ -7,6 +7,7 @@ const HEIGHTS: Dictionary = {
 	"research_lab": 5.5, "mg_nest": 2.4, "palace": 20.0, "garrison": 9.0, "slave_quarters": 4.0, "storehouse": 5.0,
 	"slave_fields": 1.6, "training_grounds": 6.5, "glider_pad": 4.5, "staff_cannon": 5.0, "nagada_gate": 1.0,
 	"plasma_turret": 3.6, "requisitions": 4.0, "fabrication": 4.6, "infirmary": 4.0, "naq_generator": 5.0,
+	"naq_mine": 7.5, "goauld_mine": 4.5,
 }
 
 static func height_of(type: String) -> float:
@@ -30,6 +31,7 @@ static func _gstone() -> Material: return Kit.tmat("g_stone", "sandstone", Color
 static func _gdark() -> Material: return Kit.tmat("g_dark", "volcanic_rock", Color(0.42, 0.4, 0.44), 0.2, 0.3, 0.6)
 static func _gold() -> Material: return Kit.mat("g_gold", Color(0.95, 0.7, 0.24), 0.26, 1.0)
 static func _plasma() -> Material: return Kit.mat("g_plasma", Color(1.0, 0.5, 0.1), 0.3, 0.0, Color(1.0, 0.45, 0.08), 3.5)
+static func _naq() -> Material: return Kit.mat("b_naq", Color(0.3, 0.95, 0.75), 0.25, 0.0, Color(0.25, 1.0, 0.7), 3.0)
 static func _fire() -> Material: return Kit.mat("d_fire", Color(1.0, 0.5, 0.1), 0.5, 0.0, Color(1.0, 0.45, 0.1), 4.0)
 
 static func _sandbags(n: Node3D, w: float, d: float, y: float = 0.25) -> void:
@@ -445,6 +447,37 @@ static func build(type: String, faction: String, size: Vector2i) -> Node3D:
 			Kit.cyl(st, 0.28, 3.6, Vector3(0, 1.6, 0.8), _gold(), 8, 0.6, Vector3(-55, 0, 0))
 			Kit.sphere(st, 0.32, Vector3(0, 3.0, 1.8), _plasma())
 			_brazier(n, Vector3(w * 0.4, 0.9, d * 0.4))
+		"naq_mine":
+			# steel headframe over a shaft, ore carts of glowing crystal, a conveyor and a generator
+			Kit.box(n, Vector3(w - 0.3, 0.25, d - 0.3), Vector3(0, 0.05, 0), _slab())
+			Kit.box(n, Vector3(1.6, 0.2, 1.6), Vector3(-0.5, 0.25, -0.4), _dark())
+			for sx: float in [-1.2, 0.2]:
+				for sz: float in [-1.1, 0.3]:
+					Kit.cyl(n, 0.1, 6.6, Vector3(sx, 3.3, sz), _steel(), 6, 1.0, Vector3(sz * 3.0, 0, -sx * 3.0))
+			Kit.box(n, Vector3(1.8, 0.25, 1.8), Vector3(-0.5, 6.6, -0.4), _steel())
+			Kit.cyl(n, 0.55, 0.3, Vector3(-0.5, 7.0, -0.4), _yellow(), 12, 1.0, Vector3(90, 0, 0))
+			Kit.box(n, Vector3(0.5, 0.25, 2.6), Vector3(0.9, 1.1, 0.6), _steel(), Vector3(-22, 0, 0))
+			for i: int in 2:
+				var cx: float = 0.6 + float(i) * 0.9
+				Kit.box(n, Vector3(0.7, 0.45, 0.9), Vector3(cx, 0.5, 1.3), _olive_dk())
+				Kit.sphere(n, 0.28, Vector3(cx, 0.85, 1.3), _naq(), Vector3(1.0, 0.7, 1.0))
+			Kit.box(n, Vector3(0.9, 1.0, 0.8), Vector3(1.0, 0.6, -1.0), _olive())
+			Kit.omni(n, Vector3(0.8, 1.4, 1.2), Color(0.3, 1.0, 0.75), 1.2, 6.0)
+			_flag(n, Vector3(-1.3, 0, 1.3), 3.2, _blue())
+		"goauld_mine":
+			# stone pit with a gold derrick and crystal baskets
+			Kit.box(n, Vector3(w - 0.3, 0.3, d - 0.3), Vector3(0, 0.05, 0), _gdark())
+			Kit.box(n, Vector3(1.6, 0.4, 1.6), Vector3(0, 0.25, 0), _dark())
+			for a: float in [0.0, 120.0, 240.0]:
+				var dv: Vector3 = Vector3(cos(deg_to_rad(a)), 0, sin(deg_to_rad(a))) * 1.1
+				Kit.cyl(n, 0.12, 4.4, dv + Vector3(0, 2.0, 0), _gold(), 6, 0.6, Vector3(dv.z * 14.0, 0, -dv.x * 14.0))
+			Kit.sphere(n, 0.35, Vector3(0, 4.2, 0), _gold())
+			for i: int in 3:
+				var bp: Vector3 = Vector3(-1.2 + float(i) * 1.2, 0.5, d * 0.5 - 0.7)
+				Kit.cyl(n, 0.35, 0.5, bp, _wood(), 8, 0.8)
+				Kit.sphere(n, 0.22, bp + Vector3(0, 0.35, 0), _naq())
+			_brazier(n, Vector3(-w * 0.4, 0.9, -d * 0.4))
+			Kit.omni(n, Vector3(0, 1.2, 1.0), Color(0.3, 1.0, 0.75), 1.0, 5.0)
 		_:
 			Kit.box(n, Vector3(w - 0.4, 3.0, d - 0.4), Vector3(0, 1.5, 0), _conc())
 	set_level(n, type, 1)

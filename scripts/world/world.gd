@@ -39,6 +39,7 @@ var weather: Weather = null
 var load_data: Dictionary = {}   # set before add_child to rebuild a saved game
 var transits: Array = []        # [unit, dest zone id, seconds left]: SGC <-> Area 51 transport
 const TRANSPORT_TIME: float = 30.0
+const ABYDOS_TRADE: float = 45.0   # naquadah per minute from the Abydos alliance
 const KINSEY_TIME: float = 300.0   # seconds the Goa'uld must hold every world before the program is shut down
 
 func _ready() -> void:
@@ -122,7 +123,7 @@ func _spawn_start() -> void:
 	place_near("slave_quarters", "goauld", ch, ch.poi["base2"], true)
 	place_near("slave_quarters", "goauld", ch, ch.poi["base2"] + Vector3(10, 0, 0), true)
 	place_near("storehouse", "goauld", ch, ch.poi["base1"] + Vector3(-18, 0, -14), true)
-	place_near("slave_fields", "goauld", ch, ch.poi["base2"] + Vector3(4, 0, -16), true)
+	place_near("goauld_mine", "goauld", ch, ch.poi["naq1"] + Vector3(12, 0, 10), true)
 	place_near("staff_cannon", "goauld", ch, ch.gate_pos + Vector3(-17, 0, 14), true)
 	place_near("staff_cannon", "goauld", ch, ch.gate_pos + Vector3(17, 0, 14), true)
 	for i: int in 8:
@@ -134,6 +135,8 @@ func _spawn_start() -> void:
 	var tl: PlanetZone = zones["tollan"]
 	place_near("garrison", "goauld", tl, tl.poi["outpost"], true)
 	place_near("storehouse", "goauld", tl, tl.poi["naq1"] + Vector3(-12, 0, -4), true)
+	place_near("goauld_mine", "goauld", tl, tl.poi["naq1"] + Vector3(-10, 0, 6), true)
+	place_near("staff_cannon", "goauld", tl, tl.poi["naq1"] + Vector3(-4, 0, -12), true)
 	place_near("staff_cannon", "goauld", tl, tl.poi["outpost"] + Vector3(-14, 0, -10), true)
 	place_near("staff_cannon", "goauld", tl, tl.poi["outpost"] + Vector3(4, 0, -16), true)
 	for i: int in 4:
@@ -263,13 +266,9 @@ func sim_tick(dt: float) -> void:
 
 func _second() -> void:
 	GameState.roll_income()
-	# Pentagon funding and planetary trickles
-	var per_min: float = 50.0
-	for id: String in zones:
-		var o: String = GameState.owner_of(id)
-		if id != "earth" and (o == "tauri" or o == "allied"):
-			per_min += float(DataDB.planets[id]["funding_per_min"])
-	GameState.add_res("tauri", "supplies", per_min / 60.0, false, "Pentagon funding")
+	# Abydonian trade: once allied, Nagada ships naquadah through the gate while the Goa'uld don't hold Abydos
+	if GameState.flags.has("abydos_allied") and GameState.owner_of("abydos") != "goauld":
+		GameState.add_res("tauri", "naquadah", ABYDOS_TRADE / 60.0, false, "Abydonian trade")
 	# planet control bonuses (Abydos counts when allied too)
 	for id: String in zones:
 		var bf: String = GameState.bonus_faction(id)
@@ -308,9 +307,8 @@ func _check_pois() -> void:
 		for u: Unit in he.units_near(he.snap(he.poi["ruins"]), 13.0):
 			if u.faction == "tauri" and not u.probe:
 				GameState.flags["ruins"] = true
-				GameState.add_res("tauri", "materials", 300.0)
-				GameState.add_res("tauri", "naquadah", 100.0)
-				EventBus.alert.emit("The meeting hall of the four races! Salvaged +300 Materials and +100 Naquadah.", "discovery", "heliopolis", he.poi["ruins"])
+				GameState.add_res("tauri", "naquadah", 200.0, false, "Heliopolis salvage")
+				EventBus.alert.emit("The meeting hall of the four races! Salvaged +200 Naquadah from the ruins.", "discovery", "heliopolis", he.poi["ruins"])
 				Audio.play_ui("discovery")
 				break
 
@@ -352,9 +350,10 @@ func gift_abydos() -> String:
 		return "Abydos is already allied"
 	if not (zones["abydos"] as PlanetZone).has_command("tauri"):
 		return "Build a Forward Operating Base on Abydos first"
-	if not GameState.spend("tauri", {"supplies": 300}):
-		return "Not enough Supplies (300)"
-	ally_abydos("Your gift of supplies is welcomed.")
+	# supplies are no object for Earth; what Nagada needs is someone who can speak with them
+	if not GameState.flags.has("research_translate_cartouche") and not GameState.flags.has("research_alien_languages"):
+		return "Nobody can speak with the Abydonians yet: translate the cartouche or research Alien Languages"
+	ally_abydos("Medicine, food and tools arrive through the gate, and this time someone can explain why.")
 	return ""
 
 # ------------------------------------------------------------------ gate network
@@ -702,6 +701,18 @@ func count_buildings(faction: String, type: String, built_only: bool = false) ->
 	return n
 
 ## Extra production multiplier for Earth buildings (Naquadah Generator Room).
+## Logistics bonus from Earth's Requisitions Office ("train") or Fabrication Shop ("build"):
+## the best building's level rate, +15% of it per Engineer on staff, +25% with a Naquadah Generator Room.
+func logistics(faction: String, kind: String) -> float:
+	var best: float = 0.0
+	var z: PlanetZone = zones["earth"]
+	for b: Building in z.buildings:
+		if b.alive and b.built and b.faction == faction and b.def.has("logistics") and str(b.def["logistics"]["kind"]) == kind:
+			var rates: Array = b.def["logistics"]["rates"]
+			var r: float = float(rates[clampi(b.level - 1, 0, rates.size() - 1)]) * (1.0 + Building.STAFF_BONUS * float(b.staff_working()))
+			best = maxf(best, r)
+	return best * (1.0 + earth_boost(faction))
+
 func earth_boost(faction: String) -> float:
 	var z: PlanetZone = zones["earth"]
 	for b: Building in z.buildings:

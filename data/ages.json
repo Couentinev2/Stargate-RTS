@@ -7,33 +7,83 @@
     },
     {
       "name": "Offworld Operations",
-      "cost": {"supplies": 500, "materials": 400}, "time": 60,
+      "cost": {
+        "supplies": 500,
+        "materials": 400,
+        "naquadah": 135
+      },
+      "time": 60,
       "reqs": [
-        {"type": "artifacts", "n": 1, "text": "Deliver 1 artifact to the Research Lab"},
-        {"type": "offworld_fob", "text": "Build a FOB on an offworld planet"}
+        {
+          "type": "artifacts",
+          "n": 1,
+          "text": "Deliver 1 artifact to the Research Lab"
+        },
+        {
+          "type": "offworld_fob",
+          "text": "Build a FOB on an offworld planet"
+        }
       ],
       "quote": "Teams go out every day now. The galaxy is bigger, and less friendly, than the briefings said.",
       "unlocks": "Missile Team, Infirmary, Sector C, Level 2 production, Tier II unit lines."
     },
     {
       "name": "Reverse Engineering",
-      "cost": {"supplies": 1200, "materials": 1000, "naquadah": 250}, "time": 90,
+      "cost": {
+        "supplies": 1200,
+        "materials": 1000,
+        "naquadah": 330
+      },
+      "time": 90,
       "reqs": [
-        {"type": "artifact", "id": "staff_weapon", "text": "Deliver a Staff Weapon"},
-        {"type": "artifact", "id": "zat", "text": "Deliver a Zat'nik'tel"},
-        {"type": "artifacts", "n": 3, "text": "Deliver 3 different artifacts"},
-        {"type": "planets", "n": 2, "text": "Control or ally 2 offworld planets"}
+        {
+          "type": "artifact",
+          "id": "staff_weapon",
+          "text": "Deliver a Staff Weapon"
+        },
+        {
+          "type": "artifact",
+          "id": "zat",
+          "text": "Deliver a Zat'nik'tel"
+        },
+        {
+          "type": "artifacts",
+          "n": 3,
+          "text": "Deliver 3 different artifacts"
+        },
+        {
+          "type": "planets",
+          "n": 2,
+          "text": "Control or ally 2 offworld planets"
+        }
       ],
       "quote": "Take their weapons apart. Learn how they think. Then build our own.",
       "unlocks": "Area 51, Naquadah Generator Room, Sector D, Level 3 production, Tier III unit lines, Plasma Turret."
     },
     {
       "name": "Space Command",
-      "cost": {"supplies": 2500, "materials": 2000, "naquadah": 800}, "time": 120,
+      "cost": {
+        "supplies": 2500,
+        "materials": 2000,
+        "naquadah": 800
+      },
+      "time": 120,
       "reqs": [
-        {"type": "artifact", "id": "glider_wreckage", "text": "Deliver Death Glider Wreckage"},
-        {"type": "artifact", "id": "hyperdrive_core", "text": "Deliver a Goa'uld Hyperdrive Core"},
-        {"type": "building", "id": "research_complex", "text": "Build the Area 51 Research Complex"}
+        {
+          "type": "artifact",
+          "id": "glider_wreckage",
+          "text": "Deliver Death Glider Wreckage"
+        },
+        {
+          "type": "artifact",
+          "id": "hyperdrive_core",
+          "text": "Deliver a Goa'uld Hyperdrive Core"
+        },
+        {
+          "type": "building",
+          "id": "research_complex",
+          "text": "Build the Area 51 Research Complex"
+        }
       ],
       "quote": "Earth is no longer only defended at the gate. Now we can meet them in orbit.",
       "unlocks": "Hangar (X-302), Shipyard (Prometheus), Orbital Defense Battery, Age IV techs."
@@ -47,28 +97,57 @@
     },
     {
       "name": "Expanding Dominion",
-      "cost": {"supplies": 600, "materials": 500}, "time": 60,
+      "cost": {
+        "supplies": 600,
+        "materials": 500,
+        "naquadah": 165
+      },
+      "time": 60,
       "reqs": [
-        {"type": "planets", "n": 2, "text": "Control 2 planets"}
+        {
+          "type": "planets",
+          "n": 2,
+          "text": "Control 2 planets"
+        }
       ],
       "quote": "More worlds, more slaves, more naquadah. The Tau'ri are an insult to be corrected.",
       "unlocks": "Death Gliders, Tier II unit lines."
     },
     {
       "name": "Al'kesh Squadrons",
-      "cost": {"supplies": 1300, "materials": 800, "naquadah": 700}, "time": 90,
+      "cost": {
+        "supplies": 1300,
+        "materials": 800,
+        "naquadah": 700
+      },
+      "time": 90,
       "reqs": [
-        {"type": "any", "text": "Control 3 planets, or hold Age II for 11 minutes", "of": [
-          {"type": "planets", "n": 3},
-          {"type": "age_time", "t": 660}
-        ]}
+        {
+          "type": "any",
+          "text": "Control 3 planets, or hold Age II for 11 minutes",
+          "of": [
+            {
+              "type": "planets",
+              "n": 3
+            },
+            {
+              "type": "age_time",
+              "t": 660
+            }
+          ]
+        }
       ],
       "quote": "Bombers darken the sky over every world that dares to resist.",
       "unlocks": "Al'kesh bombers, Tier III unit lines."
     },
     {
       "name": "Ha'tak Armada",
-      "cost": {"supplies": 3000, "materials": 2400, "naquadah": 1000}, "time": 120,
+      "cost": {
+        "supplies": 3000,
+        "materials": 2400,
+        "naquadah": 1000
+      },
+      "time": 120,
       "reqs": [],
       "quote": "A golden pyramid hangs over the world. Its shadow is the last thing many will see.",
       "unlocks": "Ha'tak motherships."

@@ -1,6 +1,6 @@
 class_name EconomyPanel
 extends ScreenPanel
-## Economy overview (F8): income per minute by source, Earth production buildings with staffing,
+## Economy overview (F8): naquadah income by source, mines and their deposits, Earth logistics,
 ## planet bonuses, and where the Engineers are.
 
 const RES_NAMES: Dictionary = {"supplies": "Supplies", "materials": "Materials", "naquadah": "Naquadah"}
@@ -12,12 +12,6 @@ func _process(_d: float) -> void:
 	# keep the numbers live while open (about twice a second)
 	if visible and Engine.get_process_frames() % 30 == 0:
 		refresh()
-
-static func _fmt(d: Dictionary) -> Array:
-	var out: Array = []
-	for k: String in ["supplies", "materials", "naquadah"]:
-		out.append("%d" % roundi(float(d.get(k, 0.0))) if float(d.get(k, 0.0)) >= 0.5 else "-")
-	return out
 
 func _row(grid: GridContainer, cells: Array, col: Color = UiTheme.TEXT, bold: bool = false) -> void:
 	for i: int in cells.size():
@@ -41,39 +35,51 @@ func _sync() -> void:
 	var w: World = hud.world
 	if w == null:
 		return
-	# income
-	add_label(body, "INCOME PER MINUTE (last 60 s)", 20, UiTheme.YELLOW, UiTheme.font_bold())
-	var g: GridContainer = _grid(4)
-	_row(g, ["Source", "Supplies", "Materials", "Naquadah"], UiTheme.DIM, true)
+	add_label(body, "Supplies and Materials are unlimited: Earth's industry backs the program. Naquadah is the one thing Earth cannot make.", 15, UiTheme.DIM)
+	# naquadah income
+	add_label(body, "NAQUADAH PER MINUTE (last 60 s)", 20, UiTheme.YELLOW, UiTheme.font_bold())
+	var g: GridContainer = _grid(2)
+	_row(g, ["Source", "Naquadah"], UiTheme.DIM, true)
 	var inc: Dictionary = GameState.income_per_min("tauri")
 	var srcs: Array = inc.keys()
 	srcs.sort()
-	var total: Dictionary = {}
-	for s: String in srcs:
-		_row(g, [s] + _fmt(inc[s]))
-		for k: String in inc[s]:
-			total[k] = float(total.get(k, 0.0)) + float(inc[s][k])
-	if srcs.is_empty():
-		_row(g, ["(no income yet)", "-", "-", "-"], UiTheme.DIM)
-	_row(g, ["TOTAL"] + _fmt(total), UiTheme.GREEN, true)
-	# production buildings
+	var total: float = 0.0
+	for s2: String in srcs:
+		var v: float = float((inc[s2] as Dictionary).get("naquadah", 0.0))
+		if v < 0.5:
+			continue
+		_row(g, [s2, "%d" % roundi(v)])
+		total += v
+	if total < 0.5:
+		_row(g, ["(no naquadah income yet)", "-"], UiTheme.DIM)
+	_row(g, ["TOTAL", "%d" % roundi(total)], UiTheme.GREEN, true)
+	# mines
 	add_label(body, "")
-	add_label(body, "PRODUCTION BUILDINGS", 20, UiTheme.YELLOW, UiTheme.font_bold())
-	var g2: GridContainer = _grid(4)
-	_row(g2, ["Building", "Output / min", "Staff", "Level"], UiTheme.DIM, true)
-	var any_prod: bool = false
+	add_label(body, "NAQUADAH MINES", 20, UiTheme.YELLOW, UiTheme.font_bold())
+	var g2: GridContainer = _grid(5)
+	_row(g2, ["Mine", "Output / min", "Staff", "Level", "Deposit left"], UiTheme.DIM, true)
+	var any_mine: bool = false
 	for z: PlanetZone in w.zone_list:
 		for b: Building in z.buildings:
-			if b.alive and b.faction == "tauri" and b.def.has("production"):
-				any_prod = true
-				var res_name: String = str(RES_NAMES.get(str(b.def["production"]["res"]), ""))
-				_row(g2, ["%s (%s)%s" % [str(b.def["name"]), str(z.def["name"]), "" if b.built else "  - under construction"],
-					"%.0f %s" % [b.production_rate(), res_name], "%d / %d" % [b.staff_working(), b.staff_slots()], b.level_name()])
-	if not any_prod:
-		_row(g2, ["None yet. Production rooms at the SGC make resources on their own; Engineers assigned as staff raise their output.", "", "", ""], UiTheme.DIM)
+			if b.alive and b.faction == "tauri" and b.type_id == "naq_mine":
+				any_mine = true
+				var left: float = z.res_amount_near(b.position, "naquadah", float(b.def["production"]["drain"]) + b.radius)
+				var state: String = "" if b.built else "  - under construction"
+				if b.exhausted or (b.built and left <= 0.0):
+					state = "  - deposit exhausted"
+				_row(g2, ["%s%s" % [str(z.def["name"]), state], "%.0f" % (b.production_rate() if not b.exhausted else 0.0),
+					"%d / %d" % [b.staff_working(), b.staff_slots()], b.level_name(), "%d" % roundi(left)], UiTheme.TEXT if not b.exhausted else UiTheme.DIM)
+	if not any_mine:
+		_row(g2, ["None yet. Build a Naquadah Mine (K) next to naquadah crystals on another world, then guard it.", "", "", "", ""], UiTheme.DIM)
+	if not GameState.flags.has("abydos_allied"):
+		add_label(body, "Allied Abydonians would trade %d Naquadah a minute: build a FOB on Abydos and Send Aid, or drive the Goa'uld raiders off." % int(World.ABYDOS_TRADE), 15, UiTheme.DIM)
+	# logistics
+	add_label(body, "")
+	add_label(body, "LOGISTICS (EARTH)", 20, UiTheme.YELLOW, UiTheme.font_bold())
+	add_label(body, "Training speed +%d%% (Requisitions Office)    Construction speed +%d%% (Fabrication Shop)" % [roundi(w.logistics("tauri", "train") * 100.0), roundi(w.logistics("tauri", "build") * 100.0)], 16, UiTheme.TEXT)
 	var boost: float = w.earth_boost("tauri")
 	if boost > 0.0:
-		add_label(body, "Earth production boost from support buildings: +%d%%" % roundi(boost * 100.0), 15, UiTheme.GREEN)
+		add_label(body, "Naquadah Generator Room: logistics bonuses +%d%%" % roundi(boost * 100.0), 15, UiTheme.GREEN)
 	# planet bonuses
 	add_label(body, "")
 	add_label(body, "PLANET BONUSES", 20, UiTheme.YELLOW, UiTheme.font_bold())
@@ -86,7 +92,7 @@ func _sync() -> void:
 	add_label(body, "")
 	add_label(body, "ENGINEERS", 20, UiTheme.YELLOW, UiTheme.font_bold())
 	var g3: GridContainer = _grid(4)
-	_row(g3, ["Planet", "Gathering", "Building / staff", "Idle"], UiTheme.DIM, true)
+	_row(g3, ["Planet", "Digging / gathering", "Building / staff", "Idle"], UiTheme.DIM, true)
 	for z2: PlanetZone in w.zone_list:
 		var ga: int = 0
 		var bu: int = 0

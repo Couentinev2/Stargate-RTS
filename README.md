@@ -14,6 +14,10 @@ You run Stargate Command: gather resources under the mountain, dial other worlds
 
 Phase 2 (tag `phase2-m10`): four ages per faction, artifacts and an Archive, Tier II/III unit lines with veterancy, a 200 m SGC with sectors, 400-500 m planets, Area 51, X-302s, Al'kesh, the Prometheus and Ha'taks in orbit, weather, save/load, game speed, a tech tree and an economy screen. See [PHASE2_REPORT.md](PHASE2_REPORT.md) for what's new, measurements and known issues. The v1 prototype is tagged `v1-prototype` ([MORNING_REPORT.md](MORNING_REPORT.md)).
 
+## Economy
+
+Supplies and Materials are unlimited (∞): Earth's industry backs the Stargate program. Naquadah is the scarce resource, and Earth has none. Mine it off-world (mines run dry, and the Goa'uld come for them), trade for it by allying with the Abydonians, or take the Goa'uld mines. Ages, techs, unit lines and ships cost naquadah.
+
 ## Run it
 
 1. Download **Godot 4.8 stable** (standard build) from <https://godotengine.org/download> or the [GitHub releases](https://github.com/godotengine/godot/releases).
@@ -30,7 +34,7 @@ The engine binary is not stored in this repository.
 | Groups | ARMY button or Ctrl+A: every combat unit on the planet. + GROUP button or Ctrl+1-9 saves the selection; click the group number (or press 1-9) to select it, double-click to look at it, right-click to replace it |
 | Orders | right-click: move, attack, gather, build, enter an open gate |
 | A / S / H | attack-move / stop / hold |
-| B | build menu (Engineers) |
+| B | build menu (Engineers); K in it builds a Naquadah Mine next to crystals off-world |
 | G | send the selection through the Stargate |
 | F1-F5, Tab | jump to a planet, galaxy map |
 | V | send a MALP (Stargate selected) |

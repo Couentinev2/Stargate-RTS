@@ -119,7 +119,9 @@
     },
     "dropoff": true,
     "sight": 14,
-    "desc": "A never-ending, slow source of Supplies worked by one Engineer."
+    "desc": "A never-ending, slow source of Supplies worked by one Engineer.",
+    "buildable": false,
+    "obsolete": true
   },
   "barracks": {
     "name": "Barracks",
@@ -357,7 +359,9 @@
     },
     "dropoff": true,
     "sight": 14,
-    "desc": "Fields worked by slaves; an endless trickle of Supplies."
+    "desc": "Fields worked by slaves; an endless trickle of Supplies.",
+    "buildable": false,
+    "obsolete": true
   },
   "training_grounds": {
     "name": "Jaffa Training Grounds",
@@ -498,14 +502,6 @@
     "earth_only": true,
     "age": 1,
     "limit": 2,
-    "production": {
-      "res": "supplies",
-      "rates": [
-        30,
-        60,
-        100
-      ]
-    },
     "staff": 3,
     "levels": [
       {},
@@ -528,7 +524,15 @@
         "time": 60
       }
     ],
-    "desc": "Pentagon paperwork, turned into crates. Produces Supplies over time. Up to 3 Engineers can staff it (+15% each). Earth only, at most 2."
+    "desc": "Paperwork, budgets and supply chains. Every unit trains 15/30/45% faster (levels 1-3), +15% of that per Engineer on staff. Earth only.",
+    "logistics": {
+      "kind": "train",
+      "rates": [
+        0.15,
+        0.3,
+        0.45
+      ]
+    }
   },
   "fabrication": {
     "name": "Fabrication Shop",
@@ -550,14 +554,6 @@
     "earth_only": true,
     "age": 1,
     "limit": 2,
-    "production": {
-      "res": "materials",
-      "rates": [
-        20,
-        40,
-        70
-      ]
-    },
     "staff": 3,
     "levels": [
       {},
@@ -580,7 +576,15 @@
         "time": 60
       }
     ],
-    "desc": "Machine shop that turns scrap and rock into building stock. Produces Materials over time. Up to 3 Engineers can staff it (+15% each). Earth only, at most 2."
+    "desc": "Prefabricated parts. Every construction goes 15/30/45% faster (levels 1-3), +15% of that per Engineer on staff. Earth only.",
+    "logistics": {
+      "kind": "build",
+      "rates": [
+        0.15,
+        0.3,
+        0.45
+      ]
+    }
   },
   "infirmary": {
     "name": "Infirmary",
@@ -632,7 +636,7 @@
     "requires": "research_naq_generator",
     "requires_text": "Needs the Naquadah Generator research (deliver a Naquadah Sample)",
     "boost": 0.25,
-    "desc": "Reverse-engineered naquadah reactor. +25% output for every Earth production building; powers the Area 51 Shipyard. Earth only."
+    "desc": "Reverse-engineered naquadah reactor. +25% to the Requisitions and Fabrication bonuses; powers the Area 51 Shipyard. Earth only."
   },
   "plasma_turret": {
     "name": "Plasma Turret",
@@ -818,5 +822,117 @@
       }
     },
     "desc": "A Goa'uld ground cannon that fires into orbit (30 damage per second) and at aircraft."
+  },
+  "naq_mine": {
+    "name": "Naquadah Mine",
+    "faction": "tauri",
+    "icon": "generator",
+    "hotkey": "K",
+    "cost": {
+      "supplies": 0,
+      "materials": 150,
+      "naquadah": 0
+    },
+    "hp": 900,
+    "size": [
+      3,
+      3
+    ],
+    "build_time": 30,
+    "sight": 14,
+    "age": 1,
+    "offworld_only": true,
+    "near_res": [
+      "naquadah",
+      14.0
+    ],
+    "production": {
+      "res": "naquadah",
+      "rates": [
+        24,
+        36,
+        50
+      ],
+      "drain": 14.0
+    },
+    "staff": 2,
+    "levels": [
+      {},
+      {
+        "age": 2,
+        "cost": {
+          "supplies": 0,
+          "materials": 150,
+          "naquadah": 60
+        },
+        "time": 40
+      },
+      {
+        "age": 3,
+        "cost": {
+          "supplies": 0,
+          "materials": 250,
+          "naquadah": 120
+        },
+        "time": 60
+      }
+    ],
+    "desc": "Extracts naquadah from a nearby deposit: 24/36/50 per minute (levels 1-3), +15% per Engineer on staff, until the deposit runs dry. Build it within 14 m of naquadah crystals, off-world. Guard it: the Goa'uld want it."
+  },
+  "goauld_mine": {
+    "name": "Naquadah Mine",
+    "faction": "goauld",
+    "icon": "generator",
+    "hotkey": "K",
+    "cost": {
+      "supplies": 0,
+      "materials": 150,
+      "naquadah": 0
+    },
+    "hp": 900,
+    "size": [
+      3,
+      3
+    ],
+    "build_time": 30,
+    "sight": 14,
+    "age": 1,
+    "offworld_only": true,
+    "near_res": [
+      "naquadah",
+      14.0
+    ],
+    "production": {
+      "res": "naquadah",
+      "rates": [
+        24,
+        36,
+        50
+      ],
+      "drain": 14.0
+    },
+    "staff": 2,
+    "levels": [
+      {},
+      {
+        "age": 2,
+        "cost": {
+          "supplies": 0,
+          "materials": 150,
+          "naquadah": 60
+        },
+        "time": 40
+      },
+      {
+        "age": 3,
+        "cost": {
+          "supplies": 0,
+          "materials": 250,
+          "naquadah": 120
+        },
+        "time": 60
+      }
+    ],
+    "desc": "Slaves dig naquadah for Apophis: 24/36/50 per minute until the deposit runs dry."
   }
 }

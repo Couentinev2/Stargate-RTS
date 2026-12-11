@@ -3,6 +3,10 @@ extends Node
 
 const POP_MAX: int = 200
 const RES: Array = ["supplies", "materials", "naquadah"]
+## Base resources are unlimited for both sides (Earth's industry, the Goa'uld's slave worlds). Only naquadah is scarce.
+## They stay in the resource dictionaries at INF_AMOUNT so every "can I afford it" check passes.
+const INFINITE_RES: Array = ["supplies", "materials"]
+const INF_AMOUNT: float = 1000000.0
 const STAGE_UNKNOWN: int = 0
 const STAGE_KNOWN: int = 1
 const STAGE_SCOUTED: int = 2
@@ -39,8 +43,8 @@ func reset(diff: int) -> void:
 	_inc_now = {}
 	res_mult = {"tauri": 1.0, "goauld": [0.8, 1.0, 1.3][clampi(diff, 0, 2)]}
 	factions = {
-		"tauri": _new_faction(300, 300, 0),
-		"goauld": _new_faction(400, 400, 100),
+		"tauri": _new_faction(300, 300, 150),
+		"goauld": _new_faction(400, 400, 250),
 		"neutral": _new_faction(0, 0, 0),
 	}
 	planets = {}
@@ -49,12 +53,15 @@ func reset(diff: int) -> void:
 
 func _new_faction(s: int, m: int, n: int) -> Dictionary:
 	return {
-		"res": {"supplies": float(s), "materials": float(m), "naquadah": float(n)},
+		"res": {"supplies": INF_AMOUNT if s >= 0 else 0.0, "materials": INF_AMOUNT if m >= 0 else 0.0, "naquadah": float(n)},
 		"pop": 0, "pop_cap": 0,
 		"upgrades": {},
 		"age": 1, "age_t": 0.0,
 		"stats": {"trained": 0, "lost": 0, "kills": 0, "gathered": 0.0, "buildings_lost": 0, "artifacts": 0},
 	}
+
+static func is_infinite(kind: String) -> bool:
+	return INFINITE_RES.has(kind)
 
 func res(faction: String, kind: String) -> float:
 	return float(factions[faction]["res"][kind])
@@ -71,17 +78,21 @@ func spend(faction: String, cost: Dictionary) -> bool:
 		return false
 	var r: Dictionary = factions[faction]["res"]
 	for k: String in RES:
-		r[k] = float(r[k]) - float(cost.get(k, 0))
+		if not INFINITE_RES.has(k):
+			r[k] = float(r[k]) - float(cost.get(k, 0))
 	EventBus.resources_changed.emit(faction)
 	return true
 
 func refund(faction: String, cost: Dictionary, frac: float = 1.0) -> void:
 	var r: Dictionary = factions[faction]["res"]
 	for k: String in RES:
-		r[k] = float(r[k]) + float(cost.get(k, 0)) * frac
+		if not INFINITE_RES.has(k):
+			r[k] = float(r[k]) + float(cost.get(k, 0)) * frac
 	EventBus.resources_changed.emit(faction)
 
 func add_res(faction: String, kind: String, amount: float, gathered: bool = true, source: String = "") -> void:
+	if INFINITE_RES.has(kind) and factions.has(faction) and faction != "neutral":
+		return
 	var f: Dictionary = factions[faction]
 	if gathered:
 		amount *= float(res_mult.get(faction, 1.0))
@@ -116,6 +127,13 @@ func income_per_min(faction: String) -> Dictionary:
 				od[k] = float(od.get(k, 0.0)) + float(fd[src][k])
 			out[src] = od
 	return out
+
+## Naquadah earned over the last minute, all sources together.
+func naq_per_min(faction: String) -> float:
+	var t: float = 0.0
+	for src: Dictionary in income_per_min(faction).values():
+		t += float(src.get("naquadah", 0.0))
+	return t
 
 func stat_add(faction: String, key: String, n: int = 1) -> void:
 	if factions.has(faction):
@@ -320,6 +338,8 @@ func train_mult(faction: String, type: String) -> float:
 			for e: Dictionary in d["effects"]:
 				if str(e["stat"]) == "train_time":
 					m *= float(e["mult"])
+	if world != null and is_instance_valid(world):
+		m /= 1.0 + world.logistics(faction, "train")
 	return m
 
 func stage(planet: String) -> int:

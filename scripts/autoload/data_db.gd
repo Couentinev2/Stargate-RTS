@@ -60,11 +60,8 @@ func glyph_name(n: int) -> String:
 	return str(g[clampi(n - 1, 0, 38)])
 
 func cost_text(cost: Dictionary) -> String:
+	# Supplies and Materials are unlimited, so only naquadah is worth showing
 	var parts: PackedStringArray = []
-	if int(cost.get("supplies", 0)) > 0:
-		parts.append("%d Supplies" % int(cost["supplies"]))
-	if int(cost.get("materials", 0)) > 0:
-		parts.append("%d Materials" % int(cost["materials"]))
 	if int(cost.get("naquadah", 0)) > 0:
 		parts.append("%d Naquadah" % int(cost["naquadah"]))
 	return "  ".join(parts) if parts.size() > 0 else "Free"

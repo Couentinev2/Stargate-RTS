@@ -246,6 +246,10 @@ func can_place_sized(bdef: Dictionary, cell: Vector2i, faction: String, sz: Vect
 	var center: Vector3 = footprint_center(cell, sz)
 	if in_sealed(center):
 		return "Sector sealed"
+	if bdef.has("near_res"):
+		var nr: Array = bdef["near_res"]
+		if res_amount_near(center, str(nr[0]), float(nr[1])) <= 0.0:
+			return "Must be built next to %s crystals" % str(nr[0]).capitalize()
 	if bdef.has("near_gate") and center.distance_to(gate_pos) > float(bdef["near_gate"]):
 		return "Must be within %d m of the Stargate" % int(bdef["near_gate"])
 	if bdef.get("one_per_planet", false):
@@ -461,6 +465,14 @@ func add_temp_reveal(p: Vector3, r: float, t: float) -> void:
 	temp_reveals.append([p, r, t])
 
 # ---------------------------------------------------------------- combat hits
+
+## Total amount left in resource nodes of `kind` within r of p.
+func res_amount_near(p: Vector3, kind: String, r: float) -> float:
+	var t: float = 0.0
+	for rn: ResourceNode in resources:
+		if rn.alive and rn.kind == kind and rn.amount > 0.0 and Vector2(rn.position.x - p.x, rn.position.z - p.z).length() <= r:
+			t += rn.amount
+	return t
 
 func schedule_hit(delay: float, attacker: Entity, target: Entity, amount: float, splash: float, mods: Dictionary, base: float) -> void:
 	var h: Array = [delay, attacker, attacker.faction, target, amount, splash, mods, base]

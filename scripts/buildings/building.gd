@@ -32,6 +32,7 @@ const STAFF_BONUS: float = 0.15
 var level: int = 1
 var staff: Array = []          # Engineers assigned (walking there or working)
 var produced: float = 0.0
+var exhausted: bool = false     # a mine whose deposit ran dry
 var _heal_t: float = 0.0
 
 func setup(z: PlanetZone, type: String, fac: String, c: Vector2i, prebuilt: bool) -> void:
@@ -279,6 +280,22 @@ func staff_working() -> int:
 			n += 1
 	return n
 
+## A mine takes what it produces out of the nearby deposit; it stops when the crystals run dry.
+func _drain(want: float) -> float:
+	var r: float = float(def["production"]["drain"])
+	var kind: String = str(def["production"]["res"])
+	var got: float = 0.0
+	for rn: ResourceNode in zone.resources.duplicate():
+		if got >= want:
+			break
+		if rn.alive and rn.kind == kind and rn.amount > 0.0 and flat_dist(rn.position) <= r + radius:
+			got += rn.take(want - got)
+	if got <= 0.0 and not exhausted:
+		exhausted = true
+		if faction == "tauri":
+			EventBus.alert.emit("The %s on %s has run dry. Build a new one by another deposit." % [str(def["name"]), str(zone.def["name"])], "info", zone.id, position)
+	return got
+
 func production_rate() -> float:
 	if not built or not def.has("production"):
 		return 0.0
@@ -292,8 +309,11 @@ func production_rate() -> float:
 func _tick_economy(dt: float) -> void:
 	if def.has("production"):
 		var amt: float = production_rate() / 60.0 * dt
-		produced += amt
-		GameState.add_res(faction, str(def["production"]["res"]), amt, false, "Production: " + str(def["name"]))
+		if def["production"].has("drain"):
+			amt = _drain(amt)
+		if amt > 0.0:
+			produced += amt
+			GameState.add_res(faction, str(def["production"]["res"]), amt, false, ("Mine on " + str(zone.def["name"])) if def["production"].has("drain") else ("Production: " + str(def["name"])))
 	if def.has("heal"):
 		_heal_t -= dt
 		if _heal_t <= 0.0:

@@ -238,8 +238,16 @@ func order_move(p: Vector3, queue: bool = false, amove: bool = false) -> void:
 func order_attack(t: Entity, queue: bool = false) -> void:
 	give({"type": "attack", "target": t}, queue)
 
+## Supplies and Materials are unlimited, so only naquadah is gathered. On Earth, Engineers still dig out
+## rock walls and clear caches: that excavates room to expand the base, with no income.
+static func can_gather(node: Node3D, z: PlanetZone) -> bool:
+	if node is ResourceNode:
+		var kind: String = (node as ResourceNode).kind
+		return not GameState.is_infinite(kind) or (z != null and z.id == "earth")
+	return false
+
 func order_gather(node: Node3D, queue: bool = false) -> void:
-	if worker:
+	if worker and can_gather(node, zone):
 		give({"type": "gather", "node": node}, queue)
 
 func order_build(b: Node3D, queue: bool = false) -> void:
@@ -895,7 +903,7 @@ func _tick_build(dt: float) -> void:
 	if build_target.built and build_target.hp >= build_target.max_hp:
 		var b: Node3D = build_target
 		# after finishing an infinite node, start working it
-		if b.def.has("node") and orders.is_empty() and b.node_worker == null:
+		if b.def.has("node") and orders.is_empty() and b.node_worker == null and can_gather(b, zone):
 			_start({"type": "gather", "node": b})
 		else:
 			_next()
@@ -908,7 +916,8 @@ func _tick_build(dt: float) -> void:
 	var dxx: float = build_target.position.x - position.x
 	var dzz: float = build_target.position.z - position.z
 	heading = rotate_toward(heading, atan2(dxx, dzz), 10.0 * dt)
-	build_target.add_work(dt * build_mult * (repair_mult if build_target.built else 1.0))
+	var logi: float = 1.0 + (GameState.world.logistics(faction, "build") if GameState.world != null else 0.0)
+	build_target.add_work(dt * build_mult * logi * (repair_mult if build_target.built else 1.0))
 	if vis != null and zone.active:
 		vis.work(dt)
 

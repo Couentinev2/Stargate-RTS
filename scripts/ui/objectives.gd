@@ -26,7 +26,10 @@ static func current(w: World, n: int = 4) -> Array:
 		if not w.zones[ab].has_command("tauri"):
 			out.append("Build a Forward Operating Base on Abydos near the gate.")
 		else:
-			out.append("Win over the Abydonians: drive Goa'uld raiders off Abydos, or gift them supplies.")
+			out.append("Win over the Abydonians (they trade naquadah): drive Goa'uld raiders off Abydos, or Send Aid once you can speak with them.")
+	# naquadah: Earth has none
+	if GameState.stage(ab) >= GameState.STAGE_SCOUTED and w.count_buildings("tauri", "naq_mine") == 0:
+		out.append("Earth has no naquadah: build a Naquadah Mine (Engineers, K) next to the crystals on another world, and guard it.")
 	# next age
 	var age: int = GameState.age("tauri")
 	if age < GameState.MAX_AGE:

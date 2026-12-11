@@ -55,12 +55,8 @@ func _sync() -> void:
 			txt += "  (%s)" % r["progress"]
 		_line(txt, 17, UiTheme.GREEN if r["done"] else UiTheme.TEXT)
 	var cost: Dictionary = GameState.research_cost(f, nd.get("cost", {}))
-	var parts: Array = []
-	for k: String in ["supplies", "materials", "naquadah"]:
-		if int(cost.get(k, 0)) > 0:
-			parts.append("%d %s" % [int(cost[k]), k.capitalize()])
 	var afford: bool = GameState.can_afford(f, cost)
-	_line(("  [ok]  " if afford else "  [  ]  ") + "Cost: " + ", ".join(parts) + "   Time: %d s" % int(nd.get("time", 60)), 17, UiTheme.GREEN if afford else UiTheme.TEXT)
+	_line(("  [ok]  " if afford else "  [  ]  ") + "Cost: " + DataDB.cost_text(cost) + "   Time: %d s" % int(nd.get("time", 60)), 17, UiTheme.GREEN if afford else UiTheme.TEXT)
 	if GameState.flags.has("aging_" + f):
 		_line("Advancing at SGC Command...", 17, UiTheme.BLUE, UiTheme.font_bold())
 	elif GameState.age_locked(f) == "":

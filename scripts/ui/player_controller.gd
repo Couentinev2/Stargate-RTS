@@ -4,7 +4,7 @@ extends Node
 
 const FACTION: String = "tauri"
 
-const BUILD_MENU: Array = ["fob", "quarters", "supply_depot", "field_kitchen", "barracks", "armory", "research_lab", "mg_nest", "plasma_turret", "requisitions", "fabrication", "infirmary", "naq_generator", "research_complex", "hangar", "shipyard", "odb"]
+const BUILD_MENU: Array = ["fob", "quarters", "supply_depot", "naq_mine", "barracks", "armory", "research_lab", "mg_nest", "plasma_turret", "requisitions", "fabrication", "infirmary", "naq_generator", "research_complex", "hangar", "shipyard", "odb"]
 var world: World
 var cam: RtsCamera
 var selection: Array = []
@@ -559,7 +559,7 @@ func _context_order(screen: Vector2, shift: bool) -> void:
 				_ping(art.position, art.color())
 				Audio.play_ui("order", 0.4)
 				return
-	if t is ResourceNode:
+	if t is ResourceNode and Unit.can_gather(t, zone()):
 		var any: bool = false
 		for u: Unit in us:
 			if u.worker:
@@ -583,7 +583,7 @@ func _context_order(screen: Vector2, shift: bool) -> void:
 					if b2.faction == FACTION and (not b2.built or b2.hp < b2.max_hp):
 						u.order_build(b2, shift)
 						did = true
-					elif b2.def.has("node") and b2.built:
+					elif false and b2.def.has("node") and b2.built:
 						u.order_gather(b2, shift)
 						did = true
 					elif b2.faction == FACTION and b2.staff_slots() > 0 and b2.built:
@@ -966,11 +966,11 @@ func get_commands() -> Array:
 						Settings.iris_auto = not Settings.iris_auto
 						EventBus.alert.emit("Iris control: %s" % ("automatic" if Settings.iris_auto else "held open"), "info", "", Vector3.ZERO), true, Settings.iris_auto))
 				if z.id == "abydos" and not GameState.flags.has("abydos_allied"):
-					out.append(_cmd("gift", "Gift Supplies", "supplies", "T", "Give 300 Supplies to the people of Nagada to seal an alliance.", func() -> void:
+					out.append(_cmd("gift", "Send Aid", "supplies", "T", "Send medicine, food and tools to Nagada to seal an alliance. Needs someone who can speak with them (Translate the Cartouche or Alien Languages). Allied, they trade %d Naquadah a minute while Abydos is not in Goa'uld hands." % int(World.ABYDOS_TRADE), func() -> void:
 						var err: String = world.gift_abydos()
 						if err != "":
 							EventBus.alert.emit(err, "error", "", Vector3.ZERO)
-							Audio.play_ui("error"), true, false, {"supplies": 300}))
+							Audio.play_ui("error"), true, false, {}))
 			if not b.queue.is_empty():
 				out.append(_cmd("cancel_q", "Cancel Last", "close_gate", "Backspace", "Cancel the last queued item (full refund).", func() -> void: b.cancel_last()))
 	# tell the camera which WASD/QE keys are in use as hotkeys right now
