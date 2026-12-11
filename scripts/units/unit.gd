@@ -843,7 +843,7 @@ func _tick_gather(dt: float) -> void:
 		rate = float(gather_node.def["node"]["rate"]) * gather_mult
 		carry_amt += rate * dt
 		if carry_amt >= 10.0:
-			GameState.add_res(faction, gather_kind, carry_amt)
+			GameState.add_res(faction, gather_kind, carry_amt, true, "Gathered on " + str(zone.def["name"]))
 			carry_amt = 0.0
 		if vis != null and zone.active:
 			vis.work(dt)
@@ -866,7 +866,7 @@ func _tick_return(dt: float) -> void:
 			return
 		_set_path(_approach_point(build_target))
 	if build_target.edge_dist(position) <= 2.0:
-		GameState.add_res(faction, carry_kind, carry_amt)
+		GameState.add_res(faction, carry_kind, carry_amt, true, "Gathered on " + str(zone.def["name"]))
 		carry_amt = 0.0
 		build_target = null
 		if gather_node != null and is_instance_valid(gather_node) and gather_node.alive:

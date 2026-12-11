@@ -14,7 +14,12 @@ var ai: AIDirector = null
 var controller: Node = null
 var hud: Node = null
 var headless: bool = false
-var paused: bool = false
+var paused: bool = false      # menus and modal screens
+var user_paused: bool = false # P key
+const SPEEDS: Array = [0.5, 1.0, 1.5, 2.0]
+var speed: float = 1.0
+const AUTOSAVE_EVERY: float = 300.0
+var next_autosave_t: float = 0.0
 var sim_steps: int = 1
 var fixed_dt: float = 0.0
 var enable_ai: bool = true
@@ -31,12 +36,15 @@ var abydos_raid_seen: bool = false
 var abydos_raid_clear_t: float = 0.0
 var orbital: Orbital = null
 var weather: Weather = null
+var load_data: Dictionary = {}   # set before add_child to rebuild a saved game
 var transits: Array = []        # [unit, dest zone id, seconds left]: SGC <-> Area 51 transport
 const TRANSPORT_TIME: float = 30.0
 
 func _ready() -> void:
 	headless = GameState.headless
 	GameState.world = self
+	if not load_data.is_empty():
+		SaveGame.apply_game_state(load_data)
 	world_env = WorldEnvironment.new()
 	add_child(world_env)
 	sun = DirectionalLight3D.new()
@@ -55,12 +63,9 @@ func _ready() -> void:
 		zones[id] = z
 		zone_list.append(z)
 		idx += 1
-	_spawn_start()
-	for f: String in ["tauri", "goauld"]:
-		recompute_pop(f)
-	for z: PlanetZone in zone_list:
-		update_ownership(z, true)
-	_spawn_artifact_sites()
+	if load_data.is_empty():
+		_spawn_start()
+	_spawn_artifact_sites(not load_data.is_empty())
 	orbital = Orbital.new()
 	orbital.name = "Orbital"
 	add_child(orbital)
@@ -74,7 +79,21 @@ func _ready() -> void:
 	cam.setup(self)
 	ai = AIDirector.new()
 	ai.setup(self)
-	set_active_zone("earth")
+	if not load_data.is_empty():
+		SaveGame.restore(self, load_data)
+	for f: String in ["tauri", "goauld"]:
+		recompute_pop(f)
+	for z: PlanetZone in zone_list:
+		update_ownership(z, true)
+	set_active_zone(str(load_data.get("active", "earth")))
+	if load_data.has("cam"):
+		cam.focus = load_data["cam"]["focus"]
+		cam.yaw = float(load_data["cam"]["yaw"])
+		cam.dist = float(load_data["cam"]["dist"])
+		cam._t_dist = cam.dist
+		cam._t_focus = cam.focus
+		cam._t_yaw = cam.yaw
+	load_data = {}
 	if with_ui and not headless:
 		controller = PlayerController.new()
 		add_child(controller)
@@ -197,17 +216,25 @@ func apply_graphics() -> void:
 var prof_sim_us: int = 0
 
 func _process(delta: float) -> void:
-	if paused or GameState.over:
+	if paused or user_paused or GameState.over:
 		return
 	var dt: float = fixed_dt if fixed_dt > 0.0 else minf(delta, 0.1)
-	for i: int in sim_steps:
+	# game speed: scale the step, split into sub-steps of at most 0.1 s so fast speed stays stable
+	var total: float = dt * speed
+	var sub: int = maxi(1, ceili(total / 0.1 - 0.001))
+	for i: int in sim_steps * sub:
 		var t0: int = Time.get_ticks_usec()
-		sim_tick(dt)
+		sim_tick(total / float(sub))
 		prof_sim_us += Time.get_ticks_usec() - t0
 		if GameState.over:
 			break
 	if cam != null:
 		Audio.listener_pos = cam.focus
+	# autosave every 5 minutes of game time (only in a real game with UI)
+	if with_ui and not headless and GameState.time >= next_autosave_t:
+		if next_autosave_t > 0.0:
+			SaveGame.write(self, "autosave")
+		next_autosave_t = (floorf(GameState.time / AUTOSAVE_EVERY) + 1.0) * AUTOSAVE_EVERY
 
 func sim_tick(dt: float) -> void:
 	GameState.time += dt
@@ -234,13 +261,14 @@ func sim_tick(dt: float) -> void:
 		_artifact_ai()
 
 func _second() -> void:
+	GameState.roll_income()
 	# Pentagon funding and planetary trickles
 	var per_min: float = 50.0
 	for id: String in zones:
 		var o: String = GameState.owner_of(id)
 		if id != "earth" and (o == "tauri" or o == "allied"):
 			per_min += float(DataDB.planets[id]["funding_per_min"])
-	GameState.add_res("tauri", "supplies", per_min / 60.0, false)
+	GameState.add_res("tauri", "supplies", per_min / 60.0, false, "Pentagon funding")
 	# planet control bonuses (Abydos counts when allied too)
 	for id: String in zones:
 		var bf: String = GameState.bonus_faction(id)
@@ -249,7 +277,7 @@ func _second() -> void:
 		var bonus: Dictionary = DataDB.planets[id].get("bonus", {})
 		for k: String in bonus:
 			if GameState.RES.has(k):
-				GameState.add_res(bf, k, float(bonus[k]) / 60.0, false)
+				GameState.add_res(bf, k, float(bonus[k]) / 60.0, false, "Planet bonus: " + str(DataDB.planets[id]["name"]))
 	# loss by Senator Kinsey: Goa'uld hold every offworld planet
 	var all_g: bool = true
 	for id: String in zones:
@@ -713,12 +741,14 @@ func spawn_artifact(t: String, z: PlanetZone, p: Vector3, site: Dictionary = {},
 	artifacts.append(a)
 	return a
 
-func _spawn_artifact_sites() -> void:
+func _spawn_artifact_sites(decor_only: bool = false) -> void:
 	for site: Dictionary in DataDB.artifacts["sites"]:
 		var z: PlanetZone = zones[str(site["planet"])]
 		var off: Array = site["off"]
 		var p: Vector3 = z.nearest_free_pos(z.poi[str(site["poi"])] + Vector3(float(off[0]), 0, float(off[2])))
 		Decor.artifact_site(z, p, str(site["kind"]))
+		if decor_only:
+			continue
 		spawn_artifact(str(site["artifact"]), z, p, site)
 		var guards: Array = site["guard"]
 		for i: int in guards.size():

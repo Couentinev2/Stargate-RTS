@@ -31,7 +31,7 @@
   "plasma_analysis": {
     "name": "Plasma Weapon Analysis",
     "icon": "research",
-    "hotkey": "P",
+    "hotkey": "L",
     "cost": {
       "supplies": 300,
       "materials": 200,

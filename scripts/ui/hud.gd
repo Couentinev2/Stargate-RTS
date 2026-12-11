@@ -28,6 +28,9 @@ var overlay: Control
 var dial: DialDialog
 var galaxy: GalaxyMap
 var archive: ArchivePanel
+var tech: TechPanel
+var economy: EconomyPanel
+var objectives: Objectives
 var age_btn: Button
 var age_panel: AgePanel
 var banner: Control
@@ -66,6 +69,18 @@ func setup(w: World, c: PlayerController) -> void:
 	archive = ArchivePanel.new()
 	root.add_child(archive)
 	archive.setup(self)
+	tech = TechPanel.new()
+	root.add_child(tech)
+	tech.setup(self)
+	economy = EconomyPanel.new()
+	root.add_child(economy)
+	economy.setup(self)
+	objectives = Objectives.new()
+	objectives.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	objectives.position = Vector2(-412, 58)
+	objectives.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	root.add_child(objectives)
+	objectives.setup(self)
 	age_panel = AgePanel.new()
 	age_panel.position = Vector2(300, 54)
 	root.add_child(age_panel)
@@ -83,7 +98,7 @@ func setup(w: World, c: PlayerController) -> void:
 			galaxy.flash_planet(id))
 
 func modal_open() -> bool:
-	return dial.visible or galaxy.visible or archive.visible or menus.any_open()
+	return dial.visible or galaxy.visible or archive.visible or tech.visible or economy.visible or menus.any_open()
 
 # ------------------------------------------------------------------ construction
 
@@ -189,6 +204,15 @@ func _build_top_bar() -> void:
 	ab.tooltip_text = "Alien artifacts found and still to find."
 	ab.pressed.connect(func() -> void: toggle_archive())
 	hb.add_child(ab)
+	for spec: Array in [["TECH [F7]", "Tech tree: everything you can build, train and research, by age.", func() -> void: toggle_screen("tech")],
+			["ECONOMY [F8]", "Economy overview: income by source, production, staffing and planet bonuses.", func() -> void: toggle_screen("economy")]]:
+		var xb: Button = Button.new()
+		xb.text = str(spec[0])
+		xb.custom_minimum_size = Vector2(130, 0)
+		xb.focus_mode = Control.FOCUS_NONE
+		xb.tooltip_text = str(spec[1])
+		xb.pressed.connect(spec[2])
+		hb.add_child(xb)
 	var mb: Button = Button.new()
 	mb.text = "MENU"
 	mb.focus_mode = Control.FOCUS_NONE
@@ -376,7 +400,20 @@ func toggle_archive() -> void:
 		return
 	galaxy.close()
 	dial.close()
+	tech.close()
+	economy.close()
 	archive.toggle()
+
+## Tech tree / economy screens: one at a time, never over the pause menu.
+func toggle_screen(which: String) -> void:
+	if menus.any_open():
+		return
+	var p: ScreenPanel = tech if which == "tech" else economy
+	var other: ScreenPanel = economy if which == "tech" else tech
+	other.close()
+	archive.close()
+	galaxy.close()
+	p.toggle()
 
 func toggle_galaxy() -> void:
 	if menus.any_open():
@@ -405,6 +442,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 		elif ke.keycode == KEY_F6:
 			toggle_archive()
 			get_viewport().set_input_as_handled()
+		elif ke.keycode == KEY_F7 or ke.keycode == KEY_F8:
+			toggle_screen("tech" if ke.keycode == KEY_F7 else "economy")
+			get_viewport().set_input_as_handled()
 		elif ke.keycode == KEY_F9:
 			debug_label.visible = not debug_label.visible
 		elif ke.keycode == KEY_ESCAPE:
@@ -412,6 +452,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 				age_panel.visible = false
 			elif archive.visible:
 				archive.close()
+			elif tech.visible:
+				tech.close()
+			elif economy.visible:
+				economy.close()
 			elif galaxy.visible:
 				galaxy.close()
 			elif dial.visible:
@@ -425,6 +469,21 @@ func _unhandled_input(ev: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif ke.keycode == KEY_F10:
 			menus.toggle_pause()
+		elif ke.keycode == KEY_P or ke.keycode == KEY_PAUSE:
+			world.user_paused = not world.user_paused
+			Audio.play_ui("click")
+			get_viewport().set_input_as_handled()
+		elif ke.keycode == KEY_EQUAL or ke.keycode == KEY_KP_ADD or ke.keycode == KEY_MINUS or ke.keycode == KEY_KP_SUBTRACT:
+			change_speed(1 if (ke.keycode == KEY_EQUAL or ke.keycode == KEY_KP_ADD) else -1)
+			get_viewport().set_input_as_handled()
+
+## Step the game speed through 0.5x / 1x / 1.5x / 2x.
+func change_speed(step: int) -> void:
+	var i: int = World.SPEEDS.find(world.speed)
+	i = clampi((i if i >= 0 else 1) + step, 0, World.SPEEDS.size() - 1)
+	world.speed = float(World.SPEEDS[i])
+	Audio.play_ui("click")
+	EventBus.alert.emit("Game speed x%s" % str(world.speed), "info", "", Vector3.ZERO)
 
 # ------------------------------------------------------------------ refresh
 
@@ -496,6 +555,10 @@ func _refresh() -> void:
 		gate_label.add_theme_color_override("font_color", UiTheme.RED if (g.state == Stargate.ST_INCOMING or g.state == Stargate.ST_OPEN_IN) else UiTheme.BLUE)
 	var t: int = int(GameState.time)
 	clock_label.text = "%02d:%02d" % [t / 60, t % 60]
+	if world.user_paused:
+		clock_label.text += "  PAUSED"
+	elif world.speed != 1.0:
+		clock_label.text += "  x%s" % str(world.speed)
 	var idle: int = controller.idle_worker_count()
 	idle_btn.text = "Idle: %d" % idle
 	idle_btn.modulate = Color(1, 1, 1) if idle > 0 else Color(1, 1, 1, 0.45)

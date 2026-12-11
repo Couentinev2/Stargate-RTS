@@ -156,3 +156,16 @@ Choices made without asking, per the brief ("unclear -> simplest option, log it 
   The audio manager plays a recording when one exists and the synth otherwise. Synth explosions and collapses were kept: the matching recordings are only 0.5 s and thinner. New synth sounds: rings, hyperspace and thunder. Sources are listed in CREDITS.md.
 - The wide Earth wall shadow from v1 was already gone after the M2 rework; checked again on a new shot.
 - Stress test with 200 v 200 units, 2 capital ships fighting overhead and weather on, on the 500 m Abydos: 64.7 FPS avg, 1% low 55.4, min 51.1 (budget: avg 60, min 45).
+
+## M9 UX
+- Game speed only scales the simulation (`World.speed`), not tweens or the camera, so panning feels the same at x2. Steps longer than 0.1 s are split into sub-steps. P (or Pause) is a separate pause from the menu pause, and the clock shows "PAUSED" or "x2".
+- Hotkey clashes moved so P can pause: Send MALP P -> V, Prometheus P -> B, Plasma Analysis P -> L. + and - (main row and keypad) change speed; F7 Tech tree, F8 Economy; F9 debug and F10 menu are unchanged.
+- Save/load (`SaveGame`): terrain, decor and resource layout are seeded, so a save holds only what changes.
+  - Saved: GameState, every unit, building, artifact, ship, resource amount, fog, open blast doors, transits, AI squads and fleet state.
+  - Unit and building state is captured generically from script variables. References between objects (targets, squad members, carriers, staff) are written as keys and resolved after rebuilding.
+  - Binary `store_var` files in `user://saves/` (slot1-3 + autosave). Autosave every 5 min of game time, only in a windowed game.
+  - Known simplifications: pending orbital bombardments, in-flight projectiles and open wormholes are not saved. Units mid-way through a Stargate arrive at the far gate on load.
+  - The round-trip test compares a full fingerprint (units by type, HP, XP, buildings, queues, resources, artifacts, ships, AI counters) after loading at minute 20 and minute 45.
+- Income tracking: `GameState.add_res` takes a source label. A 60-second rolling window feeds the Economy screen (income by source, production rooms with staff and level, planet bonuses, Engineer jobs per planet).
+- Objectives box (top right, click to fold): worked out live from the game state. It covers threats, the next step on Abydos, unmet requirements for the next age, artifacts being carried, Area 51, idle Engineers, and the win condition.
+- French translation (stretch goal) skipped: the UI text is built in code in many places, so a TranslationServer pass would touch nearly every UI file. It is listed as a next step.

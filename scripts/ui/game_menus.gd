@@ -8,6 +8,7 @@ var pause_panel: PanelContainer
 var settings_panel: PanelContainer
 var end_panel: PanelContainer
 var help_panel: PanelContainer
+var slots_panel: PanelContainer
 
 func setup(h: Hud) -> void:
 	hud = h
@@ -28,6 +29,8 @@ func setup(h: Hud) -> void:
 	_btn(vb, "HOW TO PLAY", func() -> void:
 		pause_panel.visible = false
 		help_panel.visible = true)
+	_btn(vb, "SAVE GAME", func() -> void: _open_slots(true))
+	_btn(vb, "LOAD GAME", func() -> void: _open_slots(false))
 	_btn(vb, "RESTART MISSION", func() -> void: _main().call("start_game", GameState.difficulty))
 	_btn(vb, "MAIN MENU", func() -> void: _main().call("show_main_menu"))
 	_btn(vb, "QUIT TO DESKTOP", func() -> void: get_tree().quit())
@@ -48,8 +51,48 @@ func setup(h: Hud) -> void:
 		help_panel.visible = false
 		pause_panel.visible = true)
 	end_panel = _centered(640)
+	slots_panel = _centered(560)
 
-const HELP_TEXT: String = "GOAL  Drive the Goa'uld from Chulak by destroying the Palace of Apophis. You lose if Stargate Command falls, or if every off-world foothold is lost for too long.\n\nCAMERA  WASD / arrow keys / screen edge to pan, mouse wheel to zoom, Q and E (or hold middle mouse) to rotate. F1-F5 jump between known worlds, Tab opens the galaxy map, Space jumps to the last alert.\n\nUNITS  Left-click or drag to select, right-click to move, attack, gather or build. A = attack-move, S = stop, H = hold. Ctrl+1-9 make control groups. Period cycles idle Engineers.\n\nECONOMY  Engineers gather Supplies (caches, groves), Materials (rock, trees) and Naquadah (crystals, off-world only) and carry them to the nearest drop-off. Crew Quarters raise the population cap.\n\nTHE STARGATE  Select units and press G to send them through: they dial, wait clear of the vortex, and step in. Wormholes are one-way and close on their own. Send a MALP first to scout a new address. Build a Forward Operating Base off-world to train troops there.\n\nDEFENCE  When the klaxon sounds an enemy is dialing in. Earth's iris stops anything arriving while it is set to Auto; elsewhere, keep MG nests and troops near the gate."
+func _open_slots(saving: bool) -> void:
+	pause_panel.visible = false
+	slots_panel.visible = true
+	var vb: VBoxContainer = slots_panel.get_child(0)
+	for c: Node in vb.get_children():
+		c.queue_free()
+	build_slots(vb, saving, hud.world, func() -> void:
+		slots_panel.visible = false
+		pause_panel.visible = true,
+		func(slot: String) -> void: _main().call("load_game", slot))
+
+## One-line description of a save slot for the menus.
+static func slot_text(slot: String) -> String:
+	var name: String = "AUTOSAVE" if slot == "autosave" else "SLOT " + slot.substr(4)
+	var inf: Dictionary = SaveGame.info(slot)
+	if inf.is_empty():
+		return name + "   -   empty"
+	var t: int = int(float(inf.get("time", 0.0)))
+	var ages: Dictionary = inf.get("ages", {})
+	return "%s   -   %02d:%02d  Age %s  %s   (%s)" % [name, t / 60, t % 60, GameState.AGE_ROMAN[int(ages.get("tauri", 1))], ["Easy", "Normal", "Hard"][clampi(int(inf.get("difficulty", 1)), 0, 2)], str(inf.get("saved", "")).replace("T", " ")]
+
+## Save/load slot list. Saving writes to a manual slot; loading calls on_load(slot).
+static func build_slots(vb: VBoxContainer, saving: bool, world: World, on_back: Callable, on_load: Callable) -> void:
+	vb.add_child(_stencil("SAVE GAME" if saving else "LOAD GAME", 30))
+	for slot: String in SaveGame.SLOTS:
+		if saving and slot == "autosave":
+			continue
+		var b: Button = _btn(vb, slot_text(slot), func() -> void: pass)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if saving:
+			b.pressed.connect(func() -> void:
+				var ok: bool = SaveGame.write(world, slot)
+				EventBus.alert.emit("Game saved" if ok else "Could not save the game", "info" if ok else "warn", "", Vector3.ZERO)
+				b.text = slot_text(slot))
+		else:
+			b.disabled = not SaveGame.exists(slot) or SaveGame.info(slot).is_empty()
+			b.pressed.connect(func() -> void: on_load.call(slot))
+	_btn(vb, "BACK", on_back)
+
+const HELP_TEXT: String = "GOAL  Drive the Goa'uld from Chulak by destroying the Palace of Apophis. You lose if Stargate Command falls, or if every off-world foothold is lost for too long.\n\nCAMERA  WASD / arrow keys / screen edge to pan, mouse wheel to zoom, Q and E (or hold middle mouse) to rotate. F1-F5 jump between known worlds, Tab opens the galaxy map, Space jumps to the last alert.\n\nUNITS  Left-click or drag to select, right-click to move, attack, gather or build. A = attack-move, S = stop, H = hold. Ctrl+1-9 make control groups. Period cycles idle Engineers.\n\nECONOMY  Engineers gather Supplies (caches, groves), Materials (rock, trees) and Naquadah (crystals, off-world only) and carry them to the nearest drop-off. Crew Quarters raise the population cap.\n\nTHE STARGATE  Select units and press G to send them through: they dial, wait clear of the vortex, and step in. Wormholes are one-way and close on their own. Send a MALP (V) first to scout a new address. Build a Forward Operating Base off-world to train troops there.\n\nDEFENCE  When the klaxon sounds an enemy is dialing in. Earth's iris stops anything arriving while it is set to Auto; elsewhere, keep MG nests and troops near the gate.\n\nSCREENS AND TIME  F6 Archive, F7 Tech tree, F8 Economy. P pauses, + and - change the game speed (x0.5 to x2). Save and load from the Menu (3 slots, plus an autosave every 5 minutes)."
 
 static func _stencil(text: String, size: int) -> Label:
 	var l: Label = UiTheme.heading(text, size)
@@ -86,7 +129,7 @@ func _main() -> Node:
 	return hud.world.get_parent()
 
 func any_open() -> bool:
-	return pause_panel.visible or settings_panel.visible or end_panel.visible or help_panel.visible
+	return pause_panel.visible or settings_panel.visible or end_panel.visible or help_panel.visible or slots_panel.visible
 
 func toggle_pause() -> void:
 	if end_panel.visible:
@@ -95,6 +138,7 @@ func toggle_pause() -> void:
 	pause_panel.visible = open
 	settings_panel.visible = false
 	help_panel.visible = false
+	slots_panel.visible = false
 	dim.visible = open
 	hud.world.paused = open
 

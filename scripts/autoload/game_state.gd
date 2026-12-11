@@ -20,6 +20,8 @@ var over_reason: String = ""
 var headless: bool = false
 var res_mult: Dictionary = {"tauri": 1.0, "goauld": 1.0}
 var artifacts: Dictionary = {}   # artifact type -> times delivered to Earth
+var income_hist: Array = []      # last 60 seconds of _inc_now
+var _inc_now: Dictionary = {}
 
 func _ready() -> void:
 	headless = DisplayServer.get_name() == "headless"
@@ -33,6 +35,8 @@ func reset(diff: int) -> void:
 	over_reason = ""
 	flags = {}
 	artifacts = {}
+	income_hist = []
+	_inc_now = {}
 	res_mult = {"tauri": 1.0, "goauld": [0.8, 1.0, 1.3][clampi(diff, 0, 2)]}
 	factions = {
 		"tauri": _new_faction(300, 300, 0),
@@ -77,14 +81,46 @@ func refund(faction: String, cost: Dictionary, frac: float = 1.0) -> void:
 		r[k] = float(r[k]) + float(cost.get(k, 0)) * frac
 	EventBus.resources_changed.emit(faction)
 
-func add_res(faction: String, kind: String, amount: float, gathered: bool = true) -> void:
+func add_res(faction: String, kind: String, amount: float, gathered: bool = true, source: String = "") -> void:
 	var f: Dictionary = factions[faction]
 	if gathered:
 		amount *= float(res_mult.get(faction, 1.0))
 	f["res"][kind] = float(f["res"][kind]) + amount
+	_track_income(faction, source if source != "" else ("Gathered" if gathered else "Other"), kind, amount)
 	if gathered:
 		f["stats"]["gathered"] = float(f["stats"]["gathered"]) + amount
 	EventBus.resources_changed.emit(faction)
+
+## Income of the current second, by faction and source; rolled into income_hist once a second.
+func _track_income(faction: String, source: String, kind: String, amount: float) -> void:
+	var fd: Dictionary = _inc_now.get(faction, {})
+	var sd: Dictionary = fd.get(source, {})
+	sd[kind] = float(sd.get(kind, 0.0)) + amount
+	fd[source] = sd
+	_inc_now[faction] = fd
+
+func roll_income() -> void:
+	income_hist.append(_inc_now)
+	_inc_now = {}
+	while income_hist.size() > 60:
+		income_hist.pop_front()
+
+## Income over the last minute: {source: {kind: amount}} (amounts per minute).
+func income_per_min(faction: String) -> Dictionary:
+	var out: Dictionary = {}
+	for sec: Dictionary in income_hist:
+		var fd: Dictionary = sec.get(faction, {})
+		for src: String in fd:
+			var od: Dictionary = out.get(src, {})
+			for k: String in fd[src]:
+				od[k] = float(od.get(k, 0.0)) + float(fd[src][k])
+			out[src] = od
+	if income_hist.size() > 0 and income_hist.size() < 60:
+		var scale: float = 60.0 / float(income_hist.size())
+		for src2: String in out:
+			for k2: String in out[src2]:
+				out[src2][k2] = float(out[src2][k2]) * scale
+	return out
 
 func stat_add(faction: String, key: String, n: int = 1) -> void:
 	if factions.has(faction):

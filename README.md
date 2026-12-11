@@ -30,7 +30,10 @@ The engine binary is not stored in this repository.
 | B | build menu (Engineers) |
 | G | send the selection through the Stargate |
 | F1-F5, Tab | jump to a planet, galaxy map |
-| Esc | cancel, deselect, pause menu |
+| V | send a MALP (Stargate selected) |
+| F6 / F7 / F8 | Archive / Tech tree / Economy overview |
+| P, + / - | pause, game speed (x0.5, x1, x1.5, x2) |
+| Esc | cancel, deselect, pause menu (save and load are there: 3 slots plus an autosave every 5 min) |
 
 ## Contributing
 

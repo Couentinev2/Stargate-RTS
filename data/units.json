@@ -381,7 +381,7 @@
     "name": "BC-303 Prometheus",
     "faction": "tauri",
     "icon": "pad",
-    "hotkey": "P",
+    "hotkey": "B",
     "capital": true,
     "limit": 1,
     "cost": {

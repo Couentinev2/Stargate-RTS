@@ -204,6 +204,17 @@ static func open_sector(world: Node, id: String, free: bool = false) -> String:
 			bm2.material_override = null)
 	return ""
 
+## Loading a save: put an already-open sector back in its open state, with no alerts or animation.
+static func restore_open(z: PlanetZone, id: String) -> void:
+	var s: Dictionary = SECTORS[id]
+	_set_solid(z, s["door"], _door_dims(id), false)
+	z.sealed_rects.erase(s["region"])
+	var root: Node3D = z.decor.get_node_or_null("BlastDoor_" + id) if z.decor != null else null
+	if root != null and root.has_meta("leaves"):
+		var leaves: Array = root.get_meta("leaves")
+		for i: int in leaves.size():
+			(leaves[i] as Node3D).position.x = (-1.0 if i == 0 else 1.0) * (DOOR_W * 0.75 + 0.3)
+
 static func _finish_open(z: PlanetZone, id: String) -> void:
 	var s: Dictionary = SECTORS[id]
 	GameState.flags.erase("sector_opening_" + id)

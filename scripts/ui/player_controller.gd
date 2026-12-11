@@ -733,7 +733,7 @@ func _gate_cmds(z: PlanetZone, out: Array) -> void:
 				EventBus.alert.emit(err, "error", "", Vector3.ZERO)
 				Audio.play_ui("error")), usable and not g.is_busy()))
 	out.append(_cmd("close", "Close Gate", "close_gate", "X", "Shut the wormhole down early.", func() -> void: world.close_wormhole(z.id), usable and g.state == Stargate.ST_OPEN_OUT and g.dial_faction == FACTION))
-	out.append(_cmd("malp", "Send MALP", "malp", "P", "Send a MALP probe through the gate to scout a world: reveals its summary on the galaxy map and 30 m around the far gate for 60 s.", func() -> void:
+	out.append(_cmd("malp", "Send MALP", "malp", "V", "Send a MALP probe through the gate to scout a world: reveals its summary on the galaxy map and 30 m around the far gate for 60 s.", func() -> void:
 		world.hud.open_dial_dialog("Send a MALP to...", func(dest: String) -> void:
 			var err: String = world.send_malp(z.id, dest)
 			if err != "":

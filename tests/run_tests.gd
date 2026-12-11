@@ -79,7 +79,7 @@ func _run_all() -> void:
 		["gate", t_gate], ["iris", t_iris], ["kawoosh", t_kawoosh], ["discovery", t_discovery],
 		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
 		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
-		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ships", t_ships], ["ai_fleet", t_ai_fleet], ["ai_wins", t_ai_wins],
+		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ships", t_ships], ["ai_fleet", t_ai_fleet], ["save", t_save], ["ux", t_ux], ["ai_wins", t_ai_wins],
 	]
 	var t0: int = Time.get_ticks_msec()
 	for t: Array in tests:
@@ -1224,3 +1224,169 @@ func t_ai_wins() -> void:
 	check(GameState.over and not GameState.victory, "AI defeats a passive player within 40 game minutes (ended at %.1f min: %s)" % [GameState.time / 60.0, GameState.over_reason])
 	check(world.ai.max_idle <= 60.0, "AI never idle > 60 s with resources over the whole game (max %.0f s)" % world.ai.max_idle)
 	check(mem1 < mem0 + 400.0, "memory stable")
+
+## Fingerprint of everything a save must keep, rounded so float noise does not matter.
+func _fingerprint() -> Dictionary:
+	var fp: Dictionary = {}
+	fp["time"] = snappedf(GameState.time, 0.01)
+	for f: String in ["tauri", "goauld"]:
+		var fd: Dictionary = GameState.factions[f]
+		fp[f + "_res"] = [roundi(GameState.res(f, "supplies")), roundi(GameState.res(f, "materials")), roundi(GameState.res(f, "naquadah"))]
+		fp[f + "_pop"] = [int(fd["pop"]), int(fd["pop_cap"])]
+		fp[f + "_age"] = GameState.age(f)
+	fp["flags"] = GameState.flags.keys().size()
+	fp["artifacts_delivered"] = GameState.artifacts.duplicate()
+	for zz: PlanetZone in world.zone_list:
+		var ut: Dictionary = {}
+		var hp: float = 0.0
+		var xp: float = 0.0
+		for c: Node in zz.ent_root.get_children():
+			if c is Unit and (c as Unit).alive:
+				var u: Unit = c
+				var k: String = u.faction + ":" + u.type_id
+				ut[k] = int(ut.get(k, 0)) + 1
+				hp += u.hp
+				xp += u.xp
+		var bt: Dictionary = {}
+		var bhp: float = 0.0
+		var q: int = 0
+		for b: Building in zz.buildings:
+			if b.alive:
+				var k2: String = b.faction + ":" + b.type_id + (":built" if b.built else ":site")
+				bt[k2] = int(bt.get(k2, 0)) + 1
+				bhp += b.hp
+				q += b.queue.size()
+		var rs: float = 0.0
+		for r: Node3D in zz.resources:
+			rs += float(r.get("amount"))
+		var arts: int = 0
+		for a: Artifact in zz.artifacts:
+			if is_instance_valid(a) and a.alive:
+				arts += 1
+		fp[zz.id] = [ut, roundi(hp), roundi(xp), bt, roundi(bhp), q, roundi(rs), zz.resources.size(), arts, zz.units.size()]
+	fp["ships"] = world.orbital.ships.size()
+	fp["transits"] = world.transits.size()
+	fp["ai"] = [world.ai.raids_done, world.ai.assaults_done, world.ai.squads.size(), snappedf(world.ai.next_raid_t, 0.1), world.ai.goal]
+	return fp
+
+func _save_roundtrip(label: String) -> void:
+	var before: Dictionary = _fingerprint()
+	check(SaveGame.write(world, "test"), "%s: save written" % label)
+	var data: Dictionary = SaveGame.read("test")
+	check(not data.is_empty(), "%s: save read back" % label)
+	remove_child(world)
+	world.free()
+	GameState.reset(1)
+	world = World.new()
+	world.enable_ai = true
+	world.with_ui = false
+	world.paused = true
+	world.load_data = data
+	add_child(world)
+	var after: Dictionary = _fingerprint()
+	var diffs: Array = []
+	for k: String in before:
+		if str(before[k]) != str(after.get(k, null)):
+			diffs.append("%s: %s -> %s" % [k, str(before[k]), str(after.get(k, null))])
+	check(diffs.is_empty(), "%s: state matches after load%s" % [label, "" if diffs.is_empty() else "\n      " + "\n      ".join(PackedStringArray(diffs))])
+	# the loaded game keeps running
+	run(30.0)
+	check(not GameState.over or GameState.victory == false, "%s: loaded game runs on" % label)
+
+func t_save() -> void:
+	fresh(true)
+	GameState.add_res("tauri", "materials", 2000, false)
+	GameState.add_res("tauri", "supplies", 2000, false)
+	EarthSectors.open_sector(world, "B", true)
+	var ab: PlanetZone = z("abydos")
+	GameState.discover("abydos", 2)
+	for i: int in 6:
+		spawn("rifleman", "tauri", "abydos", ab.gate_pos + Vector3(-6.0 + 2.0 * float(i), 0, 10))
+	world.place_near("fob", "tauri", ab, ab.gate_pos + Vector3(14, 0, 14), true)
+	var rr: Unit = spawn("engineer", "tauri", "abydos", ab.gate_pos + Vector3(0, 0, 14))
+	rr.gain_xp(5000.0)
+	world.orbital.spawn_ship("prometheus", "tauri", "abydos")
+	run(1200.0, 0.2)
+	out("  t=%.0f s, ai goal: %s" % [GameState.time, world.ai.goal])
+	_save_roundtrip("min 20")
+	run(1500.0, 0.2)
+	_save_roundtrip("min 45")
+	check(SaveGame.info("test").has("time"), "slot info readable")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path("test")))
+
+func t_ux() -> void:
+	fresh(false)
+	# game speed and pause (World._process path)
+	world.paused = false
+	var t0: float = GameState.time
+	world.speed = 2.0
+	world._process(0.05)
+	check(absf(GameState.time - t0 - 0.1) < 0.001, "x2 speed doubles the sim step")
+	world.speed = 0.5
+	t0 = GameState.time
+	world._process(0.1)
+	check(absf(GameState.time - t0 - 0.05) < 0.001, "x0.5 speed halves it")
+	world.user_paused = true
+	t0 = GameState.time
+	world._process(0.1)
+	check(GameState.time == t0, "P pause stops the simulation")
+	world.user_paused = false
+	world.speed = 2.0
+	t0 = GameState.time
+	world._process(0.1)
+	check(absf(GameState.time - t0 - 0.2) < 0.001, "large x2 step is split into sub-steps but keeps total time")
+	world.speed = 1.0
+	world.paused = true
+	# HUD screens built in memory
+	var pc: PlayerController = PlayerController.new()
+	world.add_child(pc)
+	pc.setup(world)
+	var h: Hud = Hud.new()
+	world.add_child(h)
+	h.setup(world, pc)
+	h.change_speed(1)
+	check(world.speed == 1.5, "+ raises speed to x1.5")
+	h.change_speed(1)
+	h.change_speed(1)
+	check(world.speed == 2.0, "speed caps at x2")
+	for i: int in 5:
+		h.change_speed(-1)
+	check(world.speed == 0.5, "speed floors at x0.5")
+	world.speed = 1.0
+	h.toggle_screen("tech")
+	check(h.tech.visible and h.tech.body.get_child_count() >= 2, "tech tree opens with content")
+	var e1: Array = TechPanel.entries("tauri", 1)
+	var e4: Array = TechPanel.entries("tauri", 4)
+	check(e1.size() >= 5 and e4.size() >= 3, "tech tree lists Tau'ri entries in Age I (%d) and Age IV (%d)" % [e1.size(), e4.size()])
+	var states: Dictionary = {}
+	for e: Dictionary in e1 + e4:
+		states[str(e["state"])] = true
+	check(states.has("ready") and states.has("locked"), "tech tree shows available and locked items")
+	h.tech.faction = "goauld"
+	h.tech.refresh()
+	check(TechPanel.entries("goauld", 1).size() >= 3, "tech tree has a Goa'uld side")
+	h.toggle_screen("economy")
+	check(h.economy.visible and not h.tech.visible, "economy screen replaces tech tree")
+	world.paused = false
+	world.fixed_dt = 0.1
+	for i: int in 700:
+		world.sim_tick(0.1)
+	var inc: Dictionary = GameState.income_per_min("tauri")
+	check(inc.has("Pentagon funding") and float(inc["Pentagon funding"]["supplies"]) > 40.0, "income tracks Pentagon funding (%s)" % str(inc.get("Pentagon funding", {})))
+	h.economy.refresh()
+	check(h.economy.body.get_child_count() >= 8, "economy screen fills in")
+	h.toggle_screen("economy")
+	check(not h.economy.visible, "F8 again closes it")
+	var obj: Array = Objectives.current(world)
+	check(obj.size() >= 2 and str(obj).contains("Abydos"), "objectives suggest the next steps: %s" % str(obj))
+	h.objectives._refresh()
+	check(h.objectives.list.text != "", "objectives box shows text")
+	# save / load menu
+	check(GameMenus.slot_text("slot3").contains("SLOT 3"), "slot label")
+	var vb: VBoxContainer = VBoxContainer.new()
+	h.add_child(vb)
+	GameMenus.build_slots(vb, true, world, func() -> void: pass, func(_s: String) -> void: pass)
+	check(vb.get_child_count() == 5, "save menu lists 3 slots plus header and back")
+	world.paused = true
+	h.queue_free()
+	pc.queue_free()

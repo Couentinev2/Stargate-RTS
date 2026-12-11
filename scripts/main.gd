@@ -52,6 +52,31 @@ func _spawn_world(difficulty: int) -> void:
 	world.name = "World"
 	add_child(world)
 
+## Rebuild a saved game from a slot (see SaveGame).
+func load_game(slot: String) -> void:
+	var data: Dictionary = SaveGame.read(slot)
+	if data.is_empty():
+		return
+	_free_world()
+	_clear_ui()
+	GameState.reset(int(data["meta"].get("difficulty", 1)))
+	world = World.new()
+	world.name = "World"
+	world.load_data = data
+	add_child(world)
+
+## Most recently written save slot, or "".
+func latest_slot() -> String:
+	var best: String = ""
+	var bt: int = 0
+	for s: String in SaveGame.SLOTS:
+		if SaveGame.exists(s):
+			var t: int = FileAccess.get_modified_time(SaveGame.path(s))
+			if t > bt:
+				bt = t
+				best = s
+	return best
+
 func _full(c: Control) -> Control:
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return c
@@ -122,6 +147,24 @@ func show_main_menu() -> void:
 	var sp2: Control = Control.new()
 	sp2.custom_minimum_size = Vector2(0, 14)
 	main_box.add_child(sp2)
+	var last: String = latest_slot()
+	if last != "":
+		var cb: Button = GameMenus._btn(main_box, "CONTINUE", func() -> void: load_game(last))
+		cb.tooltip_text = GameMenus.slot_text(last)
+	var load_panel: PanelContainer = PanelContainer.new()
+	load_panel.visible = false
+	load_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(load_panel)
+	var load_vb: VBoxContainer = VBoxContainer.new()
+	load_vb.add_theme_constant_override("separation", 10)
+	load_panel.add_child(load_vb)
+	GameMenus.build_slots(load_vb, false, null, func() -> void:
+		load_panel.visible = false
+		main_box.visible = true, load_game)
+	var lb: Button = GameMenus._btn(main_box, "LOAD GAME", func() -> void:
+		main_box.visible = false
+		load_panel.visible = true)
+	lb.disabled = last == ""
 	GameMenus._btn(main_box, "SETTINGS", func() -> void:
 		main_box.visible = false
 		set_panel.visible = true)

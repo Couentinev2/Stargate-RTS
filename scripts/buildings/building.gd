@@ -293,7 +293,7 @@ func _tick_economy(dt: float) -> void:
 	if def.has("production"):
 		var amt: float = production_rate() / 60.0 * dt
 		produced += amt
-		GameState.add_res(faction, str(def["production"]["res"]), amt, false)
+		GameState.add_res(faction, str(def["production"]["res"]), amt, false, "Production: " + str(def["name"]))
 	if def.has("heal"):
 		_heal_t -= dt
 		if _heal_t <= 0.0:
