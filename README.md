@@ -4,13 +4,13 @@ An open-source, unofficial fan-made real-time strategy game set in the Stargate 
 
 You run Stargate Command: gather resources under the mountain, dial other worlds, build forward bases, ally with Abydos and break the Goa'uld stronghold on Chulak before they break you.
 
-![Main menu](qa/showcase/v1_01_main_menu.jpg)
-![Open wormhole on Abydos](qa/showcase/v1_19_abydos_wormhole_open.jpg)
-![Galaxy map](qa/showcase/v1_21_galaxy_map.jpg)
+![SGC at Age IV](qa/showcase/03_sgc_age4.jpg)
+![Battle on Abydos](qa/showcase/09_battle_abydos.jpg)
+![Ha'tak over Chulak](qa/showcase/12_hatak_over_chulak.jpg)
 
 ## Status
 
-Playable v1 prototype (tag `v1-prototype`): five planets, three resources, ten unit types, a working Stargate (dialling, vortex, iris, one-way travel), fog of war, a Goa'uld AI with three difficulties, and a full menu-to-end-screen flow. Balance and audio are first passes. See [MORNING_REPORT.md](MORNING_REPORT.md) for the feature list and known issues.
+Phase 2 (tag `phase2-m10`): four ages per faction, artifacts and an Archive, Tier II/III unit lines with veterancy, a 200 m SGC with sectors, 400-500 m planets, Area 51, X-302s, Al'kesh, the Prometheus and Ha'taks in orbit, weather, save/load, game speed, a tech tree and an economy screen. See [PHASE2_REPORT.md](PHASE2_REPORT.md) for what's new, measurements and known issues. The v1 prototype is tagged `v1-prototype` ([MORNING_REPORT.md](MORNING_REPORT.md)).
 
 ## Run it
 
