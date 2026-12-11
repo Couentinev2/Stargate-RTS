@@ -79,7 +79,7 @@ func _run_all() -> void:
 		["gate", t_gate], ["iris", t_iris], ["kawoosh", t_kawoosh], ["discovery", t_discovery],
 		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
 		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
-		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["ai_wins", t_ai_wins],
+		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["ai_wins", t_ai_wins],
 	]
 	var t0: int = Time.get_ticks_msec()
 	for t: Array in tests:
@@ -393,8 +393,30 @@ func t_ages() -> void:
 	run(780.0)
 	check(GameState.age("goauld") >= 2, "AI reached Age II by 13 min (age %d)" % GameState.age("goauld"))
 	var st: Dictionary = GameState.factions["goauld"]
-	out("  AI age %d at %d s, age_t %d" % [GameState.age("goauld"), int(GameState.time), int(float(st["age_t"]))])
+	out("  AI age %d at %d s, age_t %d, lock: %s, planets %d" % [GameState.age("goauld"), int(GameState.time), int(float(st["age_t"])), GameState.age_locked("goauld"), GameState.planets_owned("goauld")])
 	check(float(st["age_t"]) >= 540.0, "AI did not age before 9 min (%d s)" % int(float(st["age_t"])))
+
+## M6: bigger planets, chunked terrain, edge backdrop, long paths.
+func t_maps() -> void:
+	fresh(false)
+	var want: Dictionary = {"abydos": 500.0, "chulak": 500.0, "tollan": 400.0, "heliopolis": 400.0}
+	for id: String in want:
+		var z: PlanetZone = world.zones[id]
+		check(is_equal_approx(z.size, want[id]), "%s is %d m" % [id, int(want[id])])
+		var terr: Node = z.get_node_or_null("Terrain")
+		check(terr != null and terr.get_child_count() >= 36, "%s terrain is chunked (%d chunks)" % [id, terr.get_child_count() if terr else 0])
+		check(z.get_node_or_null("Backdrop") != null, "%s has an edge backdrop" % id)
+		check(z.gate_pos.length() > 40.0, "%s gate spread out with the map" % id)
+		var ft: Vector3 = Vector3(-z.half * 0.8, 0, z.half * 0.8)
+		var cell: Vector2i = z.cell_of(ft)
+		if z.solid[cell.y * z.n + cell.x] == 0:
+			var t0: int = Time.get_ticks_usec()
+			var p: PackedVector3Array = z.find_path(z.gate_pos + z.gate_dir * 12.0, ft)
+			var ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
+			check(p.size() >= 1 and p[p.size() - 1].distance_to(ft) < 6.0, "%s long path across the map (%d points, %.1f ms)" % [id, p.size(), ms])
+			check(ms < 60.0, "%s long path is fast enough (%.1f ms)" % [id, ms])
+	var ear: PlanetZone = world.zones["earth"]
+	check(is_equal_approx(ear.size, 200.0), "Earth SGC stays 200 m")
 
 func t_lines() -> void:
 	fresh(false)

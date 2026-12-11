@@ -107,3 +107,14 @@ Choices made without asking, per the brief ("unclear -> simplest option, log it 
 - Veterancy: XP = damage dealt + half the max HP of each unit killed; ranks at 200/600/1400 XP per pop point (raised from a first try of 150/450/1000, where three Jaffa kills made a Rifleman rank 2). Ranks give +10% HP and damage each; rank 3 attacks 10% faster. Promotion heals 25%, sparks, plays a chime. 1-3 gold chevrons float over the unit (sprites drawn at runtime, no asset).
 - Tier looks: Tier I-III swap textures and add gear (M1). Jaffa Tier II gear changed from a flat plate to a bronze headband and Tier III to a gold breastplate emblem, since the plates looked like collars.
 - AI develops lines only for units it fields (3+), plus all techs, with surplus resources. Measured with spare resources: 5 upgrades in 10 min.
+
+## M6 bigger planets
+- Sizes follow the brief: Abydos 500, Chulak 500, P3R-636 400, Heliopolis 400, SGC 200. Area 51 (350) comes with M7.
+- Layouts are still written at the v1 size (`design_size` in planets.json) and scaled up when the zone is generated: POIs, gate, roads and build flats move out by the size ratio, flats grow by its square root, height noise is sampled in design space so hills widen instead of turning to noise. Simplest way to keep every hand-placed layout, and the artifact sites (POI + small offset) follow for free.
+- Random resource clusters and forest belts scale with area (forest only with the ratio, so the bigger Chulak stays walkable).
+- Terrain is cut into 32 x 32 cell (64 m) chunks; Godot frustum-culls each chunk. No LOD meshes yet: GPU time on the stress test went down (6.1 -> 3.4 ms), so LOD was not needed.
+- Nav stays one AStarGrid2D per planet on 2 m cells (250 x 250 on 500 m maps). A cross-map path takes under 1 ms, so the brief's async chunk-aware baking was not needed.
+- Fog keeps 4 m cells (already true since v1).
+- Map edges: one backdrop mesh (8 m grid, 300 m reach) continues the edge height and rises into hills or mountains; where the edge is sea it sinks instead. The fog overlay used to paint everything outside the map black; it now applies a light haze growing with distance.
+- AI aging rule change: with longer walks the Goa'uld sometimes reached its Age II time short on Supplies. It now starts saving 2 min (was 75 s) before its target time and skips techs while saving. The `ages` test printed the AI state to show this.
+- Known look issue for M8: the storm sea shows blocky foam patches at the closest zoom near the map corner.

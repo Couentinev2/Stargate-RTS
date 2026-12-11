@@ -47,6 +47,8 @@ func _run() -> void:
 		await _ages_test()
 	elif single == "lines":
 		await _lines_test()
+	elif single == "edges":
+		await _edges_test()
 	elif single != "":
 		await _dev()
 	else:
@@ -146,6 +148,26 @@ func _economy_test() -> void:
 	_cam(Vector3(64, 0, 0), 60.0, 90.0)
 	await _wait(20)
 	await _save("dev_econ_sector_b")
+
+## Map edges from inside the map looking out, at max zoom. `-- --shot=edges`
+func _edges_test() -> void:
+	w = main.world
+	w.enable_ai = false
+	await _wait(10)
+	for id: String in ["abydos", "chulak", "tollan", "heliopolis"]:
+		var z: PlanetZone = w.zones[id]
+		z.reveal_all = true
+		w.set_active_zone(id)
+		await _wait(20)
+		_cam(Vector3(z.half - 12.0, 0, z.half - 12.0), 32.0, 225.0)
+		await _wait(40)
+		await _save("dev_edge_%s" % id)
+	for id2: String in ["abydos", "chulak", "tollan", "heliopolis"]:
+		var z2: PlanetZone = w.zones[id2]
+		w.set_active_zone(id2)
+		_cam(z2.poi["spire"] + Vector3(0, 0, 18), 60.0, 20.0)
+		await _wait(40)
+		await _save("dev_spire_%s" % id2)
 
 func _lines_test() -> void:
 	w = main.world

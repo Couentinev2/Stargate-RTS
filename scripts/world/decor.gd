@@ -155,6 +155,26 @@ static func temple_avenue(z: PlanetZone, gate: Vector3) -> void:
 				if i == 0:
 					Kit.omni(n, Vector3(-signf(sx) * 2.6, 3, 0), Color(1.0, 0.55, 0.2), 2.0, 12.0)
 
+## Ancient beacon spire: a tall ringed stone needle with a glowing crown, seen from across the map.
+static func spire(z: PlanetZone, p: Vector3, biome: String) -> void:
+	var n: Node3D = _node(z, p)
+	var col: Color = {"desert": Color(0.95, 0.82, 0.62), "forest": Color(0.6, 0.62, 0.58), "volcanic": Color(0.32, 0.28, 0.27), "storm": Color(0.55, 0.6, 0.66)}.get(biome, Color(0.7, 0.7, 0.7))
+	var glow: Color = Color(1.0, 0.45, 0.15) if biome == "volcanic" else Color(0.45, 0.85, 1.0)
+	var stone: Material = Kit.tmat("d_spire_" + biome, "sandstone", col, 0.1)
+	var lit: Material = Kit.mat("d_spire_glow_" + biome, glow * 0.4, 0.3, 0.0, glow, 2.2)
+	Kit.cyl(n, 7.0, 1.2, Vector3(0, 0.3, 0), stone, 10)
+	for i: int in 6:
+		var a: float = TAU * float(i) / 6.0
+		Kit.box(n, Vector3(1.4, 4.5, 1.4), Vector3(cos(a) * 9.0, 2.0, sin(a) * 9.0), stone, Vector3(0, -rad_to_deg(a), 0))
+		z.set_solid_rect(p + Vector3(cos(a) * 9.0, 0, sin(a) * 9.0), 2.0, 2.0)
+	Kit.pyramid(n, 4.2, 26.0, 4.2, Vector3(0, 13.5, 0), stone, 0.35)
+	for h: float in [7.0, 14.0, 20.0]:
+		var r: float = 2.0 - h * 0.06
+		Kit.torus(n, r - 0.25, r + 0.25, Vector3(0, h, 0), lit)
+	Kit.sphere(n, 0.9, Vector3(0, 27.4, 0), lit)
+	Kit.omni(n, Vector3(0, 26.0, 0), glow, 2.5, 30.0)
+	z.set_solid_rect(p, 6.0, 6.0)
+
 static func tollan_ruins(z: PlanetZone, p: Vector3) -> void:
 	var n: Node3D = _node(z, p)
 	var alloy: Material = Kit.tmat("d_tollan", "concrete_floor", Color(0.75, 0.78, 0.82), 0.2, 0.3, 0.7)
@@ -286,6 +306,9 @@ static func scatter_props(z: PlanetZone, ctx: Dictionary, biome: String) -> void
 		"storm": tuft_count = 2500; stone_count = 900
 		"desert": tuft_count = 500; stone_count = 900
 		"volcanic": stone_count = 1100
+	var area: float = (z.size * z.size) / maxf(1.0, pow(float(z.def.get("design_size", z.size)), 2.0))
+	stone_count = int(float(stone_count) * area)
+	tuft_count = int(float(tuft_count) * area)
 	for i: int in stone_count:
 		var p: Vector3 = Vector3(rng.randf_range(-z.half, z.half), 0, rng.randf_range(-z.half, z.half))
 		p = z.snap(p)

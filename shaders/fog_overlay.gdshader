@@ -27,6 +27,12 @@ void fragment() {
 	}
 	float dark = mix(0.97, 0.5, smoothstep(0.0, 1.0, f.g));
 	dark = mix(dark, 0.0, smoothstep(0.0, 1.0, f.r));
+	// past the map edge: scenery, lightly hazed instead of black
+	vec2 out_d = max(-uv, uv - 1.0);
+	float outside = max(out_d.x, out_d.y);
+	if (outside > 0.0) {
+		dark = 0.18 + 0.32 * smoothstep(0.0, 0.6, outside);
+	}
 	if (depth < 0.0000001) { dark = 0.0; }
 	ALBEDO = vec3(0.012, 0.014, 0.022);
 	ALPHA = dark * enabled;

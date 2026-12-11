@@ -359,8 +359,8 @@ func _construction(step: float) -> void:
 		if _count(z, "staff_cannon") < 2 and t > 300.0:
 			if _build("staff_cannon", z, oc.position.lerp(z.gate_pos, 0.4)) != null:
 				return
-	# upgrades with surplus
-	if t > 420.0 * late:
+	# upgrades with surplus (not while saving to advance an age)
+	if t > 420.0 * late and not saving_age:
 		for z: PlanetZone in world.zone_list:
 			for b: Building in z.buildings:
 				if b.faction == FACTION and b.built and b.alive and b.queue_len() == 0:
@@ -481,7 +481,7 @@ func _aging() -> void:
 	if a >= GameState.MAX_AGE or GameState.flags.has("aging_" + FACTION):
 		return
 	var target: float = float(cfg["ages"][a - 1]) * 60.0
-	if GameState.time < target - 75.0 or GameState.age_locked(FACTION, false) != "":
+	if GameState.time < target - 120.0 or GameState.age_locked(FACTION, false) != "":
 		return
 	var palace: Building = null
 	for z: PlanetZone in world.zone_list:
