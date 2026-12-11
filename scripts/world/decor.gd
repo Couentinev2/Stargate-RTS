@@ -388,7 +388,7 @@ static func scatter_props(z: PlanetZone, ctx: Dictionary, biome: String) -> void
 			continue
 		if biome == "forest" and ZoneGen._road_dist(ctx, p2.x, p2.z) < 1.0:
 			continue
-		var s2: float = rng.randf_range(0.7, 1.5)
+		var s2: float = rng.randf_range(0.35, 0.75)
 		tufts.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(s2, s2, s2)), p2))
 	var stone_mat: Material
 	match biome:
@@ -405,6 +405,95 @@ static func scatter_props(z: PlanetZone, ctx: Dictionary, biome: String) -> void
 			"storm": gm.set_shader_parameter("color", Color(0.22, 0.4, 0.34))
 			"desert": gm.set_shader_parameter("color", Color(0.62, 0.55, 0.3))
 		_mm(z, _tuft_mesh(), gm, tufts, 130.0)
+	scatter_scans(z, ctx, biome)
+
+## Scanned rocks, plants and debris per biome. "solid": dresses blocked rock (big boulders and cliffs, so what blocks
+## looks like it blocks); "edge": free ground next to rock (trees, bushes cluster there); "open": anywhere off roads.
+const SCANS: Dictionary = {
+	"desert": [["namaqualand_cliff_01", 26, 0.9, 1.6, "solid", Color(1.05, 0.88, 0.7)], ["namaqualand_boulder_02", 90, 1.2, 2.6, "solid", Color(1.05, 0.88, 0.7)],
+		["namaqualand_boulder_05", 70, 0.8, 1.8, "edge", Color(1.05, 0.88, 0.7)], ["quiver_tree_01", 26, 1.4, 2.2, "edge", Color.WHITE],
+		["dead_quiver_trunk", 30, 1.2, 2.0, "edge", Color.WHITE], ["dead_tree_trunk", 24, 0.8, 1.3, "open", Color(1.0, 0.92, 0.8)],
+		["wild_rooibos_bush", 140, 0.8, 1.5, "edge", Color(1.0, 0.95, 0.8)], ["shrub_04", 160, 1.5, 2.8, "open", Color(1.0, 0.92, 0.7)],
+		["namaqualand_rocks_01", 220, 1.0, 2.0, "open", Color(1.05, 0.88, 0.7)], ["stone_fire_pit", 0, 1.0, 1.0, "open", Color.WHITE]],
+	"forest": [["rock_moss_set_01", 30, 0.8, 1.4, "solid", Color.WHITE], ["boulder_01", 90, 1.0, 2.4, "solid", Color.WHITE],
+		["rock_face_01", 20, 1.0, 1.6, "solid", Color.WHITE], ["fern_02", 420, 0.8, 1.6, "edge", Color.WHITE],
+		["shrub_01", 160, 1.0, 1.8, "edge", Color.WHITE], ["shrub_03", 300, 1.4, 2.6, "open", Color.WHITE],
+		["tree_stump_01", 40, 0.8, 1.3, "edge", Color.WHITE], ["dead_tree_trunk", 30, 0.9, 1.4, "edge", Color.WHITE]],
+	"volcanic": [["rock_face_01", 26, 1.0, 1.8, "solid", Color(0.5, 0.46, 0.45)], ["boulder_01", 110, 1.0, 2.6, "solid", Color(0.45, 0.42, 0.42)],
+		["namaqualand_boulder_05", 120, 0.8, 1.8, "edge", Color(0.42, 0.4, 0.4)], ["dead_tree_trunk", 40, 0.8, 1.3, "open", Color(0.35, 0.32, 0.3)],
+		["moon_rock_01", 260, 6.0, 12.0, "open", Color(0.5, 0.46, 0.45)]],
+	"storm": [["rock_face_01", 26, 1.0, 1.8, "solid", Color(0.8, 0.86, 0.92)], ["boulder_01", 110, 1.0, 2.6, "solid", Color(0.8, 0.86, 0.92)],
+		["rock_moss_set_01", 24, 0.8, 1.3, "edge", Color(0.85, 0.9, 0.95)], ["crystalline_iceplant", 200, 1.0, 1.8, "open", Color(0.8, 0.95, 0.9)],
+		["fern_02", 120, 0.6, 1.1, "edge", Color(0.75, 0.85, 0.8)], ["tree_stump_01", 30, 0.8, 1.2, "edge", Color(0.8, 0.8, 0.85)]],
+	"nevada": [["namaqualand_boulder_02", 40, 1.0, 2.2, "solid", Color(1.0, 0.9, 0.78)], ["wild_rooibos_bush", 120, 0.7, 1.3, "open", Color(0.95, 0.9, 0.75)],
+		["shrub_04", 140, 1.4, 2.4, "open", Color(0.95, 0.9, 0.7)], ["namaqualand_rocks_01", 160, 1.0, 1.8, "open", Color(1.0, 0.9, 0.78)]],
+}
+
+static func scatter_scans(z: PlanetZone, ctx: Dictionary, biome: String) -> void:
+	if not SCANS.has(biome):
+		return
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = absi(hash(z.id + "scans"))
+	var area: float = (z.size * z.size) / maxf(1.0, pow(float(z.def.get("design_size", z.size)), 2.0))
+	for e: Array in SCANS[biome]:
+		var id: String = e[0]
+		if not PropLib.has(id):
+			continue
+		var want: int = int(float(e[1]) * area)
+		var where: String = e[4]
+		var big: bool = where == "solid" or PropLib.size(id).y * float(e[3]) > 1.2
+		var xs: Array = []
+		var tries: int = 0
+		while xs.size() < want and tries < want * 30:
+			tries += 1
+			var p: Vector3 = z.snap(Vector3(rng.randf_range(-z.half, z.half), 0, rng.randf_range(-z.half, z.half)))
+			if p.y < z.water_level + 0.25:
+				continue
+			var c: Vector2i = z.cell_of(p)
+			if c.x < 0 or c.y < 0 or c.x >= z.n or c.y >= z.n:
+				continue
+			var i: int = c.y * z.n + c.x
+			match where:
+				"solid":
+					if z.solid[i] == 0:
+						continue
+				"edge":
+					if z.solid[i] != 0 or z.nobuild[i] != 0 or not _near_solid(z, c, 3):
+						continue
+				_:
+					if z.solid[i] != 0 or z.nobuild[i] != 0:
+						continue
+					if ctx.has("roads") and not (ctx["roads"] as Array).is_empty() and ZoneGen._road_dist(ctx, p.x, p.z) < 1.5:
+						continue
+			var s: float = rng.randf_range(float(e[2]), float(e[3]))
+			var tilt: float = 0.12 if where == "solid" else 0.04
+			var b: Basis = Basis.from_euler(Vector3(rng.randf_range(-tilt, tilt), rng.randf() * TAU, rng.randf_range(-tilt, tilt))).scaled(Vector3.ONE * s)
+			# sink a little so scans never float on slopes
+			xs.append(Transform3D(b, p - Vector3(0, 0.08 * s + (0.25 * s if where == "solid" else 0.0), 0)))
+		if xs.is_empty():
+			continue
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = PropLib.get_mesh(id, e[5])
+		mm.instance_count = xs.size()
+		for k: int in xs.size():
+			mm.set_instance_transform(k, xs[k])
+		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if big else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.visibility_range_end = 260.0 if big else 140.0
+		mmi.visibility_range_end_margin = 20.0
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		z.decor.add_child(mmi)
+
+static func _near_solid(z: PlanetZone, c: Vector2i, r: int) -> bool:
+	for dy: int in range(-r, r + 1):
+		for dx: int in range(-r, r + 1):
+			var x: int = c.x + dx
+			var y: int = c.y + dy
+			if x >= 0 and y >= 0 and x < z.n and y < z.n and z.solid[y * z.n + x] != 0:
+				return true
+	return false
 
 # ------------------------------------------------------------------ artifact sites
 

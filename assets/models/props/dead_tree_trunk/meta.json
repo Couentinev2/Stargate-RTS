@@ -1,0 +1,18 @@
+{
+	"id": "dead_tree_trunk",
+	"size": [
+		3.04358506202698,
+		0.286158800125122,
+		0.272712275385857
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/dead_tree_trunk/albedo0.jpg",
+			"arm": "res://assets/models/props/dead_tree_trunk/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/dead_tree_trunk/normal0.jpg"
+		}
+	],
+	"tris": 3180
+}

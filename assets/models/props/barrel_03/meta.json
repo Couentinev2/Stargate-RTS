@@ -1,0 +1,18 @@
+{
+	"id": "barrel_03",
+	"size": [
+		0.633943498134613,
+		0.927598940405147,
+		0.638599514961243
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/barrel_03/albedo0.jpg",
+			"arm": "res://assets/models/props/barrel_03/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/barrel_03/normal0.jpg"
+		}
+	],
+	"tris": 735
+}

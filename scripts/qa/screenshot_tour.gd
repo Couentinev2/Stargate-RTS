@@ -57,6 +57,8 @@ func _run() -> void:
 		await _weather_test()
 	elif single == "ux":
 		await _ux_test()
+	elif single == "gallery":
+		await _gallery()
 	elif single == "mines":
 		await _mines_test()
 	elif single == "video":
@@ -1020,3 +1022,48 @@ func _mines_test() -> void:
 	await _wait(10)
 	await _save("dev_mine_economy")
 	w.hud.toggle_screen("economy")
+
+
+## Every building of each faction side by side, for judging the models. `-- --shot=gallery`
+func _gallery() -> void:
+	w = main.world
+	w.enable_ai = false
+	await _wait(10)
+	var sets: Array = [["abydos", "tauri", ["fob", "barracks", "quarters", "supply_depot", "armory", "research_lab", "mg_nest", "naq_mine", "plasma_turret"]],
+		["chulak", "goauld", ["garrison", "training_grounds", "slave_quarters", "storehouse", "glider_pad", "staff_cannon", "goauld_mine", "sky_cannon"]]]
+	for st: Array in sets:
+		var z: PlanetZone = w.zones[st[0]]
+		z.reveal_all = true
+		var base: Vector3 = z.gate_pos + z.gate_dir * 40.0
+		var placed: Array = []
+		var x: float = -40.0
+		for t: String in st[2]:
+			var sz: Array = DataDB.buildings[t].get("size", [3, 3])
+			x += float(sz[0]) + 3.0
+			var b: Building = w.place_near(t, st[1], z, base + Vector3(x, 0, 0), true)
+			if b != null:
+				placed.append(b)
+			x += float(sz[0]) + 3.0
+		w.set_active_zone(st[0])
+		await _wait(20)
+		var k: int = 0
+		for i: int in range(0, placed.size(), 3):
+			var c: Vector3 = Vector3.ZERO
+			var cnt: int = 0
+			for j: int in range(i, mini(i + 3, placed.size())):
+				c += (placed[j] as Building).position
+				cnt += 1
+			_cam(c / float(cnt), 30.0, 20.0)
+			await _wait(30)
+			await _save("gal_%s_%d" % [st[1], k])
+			k += 1
+	var pal: Building = w.zones["chulak"].command_building("goauld")
+	_cam(pal.position + Vector3(0, 0, 4), 42.0, -25.0)
+	await _wait(30)
+	await _save("gal_goauld_palace")
+	w.set_active_zone("earth")
+	await _wait(30)
+	var cmd: Building = w.zones["earth"].command_building("tauri")
+	_cam(cmd.position + Vector3(0, 0, 4), 32.0, 15.0)
+	await _wait(30)
+	await _save("gal_tauri_sgc")

@@ -1,0 +1,18 @@
+{
+	"id": "tree_stump_01",
+	"size": [
+		1.42555046081543,
+		0.568092226982117,
+		1.5903143286705
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/tree_stump_01/albedo0.jpg",
+			"arm": "res://assets/models/props/tree_stump_01/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/tree_stump_01/normal0.jpg"
+		}
+	],
+	"tris": 2564
+}

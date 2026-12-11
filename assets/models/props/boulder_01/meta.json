@@ -1,0 +1,18 @@
+{
+	"id": "boulder_01",
+	"size": [
+		1.26417863368988,
+		0.996203944087029,
+		1.82266914844513
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/boulder_01/albedo0.jpg",
+			"arm": "res://assets/models/props/boulder_01/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/boulder_01/normal0.jpg"
+		}
+	],
+	"tris": 4132
+}

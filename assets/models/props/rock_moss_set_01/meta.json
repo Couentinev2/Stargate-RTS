@@ -1,0 +1,18 @@
+{
+	"id": "rock_moss_set_01",
+	"size": [
+		7.96474885940552,
+		1.74414783716202,
+		6.92390632629395
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/rock_moss_set_01/albedo0.jpg",
+			"arm": "res://assets/models/props/rock_moss_set_01/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/rock_moss_set_01/normal0.jpg"
+		}
+	],
+	"tris": 3939
+}

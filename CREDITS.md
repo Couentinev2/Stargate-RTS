@@ -24,6 +24,47 @@ License: https://creativecommons.org/publicdomain/zero/1.0/
 | sandstone | Rock029 | https://ambientcg.com/a/Rock029 | CC0 1.0 |
 | snow | Snow010A | https://ambientcg.com/a/Snow010A | CC0 1.0 |
 | volcanic_rock | Rock031 | https://ambientcg.com/a/Rock031 | CC0 1.0 |
+| corrugated | CorrugatedSteel009 | https://ambientcg.com/a/CorrugatedSteel009 | CC0 1.0 |
+| sandstone_blocks | Bricks084 | https://ambientcg.com/a/Bricks084 | CC0 1.0 |
+| gold_worn | Metal048C | https://ambientcg.com/a/Metal048C | CC0 1.0 |
+| canvas | Fabric061 | https://ambientcg.com/a/Fabric061 | CC0 1.0 |
+| diamond_plate | DiamondPlate009 | https://ambientcg.com/a/DiamondPlate009 | CC0 1.0 |
+| bunker_concrete | Concrete031 | https://ambientcg.com/a/Concrete031 | CC0 1.0 |
+| temple_tiles | Tiles138 | https://ambientcg.com/a/Tiles138 | CC0 1.0 |
+
+## 3D models — Poly Haven (CC0 1.0 Universal)
+
+Source: https://polyhaven.com (1k glTF). Converted by `tools/convert_props.gd`: decimated to 600-6000 triangles, textures resized to 512 px, stored in `assets/models/props/<id>/`.
+License: https://polyhaven.com/license (CC0)
+
+| Folder | URL | License |
+|---|---|---|
+| namaqualand_boulder_02 | https://polyhaven.com/a/namaqualand_boulder_02 | CC0 1.0 |
+| namaqualand_boulder_05 | https://polyhaven.com/a/namaqualand_boulder_05 | CC0 1.0 |
+| namaqualand_cliff_01 | https://polyhaven.com/a/namaqualand_cliff_01 | CC0 1.0 |
+| namaqualand_rocks_01 | https://polyhaven.com/a/namaqualand_rocks_01 | CC0 1.0 |
+| dead_quiver_trunk | https://polyhaven.com/a/dead_quiver_trunk | CC0 1.0 |
+| quiver_tree_01 | https://polyhaven.com/a/quiver_tree_01 | CC0 1.0 |
+| dead_tree_trunk | https://polyhaven.com/a/dead_tree_trunk | CC0 1.0 |
+| shrub_01 | https://polyhaven.com/a/shrub_01 | CC0 1.0 |
+| shrub_03 | https://polyhaven.com/a/shrub_03 | CC0 1.0 |
+| shrub_04 | https://polyhaven.com/a/shrub_04 | CC0 1.0 |
+| wild_rooibos_bush | https://polyhaven.com/a/wild_rooibos_bush | CC0 1.0 |
+| crystalline_iceplant | https://polyhaven.com/a/crystalline_iceplant | CC0 1.0 |
+| fern_02 | https://polyhaven.com/a/fern_02 | CC0 1.0 |
+| rock_moss_set_01 | https://polyhaven.com/a/rock_moss_set_01 | CC0 1.0 |
+| boulder_01 | https://polyhaven.com/a/boulder_01 | CC0 1.0 |
+| tree_stump_01 | https://polyhaven.com/a/tree_stump_01 | CC0 1.0 |
+| rock_face_01 | https://polyhaven.com/a/rock_face_01 | CC0 1.0 |
+| moon_rock_01 | https://polyhaven.com/a/moon_rock_01 | CC0 1.0 |
+| rock_07 | https://polyhaven.com/a/rock_07 | CC0 1.0 |
+| wooden_military_crate | https://polyhaven.com/a/wooden_military_crate | CC0 1.0 |
+| old_military_crate | https://polyhaven.com/a/old_military_crate | CC0 1.0 |
+| metal_jerrycan_green | https://polyhaven.com/a/metal_jerrycan_green | CC0 1.0 |
+| barrel_03 | https://polyhaven.com/a/barrel_03 | CC0 1.0 |
+| wooden_barrels_01 | https://polyhaven.com/a/wooden_barrels_01 | CC0 1.0 |
+| stone_fire_pit | https://polyhaven.com/a/stone_fire_pit | CC0 1.0 |
+| street_lamp_01 | https://polyhaven.com/a/street_lamp_01 | CC0 1.0 |
 
 ## Fonts — Google Fonts (SIL Open Font License 1.1)
 

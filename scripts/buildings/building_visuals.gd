@@ -4,8 +4,8 @@ extends RefCounted
 
 const HEIGHTS: Dictionary = {
 	"sgc_command": 6.5, "fob": 7.0, "quarters": 3.6, "supply_depot": 4.2, "field_kitchen": 3.6, "barracks": 5.0, "armory": 5.0,
-	"research_lab": 5.5, "mg_nest": 2.4, "palace": 20.0, "garrison": 9.0, "slave_quarters": 4.0, "storehouse": 5.0,
-	"slave_fields": 1.6, "training_grounds": 6.5, "glider_pad": 4.5, "staff_cannon": 5.0, "nagada_gate": 1.0,
+	"research_lab": 5.5, "mg_nest": 2.4, "palace": 17.0, "garrison": 5.6, "slave_quarters": 4.0, "storehouse": 4.0,
+	"slave_fields": 1.6, "training_grounds": 5.0, "glider_pad": 4.5, "staff_cannon": 5.0, "nagada_gate": 1.0,
 	"plasma_turret": 3.6, "requisitions": 4.0, "fabrication": 4.6, "infirmary": 4.0, "naq_generator": 5.0,
 	"naq_mine": 7.5, "goauld_mine": 4.5,
 }
@@ -13,23 +13,26 @@ const HEIGHTS: Dictionary = {
 static func height_of(type: String) -> float:
 	return float(HEIGHTS.get(type, 4.0))
 
-static func _olive() -> Material: return Kit.mat("b_olive", Color(0.3, 0.35, 0.2), 0.85)
-static func _olive_dk() -> Material: return Kit.mat("b_olive_dk", Color(0.2, 0.24, 0.15), 0.85)
-static func _tan() -> Material: return Kit.mat("b_tan", Color(0.62, 0.53, 0.36), 0.9)
-static func _conc() -> Material: return Kit.tmat("b_conc", "concrete_wall", Color(0.72, 0.74, 0.76), 0.18)
+static func _olive() -> Material: return Kit.tmat("b_olive", "corrugated", Color(0.5, 0.56, 0.36), 0.45, 0.35, 0.9)
+static func _olive_dk() -> Material: return Kit.tmat("b_olive_dk", "canvas", Color(0.36, 0.4, 0.26), 0.5)
+static func _tan() -> Material: return Kit.tmat("b_tan", "canvas", Color(0.78, 0.68, 0.5), 0.5)
+static func _conc() -> Material: return Kit.tmat("b_conc", "bunker_concrete", Color(0.86, 0.86, 0.84), 0.2)
 static func _slab() -> Material: return Kit.tmat("b_slab", "concrete_floor", Color(0.6, 0.62, 0.64), 0.2)
 static func _steel() -> Material: return Kit.tmat("b_steel", "metal_plates", Color(0.55, 0.6, 0.66), 0.25, 0.6, 0.6)
 static func _dark() -> Material: return Kit.mat("b_dark", Color(0.07, 0.08, 0.09), 0.6, 0.5)
 static func _blue() -> Material: return Kit.mat("b_blue", Color(0.14, 0.3, 0.62), 0.6)
 static func _window() -> Material: return Kit.mat("b_window", Color(0.9, 0.8, 0.5), 0.2, 0.0, Color(1.0, 0.85, 0.5), 2.2)
 static func _screen() -> Material: return Kit.mat("b_screen", Color(0.3, 0.6, 0.9), 0.2, 0.0, Color(0.3, 0.7, 1.0), 2.5)
-static func _sandbag() -> Material: return Kit.mat("b_sandbag", Color(0.58, 0.5, 0.34), 0.95)
+static func _sandbag() -> Material: return Kit.tmat("b_sandbag", "canvas", Color(0.74, 0.64, 0.45), 1.4)
 static func _wood() -> Material: return Kit.mat("b_wood", Color(0.4, 0.28, 0.15), 0.9)
-static func _crate() -> Material: return Kit.mat("b_crate", Color(0.34, 0.38, 0.22), 0.8)
+static func _crate() -> Material: return Kit.tmat("b_crate", "corrugated", Color(0.42, 0.47, 0.3), 0.8, 0.2)
 static func _yellow() -> Material: return Kit.mat("b_yellow", Color(0.95, 0.75, 0.1), 0.6)
-static func _gstone() -> Material: return Kit.tmat("g_stone", "sandstone", Color(0.86, 0.7, 0.5), 0.14)
+static func _gstone() -> Material: return Kit.tmat("g_stone", "sandstone_blocks", Color(1.0, 0.9, 0.76), 0.22)
+static func _tiles() -> Material: return Kit.tmat("g_tiles", "temple_tiles", Color(0.75, 0.7, 0.66), 0.3)
+static func _plate() -> Material: return Kit.tmat("b_plate", "diamond_plate", Color(0.7, 0.72, 0.74), 0.5, 0.8, 0.8)
+static func _cloth_red() -> Material: return Kit.tmat("g_cloth", "canvas", Color(0.55, 0.07, 0.05), 0.6)
 static func _gdark() -> Material: return Kit.tmat("g_dark", "volcanic_rock", Color(0.42, 0.4, 0.44), 0.2, 0.3, 0.6)
-static func _gold() -> Material: return Kit.mat("g_gold", Color(0.95, 0.7, 0.24), 0.26, 1.0)
+static func _gold() -> Material: return Kit.tmat("g_gold", "gold_worn", Color(1.0, 0.68, 0.22), 0.6, 1.0, 0.42)
 static func _plasma() -> Material: return Kit.mat("g_plasma", Color(1.0, 0.5, 0.1), 0.3, 0.0, Color(1.0, 0.45, 0.08), 3.5)
 static func _naq() -> Material: return Kit.mat("b_naq", Color(0.3, 0.95, 0.75), 0.25, 0.0, Color(0.25, 1.0, 0.7), 3.0)
 static func _fire() -> Material: return Kit.mat("d_fire", Color(1.0, 0.5, 0.1), 0.5, 0.0, Color(1.0, 0.45, 0.1), 4.0)
@@ -80,6 +83,9 @@ static func build(type: String, faction: String, size: Vector2i) -> Node3D:
 	n.name = "Visual"
 	var w: float = float(size.x) * 2.0
 	var d: float = float(size.y) * 2.0
+	if Arch.build(n, type, w, d):
+		set_level(n, type, 1)
+		return n
 	match type:
 		"sgc_command":
 			Kit.box(n, Vector3(w, 0.4, d), Vector3(0, 0.1, 0), _slab())

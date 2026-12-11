@@ -1,0 +1,18 @@
+{
+	"id": "stone_fire_pit",
+	"size": [
+		1.44849622249603,
+		0.382783085107803,
+		1.43323445320129
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/stone_fire_pit/albedo0.jpg",
+			"arm": "res://assets/models/props/stone_fire_pit/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/stone_fire_pit/normal0.jpg"
+		}
+	],
+	"tris": 1943
+}

@@ -1,0 +1,18 @@
+{
+	"id": "rock_07",
+	"size": [
+		0.167378261685371,
+		0.143697418272495,
+		0.319731041789055
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/rock_07/albedo0.jpg",
+			"arm": "res://assets/models/props/rock_07/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/rock_07/normal0.jpg"
+		}
+	],
+	"tris": 3710
+}

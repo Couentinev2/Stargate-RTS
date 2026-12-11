@@ -1,0 +1,32 @@
+{
+	"id": "wild_rooibos_bush",
+	"size": [
+		2.27893644571304,
+		0.540985000319779,
+		0.758200660347939
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/wild_rooibos_bush/albedo0.jpg",
+			"arm": "res://assets/models/props/wild_rooibos_bush/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/wild_rooibos_bush/normal0.jpg"
+		},
+		{
+			"albedo": "res://assets/models/props/wild_rooibos_bush/albedo1.jpg",
+			"arm": "res://assets/models/props/wild_rooibos_bush/arm1.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/wild_rooibos_bush/normal1.jpg"
+		},
+		{
+			"albedo": "res://assets/models/props/wild_rooibos_bush/albedo2.jpg",
+			"arm": "res://assets/models/props/wild_rooibos_bush/arm2.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/wild_rooibos_bush/normal2.jpg"
+		}
+	],
+	"tris": 2535
+}

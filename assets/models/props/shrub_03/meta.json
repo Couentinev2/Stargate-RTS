@@ -1,0 +1,18 @@
+{
+	"id": "shrub_03",
+	"size": [
+		1.36691942811012,
+		0.402783805970103,
+		0.151203028857708
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/shrub_03/albedo0.png",
+			"arm": "res://assets/models/props/shrub_03/arm0.jpg",
+			"cutoff": 0.5,
+			"double": true,
+			"normal": "res://assets/models/props/shrub_03/normal0.jpg"
+		}
+	],
+	"tris": 1875
+}

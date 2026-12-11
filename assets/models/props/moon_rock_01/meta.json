@@ -1,0 +1,18 @@
+{
+	"id": "moon_rock_01",
+	"size": [
+		0.212273210287094,
+		0.0751732867211103,
+		0.111406289041042
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/moon_rock_01/albedo0.jpg",
+			"arm": "res://assets/models/props/moon_rock_01/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/moon_rock_01/normal0.jpg"
+		}
+	],
+	"tris": 2330
+}

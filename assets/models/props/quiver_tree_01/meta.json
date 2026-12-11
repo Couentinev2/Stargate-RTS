@@ -1,0 +1,25 @@
+{
+	"id": "quiver_tree_01",
+	"size": [
+		1.14288783073425,
+		2.69779673218727,
+		0.937638401985168
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/quiver_tree_01/albedo0.jpg",
+			"arm": "res://assets/models/props/quiver_tree_01/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/quiver_tree_01/normal0.jpg"
+		},
+		{
+			"albedo": "res://assets/models/props/quiver_tree_01/albedo1.jpg",
+			"arm": "res://assets/models/props/quiver_tree_01/arm1.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/quiver_tree_01/normal1.jpg"
+		}
+	],
+	"tris": 4690
+}

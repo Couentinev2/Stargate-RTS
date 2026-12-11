@@ -1,0 +1,18 @@
+{
+	"id": "namaqualand_boulder_02",
+	"size": [
+		2.52313959598541,
+		0.8719252794981,
+		1.21366506814957
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/namaqualand_boulder_02/albedo0.jpg",
+			"arm": "res://assets/models/props/namaqualand_boulder_02/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/namaqualand_boulder_02/normal0.jpg"
+		}
+	],
+	"tris": 3060
+}

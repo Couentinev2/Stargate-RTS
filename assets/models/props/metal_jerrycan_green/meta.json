@@ -1,0 +1,18 @@
+{
+	"id": "metal_jerrycan_green",
+	"size": [
+		0.353789508342743,
+		0.498210847377777,
+		0.170864894986153
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/metal_jerrycan_green/albedo0.jpg",
+			"arm": "res://assets/models/props/metal_jerrycan_green/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/metal_jerrycan_green/normal0.jpg"
+		}
+	],
+	"tris": 594
+}

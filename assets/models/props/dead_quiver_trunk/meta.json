@@ -1,0 +1,18 @@
+{
+	"id": "dead_quiver_trunk",
+	"size": [
+		0.303496018052101,
+		1.99363325629383,
+		0.262775808572769
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/dead_quiver_trunk/albedo0.jpg",
+			"arm": "res://assets/models/props/dead_quiver_trunk/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/dead_quiver_trunk/normal0.jpg"
+		}
+	],
+	"tris": 2246
+}

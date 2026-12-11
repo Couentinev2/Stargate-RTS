@@ -1,0 +1,18 @@
+{
+	"id": "fern_02",
+	"size": [
+		1.97252976894379,
+		0.425957949832082,
+		1.72402757406235
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/fern_02/albedo0.png",
+			"arm": "res://assets/models/props/fern_02/arm0.jpg",
+			"cutoff": 0.5,
+			"double": true,
+			"normal": "res://assets/models/props/fern_02/normal0.jpg"
+		}
+	],
+	"tris": 1418
+}

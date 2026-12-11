@@ -1,0 +1,18 @@
+{
+	"id": "namaqualand_cliff_01",
+	"size": [
+		8.27904367446899,
+		4.95054271817207,
+		4.38275951147079
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/namaqualand_cliff_01/albedo0.jpg",
+			"arm": "res://assets/models/props/namaqualand_cliff_01/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/namaqualand_cliff_01/normal0.jpg"
+		}
+	],
+	"tris": 5897
+}

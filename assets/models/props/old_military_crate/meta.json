@@ -1,0 +1,18 @@
+{
+	"id": "old_military_crate",
+	"size": [
+		1.8148365020752,
+		0.269049599766731,
+		0.959496915340424
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/old_military_crate/albedo0.jpg",
+			"arm": "res://assets/models/props/old_military_crate/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/old_military_crate/normal0.jpg"
+		}
+	],
+	"tris": 2440
+}

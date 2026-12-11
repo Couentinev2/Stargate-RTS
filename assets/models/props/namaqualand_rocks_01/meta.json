@@ -1,0 +1,18 @@
+{
+	"id": "namaqualand_rocks_01",
+	"size": [
+		1.44527959823608,
+		0.142629288136959,
+		0.210088543593884
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/namaqualand_rocks_01/albedo0.jpg",
+			"arm": "res://assets/models/props/namaqualand_rocks_01/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/namaqualand_rocks_01/normal0.jpg"
+		}
+	],
+	"tris": 2676
+}

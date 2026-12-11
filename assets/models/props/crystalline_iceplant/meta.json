@@ -1,0 +1,18 @@
+{
+	"id": "crystalline_iceplant",
+	"size": [
+		1.59789049625397,
+		0.0820729481056333,
+		0.737884640693665
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/crystalline_iceplant/albedo0.png",
+			"arm": "res://assets/models/props/crystalline_iceplant/arm0.jpg",
+			"cutoff": 0.5,
+			"double": true,
+			"normal": "res://assets/models/props/crystalline_iceplant/normal0.jpg"
+		}
+	],
+	"tris": 1306
+}

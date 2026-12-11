@@ -1,0 +1,18 @@
+{
+	"id": "wooden_military_crate",
+	"size": [
+		1.24007928371429,
+		0.463925004005432,
+		0.517874777317047
+	],
+	"surfaces": [
+		{
+			"albedo": "res://assets/models/props/wooden_military_crate/albedo0.jpg",
+			"arm": "res://assets/models/props/wooden_military_crate/arm0.jpg",
+			"cutoff": 0.0,
+			"double": true,
+			"normal": "res://assets/models/props/wooden_military_crate/normal0.jpg"
+		}
+	],
+	"tris": 1112
+}
