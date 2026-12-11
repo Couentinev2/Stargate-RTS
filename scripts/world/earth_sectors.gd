@@ -193,7 +193,8 @@ static func open_sector(world: Node, id: String, free: bool = false) -> String:
 		var sx: float = -1.0 if i == 0 else 1.0
 		tw.tween_property(leaf, "position:x", sx * (DOOR_W * 0.75 + 0.3), OPEN_TIME).set_delay(1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	root.get_tree().create_timer(1.2).timeout.connect(func() -> void:
-		Audio.play("grind", "earth", s["door"], 1.0))
+		Audio.play("grind", "earth", s["door"], 1.0)
+		Audio.play("blast_door", "earth", s["door"], 0.9))
 	root.get_tree().create_timer(2.4).timeout.connect(func() -> void:
 		Audio.play("klaxon", "earth", s["door"], 0.8))
 	root.get_tree().create_timer(OPEN_TIME + 1.2).timeout.connect(func() -> void:

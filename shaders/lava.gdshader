@@ -14,7 +14,7 @@ void fragment() {
 	float t = TIME * 0.05;
 	float n = fbm(p + vec2(t, -t * 0.7) + fbm(p * 1.7 - t) * 0.8);
 	float crust = smoothstep(0.42, 0.62, n);
-	vec3 hot = mix(vec3(1.0, 0.25, 0.02), vec3(1.0, 0.75, 0.2), smoothstep(0.1, 0.4, 1.0 - n));
-	vec3 col = mix(hot * (2.4 + sin(TIME * 0.8 + n * 9.0) * 0.4), vec3(0.05, 0.02, 0.02), crust);
+	vec3 hot = mix(vec3(0.9, 0.16, 0.02), vec3(1.0, 0.5, 0.08), smoothstep(0.1, 0.4, 1.0 - n));
+	vec3 col = mix(hot * (1.25 + sin(TIME * 0.8 + n * 9.0) * 0.2), vec3(0.05, 0.02, 0.02), crust);
 	ALBEDO = col;
 }

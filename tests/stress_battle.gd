@@ -32,6 +32,9 @@ func _ready() -> void:
 	for i: int in 200:
 		var type2: String = ["jaffa", "jaffa", "serpent", "jaffa", "glider"][i % 5]
 		world.spawn_unit(type2, "goauld", ab, c + Vector3(float(i % 25) * 2.0 - 25.0, 0, 14.0 + float(i / 25) * 2.0))
+	# two capital ships fighting overhead (weather is on by default for the active planet)
+	world.orbital.spawn_ship("prometheus", "tauri", "abydos")
+	world.orbital.spawn_ship("hatak", "goauld", "abydos")
 	world.cam.focus_on(c)
 	world.cam._t_dist = 60.0
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
@@ -53,7 +56,7 @@ func _process(delta: float) -> void:
 		var avg: float = float(frames) / (t - WARMUP)
 		var p99: float = float(samples[int(float(samples.size()) * 0.99) - 1])
 		var alive: int = world.all_units("tauri").size() + world.all_units("goauld").size()
-		var line: String = "stress 200v200: avg %.1f FPS, 1%% low %.1f FPS, min %.1f FPS over %d s (%d units still alive, %dx%d, graphics preset %d)" % [avg, 1.0 / p99, 1.0 / worst, int(DURATION), alive, get_window().size.x, get_window().size.y, Settings.graphics]
+		var line: String = "stress 200v200 + 2 capital ships + weather: avg %.1f FPS, 1%% low %.1f FPS, min %.1f FPS over %d s (%d units still alive, %dx%d, graphics preset %d)" % [avg, 1.0 / p99, 1.0 / worst, int(DURATION), alive, get_window().size.x, get_window().size.y, Settings.graphics]
 		line += "\n  per frame: process %.1f ms, GPU %.1f ms, %.0f draw calls" % [cpu_ms / frames, gpu_ms / frames, draws / frames]
 		line += "\n  sim tick %.1f ms (of which unit visuals %.1f ms)" % [float(world.prof_sim_us) / 1000.0 / frames, float(Unit.prof_anim_us) / 1000.0 / frames]
 		print(line)

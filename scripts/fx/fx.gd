@@ -23,6 +23,20 @@ static func smoke(z: PlanetZone, p: Vector3, size: float) -> void:
 		return
 	_puff(z, p, size * randf_range(0.8, 1.3), Kit.mat("fx_smoke", Color(0.12, 0.11, 0.1, 0.75), 1.0), 1.8, 2.6)
 
+## Licking flame on a burning building (rises and shrinks, with a flicker light now and then).
+static func fire(z: PlanetZone, p: Vector3, size: float) -> void:
+	if not _ok(z):
+		return
+	var m: Material = Kit.unshaded("fx_flame", Color(1.0, 0.5, 0.12), 3.0)
+	var m2: Material = Kit.unshaded("fx_flame_core", Color(1.0, 0.82, 0.4), 3.5)
+	_puff(z, p, size * randf_range(0.7, 1.0), m, 0.7, 1.6, Vector3(0.8, 1.5, 0.8))
+	_puff(z, p + Vector3(0, 0.2, 0), size * 0.5, m2, 0.45, 1.0, Vector3(0.7, 1.4, 0.7))
+	if randf() < 0.25:
+		var l: OmniLight3D = Kit.omni(z.fx_root, p + Vector3(0, 1, 0), Color(1.0, 0.5, 0.2), 2.5, 7.0)
+		var tw: Tween = l.create_tween()
+		tw.tween_property(l, "light_energy", 0.0, 0.6)
+		tw.tween_callback(l.queue_free)
+
 static func dust(z: PlanetZone, p: Vector3, size: float, color: Color = Color(0.8, 0.68, 0.48)) -> void:
 	if not _ok(z):
 		return

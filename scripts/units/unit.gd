@@ -768,6 +768,8 @@ func _fire(t: Entity) -> void:
 	Audio.play(_weapon_sound(), zone.id, position, 0.5)
 
 func _weapon_sound() -> String:
+	if type_id == "x302":
+		return "x302"
 	match weapon:
 		"pistol": return "pistol"
 		"smg": return "smg"

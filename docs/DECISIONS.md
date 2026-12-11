@@ -136,3 +136,23 @@ Choices made without asking, per the brief ("unclear -> simplest option, log it 
 - Bombard and target circles are made of short segments that follow the ground. A flat torus sank into the dunes.
 - Goa'uld AI (`AIFleet`): keeps 2/3/4 Al'kesh (Easy/Normal/Hard) from Age III and sends them on hyperdrive raids against the Tau'ri world with the most buildings (Area 51 counts extra). In Age IV it builds a Planetary Cannon, then a Ha'tak. The Ha'tak rings up Jaffa (it waits at most a minute for them), jumps to a target, launches its gliders, bombards the densest cluster of buildings, rings the Jaffa down, and returns home after 150 s. It retreats to Chulak below 25% hull. It avoids worlds with ODBs. The ground AI ignores Area 51 (no gate).
 - Balance note for M10: two Al'kesh razed an undefended five-building outpost in about a minute in the AI test. Fine against a passive player, but probably too strong.
+
+## M8 visual and audio polish
+- Kawoosh: two swirling shells (a wispy outer plume and a brighter core), twisted noise and streaks in the shader, a burst of about 140 bright droplets (60 on Low), and a stronger light flash. The event horizon already had refraction, ripples and caustic sparkle from v1; it is unchanged.
+- Weather (`Weather`, visual only) follows the camera, with density set by the graphics preset (x0.25 / 0.55 / 1 / 1.4):
+  - Abydos: blowing sand streaks and dust clouds.
+  - Chulak: low mist and glowing pollen.
+  - P3R-636: rising embers, falling ash and ash clouds.
+  - Heliopolis: rain, ground splashes, and lightning (a bolt, a flash of sunlight, thunder 0.6-2.2 s later).
+  - Area 51: heat dust and drifting streaks.
+  - SGC: dust motes.
+  Particles are CPU particles, so they behave the same on every renderer.
+- Heliopolis: the "snow" terrain layer, used as salt spray, made bright white patches that looked like snow and were the "blocky foam". It is now tinted as wet dark slate.
+- Lava was blowing out to pale yellow under bloom. It is now redder, at about half the brightness.
+- Buildings: smoke below 50% HP (v1), plus flames and a flickering light below 25%. When destroyed, the model sinks and tilts into its rubble over 1.8 s with dust, instead of vanishing.
+- Audio: kenney.nl refuses command-line downloads (HTTP 403), so the CC0 packs come from OpenGameArt instead:
+  - Kenney's Digital SFX Set: staff, glider, X-302, Ha'tak beam, hyperspace, promotion.
+  - rubberduck's "100 CC0 SFX": hits, build, place, door thud, blast door, iris.
+  The audio manager plays a recording when one exists and the synth otherwise. Synth explosions and collapses were kept: the matching recordings are only 0.5 s and thinner. New synth sounds: rings, hyperspace and thunder. Sources are listed in CREDITS.md.
+- The wide Earth wall shadow from v1 was already gone after the M2 rework; checked again on a new shot.
+- Stress test with 200 v 200 units, 2 capital ships fighting overhead and weather on, on the 500 m Abydos: 64.7 FPS avg, 1% low 55.4, min 51.1 (budget: avg 60, min 45).

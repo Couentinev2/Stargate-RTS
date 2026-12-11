@@ -48,6 +48,9 @@ var horizon: MeshInstance3D
 var horizon_mat: ShaderMaterial
 var kawoosh: MeshInstance3D
 var kawoosh_mat: ShaderMaterial
+var kawoosh_core: MeshInstance3D
+var kawoosh_core_mat: ShaderMaterial
+var spray: CPUParticles3D
 var glow: OmniLight3D
 var marker: MeshInstance3D
 var iris: MeshInstance3D
@@ -261,6 +264,9 @@ func tick(dt: float) -> void:
 				_kawoosh_done = true
 				_kill_zone()
 				_flash = 1.0
+				if spray != null and zone.active:
+					spray.restart()
+					spray.emitting = true
 			if t >= KAWOOSH_TIME:
 				state = ST_OPEN_OUT if dest_id != "" else ST_OPEN_IN
 				t = 0.0
@@ -378,6 +384,46 @@ func _build() -> void:
 	kawoosh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	kawoosh.visible = false
 	rig.add_child(kawoosh)
+	kawoosh_core = MeshInstance3D.new()
+	kawoosh_core.mesh = sm
+	kawoosh_core_mat = ShaderMaterial.new()
+	kawoosh_core_mat.shader = kawoosh_mat.shader
+	kawoosh_core_mat.set_shader_parameter("core", 1.0)
+	kawoosh_core.material_override = kawoosh_core_mat
+	kawoosh_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kawoosh_core.visible = false
+	rig.add_child(kawoosh_core)
+	# spray of bright droplets thrown out with the plume
+	spray = CPUParticles3D.new()
+	spray.emitting = false
+	spray.one_shot = true
+	spray.amount = 140 if Settings.graphics >= 1 else 60
+	spray.lifetime = 1.3
+	spray.explosiveness = 0.85
+	spray.position = c + Vector3(0, 0, 0.4)
+	spray.direction = Vector3(0, 0.15, 1)
+	spray.spread = 38.0
+	spray.initial_velocity_min = 6.0
+	spray.initial_velocity_max = 15.0
+	spray.gravity = Vector3(0, -6.0, 0)
+	spray.damping_min = 2.0
+	spray.damping_max = 4.0
+	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	spray.emission_sphere_radius = 1.6
+	spray.scale_amount_min = 0.5
+	spray.scale_amount_max = 1.3
+	var dm: SphereMesh = SphereMesh.new()
+	dm.radius = 0.09
+	dm.height = 0.18
+	dm.radial_segments = 6
+	dm.rings = 3
+	dm.material = Kit.unshaded("fx_gate_spray", Color(0.7, 0.9, 1.0), 4.0)
+	spray.mesh = dm
+	var sc: Curve = Curve.new()
+	sc.add_point(Vector2(0, 1))
+	sc.add_point(Vector2(1, 0))
+	spray.scale_amount_curve = sc
+	rig.add_child(spray)
 	glow = Kit.omni(rig, c + Vector3(0, 0, 2.5), Color(0.35, 0.65, 1.0), 0.0, 26.0, true)
 	# plinth and steps
 	var plinth_m: Material = Kit.tmat("gate_plinth", "concrete_wall" if zone.id == "earth" else "sandstone", Color(0.6, 0.6, 0.62) if zone.id == "earth" else _plinth_tint(), 0.25)
@@ -519,6 +565,7 @@ func _update_visuals(dt: float) -> void:
 	var hz_open: float = 0.0
 	var glow_e: float = 0.0
 	kawoosh.visible = false
+	kawoosh_core.visible = false
 	match state:
 		ST_KAWOOSH:
 			var k: float = clampf(t / KAWOOSH_TIME, 0.0, 1.0)
@@ -529,7 +576,11 @@ func _update_visuals(dt: float) -> void:
 			kawoosh.position = Vector3(0, CENTER_Y, length * 0.5 - 0.3)
 			kawoosh.scale = Vector3(4.6 - reach * 1.4, 4.6 - reach * 1.4, length)
 			kawoosh_mat.set_shader_parameter("k", k)
-			glow_e = 6.0 + reach * 10.0
+			kawoosh_core.visible = true
+			kawoosh_core.position = Vector3(0, CENTER_Y, length * 0.42 - 0.3)
+			kawoosh_core.scale = Vector3(2.4 - reach * 0.6, 2.4 - reach * 0.6, length * 0.86)
+			kawoosh_core_mat.set_shader_parameter("k", k)
+			glow_e = 10.0 + reach * 22.0
 		ST_OPEN_OUT, ST_OPEN_IN:
 			hz_open = 1.0
 			glow_e = 3.0 + sin(GameState.time * 9.0) * 0.5 + sin(GameState.time * 23.0) * 0.35

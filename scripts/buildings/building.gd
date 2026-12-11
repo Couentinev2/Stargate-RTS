@@ -352,6 +352,9 @@ func tick(dt: float) -> void:
 		if _smoke_t <= 0.0:
 			_smoke_t = 0.5
 			FX.smoke(zone, position + Vector3(randf_range(-1, 1) * radius * 0.4, height * 0.8, randf_range(-1, 1) * radius * 0.4), 1.0)
+			if hp < max_hp * 0.25:
+				_smoke_t = 0.25
+				FX.fire(zone, position + Vector3(randf_range(-1, 1) * radius * 0.5, height * randf_range(0.3, 0.9), randf_range(-1, 1) * radius * 0.5), 1.0 + radius * 0.15)
 
 func _complete(q: Dictionary) -> void:
 	match str(q["kind"]):
@@ -453,4 +456,17 @@ func die(attacker: Entity) -> void:
 		FX.explosion(zone, position + Vector3(0, height * 0.4, 0), radius * 0.9)
 		FX.rubble(zone, position, radius)
 		Audio.play("collapse", zone.id, position, 1.0)
+		# the structure buckles and sinks into its rubble instead of vanishing
+		var v: Node3D = vis
+		remove_child(v)
+		zone.fx_root.add_child(v)
+		v.position = position
+		var tilt: Vector3 = Vector3(randf_range(-9, 9), 0, randf_range(-9, 9))
+		var tw: Tween = v.create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(v, "position:y", position.y - height * 1.05, 1.8).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(v, "rotation_degrees", v.rotation_degrees + tilt, 1.8)
+		tw.chain().tween_callback(v.queue_free)
+		for i: int in 3:
+			FX.dust(zone, position + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * radius * 0.6, radius * 0.8)
 	queue_free()

@@ -442,15 +442,23 @@ func refresh_views() -> void:
 		_views[int(s["uid"])] = v2
 		i += 1
 
+## Where ship number `i` hangs in the sky: on a camera ray near the top of the screen, well above the ground.
 func _anchor(z: PlanetZone, i: int) -> Vector3:
-	var side: float = -1.0 if i % 2 == 0 else 1.0
-	return Vector3(side * z.half * 0.25 * float(mini(i, 1)), SHIP_ALT + float(i) * 6.0, -z.half * 0.35 + float(i) * 30.0)
+	var c: RtsCamera = world.cam
+	if c == null or c.camera == null or not c.camera.is_inside_tree():
+		return Vector3(0, SHIP_ALT, -z.half * 0.35)
+	var vp: Vector2 = c.camera.get_viewport().get_visible_rect().size
+	var sp: Vector2 = Vector2(vp.x * (0.5 + (0.0 if i == 0 else (0.33 if i % 2 == 1 else -0.33))), vp.y * 0.16)
+	var org: Vector3 = c.camera.project_ray_origin(sp) - z.global_position
+	var dir: Vector3 = c.camera.project_ray_normal(sp)
+	var t_ground: float = org.y / maxf(0.05, -dir.y)
+	return org + dir * minf(c.dist * 0.6 + 10.0, t_ground * 0.5)
 
 func _ship_ground_pos(s: Dictionary, z: PlanetZone) -> Vector3:
 	var v: Node3D = _views.get(int(s["uid"]), null)
 	if v != null:
 		return z.snap(Vector3(v.position.x, 0, v.position.z + 20.0))
-	return z.snap(_anchor(z, 0) * Vector3(1, 0, 1) + Vector3(0, 0, 20.0))
+	return z.snap(world.cam.focus + Vector3(0, 0, -10.0))
 
 func _process(delta: float) -> void:
 	if GameState.headless:
@@ -465,12 +473,7 @@ func _process(delta: float) -> void:
 		# capital ships hang in the sky at the top of the view, so they stay visible while the camera moves
 		var c: RtsCamera = world.cam
 		var fwd: Vector3 = Vector3(-sin(c.yaw), 0, -cos(c.yaw))
-		var vp: Vector2 = c.camera.get_viewport().get_visible_rect().size
-		var sp: Vector2 = Vector2(vp.x * (0.5 + (0.0 if idx == 0 else (0.33 if idx % 2 == 1 else -0.33))), vp.y * 0.16)
-		var org: Vector3 = c.camera.project_ray_origin(sp) - world.active_zone.global_position
-		var dir: Vector3 = c.camera.project_ray_normal(sp)
-		var t_ground: float = org.y / maxf(0.05, -dir.y)
-		var a: Vector3 = org + dir * minf(c.dist * 0.6 + 10.0, t_ground * 0.5)
+		var a: Vector3 = _anchor(world.active_zone, idx)
 		a += Vector3(sin(t * 0.05 + ph) * 1.0, sin(t * 0.25 + ph) * 0.4, cos(t * 0.04 + ph) * 0.7)
 		v.scale = Vector3.ONE * (0.05 + c.dist * 0.0021)
 		if not v.has_meta("placed"):
@@ -501,6 +504,8 @@ func _battle_fx() -> void:
 			var from: Vector3 = a.position + Vector3(randf_range(-12, 12), randf_range(-3, 3), randf_range(-12, 12))
 			var to: Vector3 = b.position + Vector3(randf_range(-15, 15), randf_range(-4, 4), randf_range(-15, 15))
 			FX.shot(z, "glider" if str(s["faction"]) == "goauld" else "missile", from, to, 0.6)
+			if randf() < 0.3:
+				Audio.play_ui("capital_beam" if str(s["faction"]) == "goauld" else "x302", 0.25)
 			if randf() < 0.35:
 				FX.spark(z, to, Color(1.0, 0.7, 0.3), 3.0)
 
@@ -511,18 +516,19 @@ func _window_fx(s: Dictionary) -> void:
 	if z == null or not z.active:
 		return
 	var col: Color = Color(1.0, 0.45, 0.15) if str(s["faction"]) == "goauld" else Color(0.6, 0.85, 1.0)
-	var p: Vector3 = _anchor(z, 0) + Vector3(0, 0, 60.0)
-	var win: MeshInstance3D = Kit.torus(z.fx_root, 4.0, 18.0, p, Kit.unshaded("fx_hyper_%s" % str(s["faction"]), col, 3.5, true), Vector3(90, 0, 0), 40)
+	var p: Vector3 = _anchor(z, 0)
+	var win: MeshInstance3D = Kit.torus(z.fx_root, 15.0, 18.0, p, Kit.unshaded("fx_hyper_%s" % str(s["faction"]), col, 3.5, true), Vector3(90, 0, 0), 40)
 	win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	win.scale = Vector3(0.1, 0.1, 0.1)
-	var core: MeshInstance3D = Kit.sphere(win, 3.0, Vector3.ZERO, Kit.unshaded("fx_hyper_core_%s" % str(s["faction"]), col.lightened(0.4), 2.0, true), Vector3(1, 0.2, 1))
+	var core: MeshInstance3D = Kit.sphere(win, 15.5, Vector3.ZERO, Kit.unshaded("fx_hyper_core_%s" % str(s["faction"]), Color(col.r * 0.25, col.g * 0.35, col.b * 0.6, 0.55), 0.8, true), Vector3(1, 0.08, 1))
 	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var tw: Tween = win.create_tween()
-	tw.tween_property(win, "scale", Vector3.ONE, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tw.tween_property(win, "scale", Vector3.ONE * (0.12 + world.cam.dist * 0.0032), 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	tw.tween_interval(1.4)
 	tw.tween_property(win, "scale", Vector3(0.01, 0.01, 0.01), 0.5).set_ease(Tween.EASE_IN)
 	tw.tween_callback(win.queue_free)
 	Audio.play("hyperspace", z.id, p, 0.7)
+	Audio.play_ui("hyperspace_rec", 0.45)
 
 func _ring_fx(z: PlanetZone, pos: Vector3) -> void:
 	if GameState.headless or not z.active:

@@ -103,3 +103,12 @@ Modifications: black background square removed, glyph filled white (`#fff`), fil
 
 Source: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 (also https://kaylousberg.itch.io/kaykit-adventurers). Licence text: `assets/characters/KAYKIT_LICENSE.txt`.
 Used: `Knight.glb`, `Barbarian.glb`, `Rogue.glb`, `Rogue_Hooded.glb` (rig and animations) and their palette textures. The faction/tier colour variants in `assets/characters/tex/` are generated from those palettes by `tools/gen_char_textures.py`. All Stargate-specific gear (helmets, rifles, staff weapons, serpent helmets) is procedural.
+
+## Sound effects (CC0 1.0)
+
+Most sounds are still synthesised at runtime (`scripts/autoload/audio_manager.gd`). These recordings replace or add to them:
+
+| File in `assets/audio/` | Original file | Pack | Author | Source | Licence |
+|---|---|---|---|---|---|
+| staff.mp3, glider.mp3, x302.mp3, capital_beam.mp3, hyperspace_rec.mp3, promote.mp3 | laser2, laser5, laser8, zap2, phaseJump2, powerUp3 (.mp3) | 63 Digital sound effects (Digital SFX Set) | Kenney Vleugels (www.kenney.nl) | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | CC0 1.0 |
+| hit.ogg, hit_2.ogg, build.ogg, place.ogg, thud.ogg, blast_door.ogg, iris.ogg | hit_01, hit_03, tools_02, metal_03, slam_01, machine_02, metal_07 (.ogg) | 100 CC0 SFX | rubberduck (OpenGameArt) | https://opengameart.org/content/100-cc0-sfx | CC0 1.0 |

@@ -30,6 +30,7 @@ var _iris_alert_t: float = -100.0
 var abydos_raid_seen: bool = false
 var abydos_raid_clear_t: float = 0.0
 var orbital: Orbital = null
+var weather: Weather = null
 var transits: Array = []        # [unit, dest zone id, seconds left]: SGC <-> Area 51 transport
 const TRANSPORT_TIME: float = 30.0
 
@@ -64,6 +65,10 @@ func _ready() -> void:
 	orbital.name = "Orbital"
 	add_child(orbital)
 	orbital.setup(self)
+	weather = Weather.new()
+	weather.name = "Weather"
+	add_child(weather)
+	weather.setup(self)
 	cam = RtsCamera.new()
 	add_child(cam)
 	cam.setup(self)

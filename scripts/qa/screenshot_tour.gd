@@ -53,6 +53,8 @@ func _run() -> void:
 		await _area51_test()
 	elif single == "ships":
 		await _ships_test()
+	elif single == "weather":
+		await _weather_test()
 	elif single != "":
 		await _dev()
 	else:
@@ -178,6 +180,32 @@ func _area51_test() -> void:
 	await _wait(40)
 	await _save("dev_area51_close")
 
+## Weather on every location, plus the kawoosh at Abydos. `-- --shot=weather`
+func _weather_test() -> void:
+	w = main.world
+	w.enable_ai = false
+	await _wait(10)
+	for id: String in DataDB.zone_ids:
+		var z: PlanetZone = w.zones[id]
+		z.reveal_all = true
+		w.set_active_zone(id)
+		var f: Vector3 = z.gate_pos + Vector3(0, 0, 22) if z.gate != null else z.poi["pad"] + Vector3(0, 0, 10)
+		_cam(f, 40.0, 20.0)
+		await _secs(3.0)
+		await _save("dev_weather_%s" % id)
+	w.set_active_zone("abydos")
+	var g: Stargate = w.zones["abydos"].gate
+	_cam(g.position + Vector3(4, 0, 12), 30.0, 35.0)
+	w.dial("abydos", "earth", "tauri")
+	while g.state != Stargate.ST_KAWOOSH:
+		await _wait(1)
+	await _secs(0.35)
+	await _save("dev_kawoosh_a")
+	await _secs(0.45)
+	await _save("dev_kawoosh_b")
+	await _secs(2.5)
+	await _save("dev_horizon")
+
 ## Ships: Prometheus and Ha'tak in orbit, X-302 / Al'kesh / gliders, bombardment, rings. `-- --shot=ships`
 func _ships_test() -> void:
 	w = main.world
@@ -210,10 +238,28 @@ func _ships_test() -> void:
 	_cam(base + Vector3(-10, 0, 10), 70.0, 0.0)
 	await _wait(30)
 	await _save("dev_ships_bombard")
-	w.orbital.ring_up(p, base + Vector3(-28, 0, 11))
-	await _wait(25)
 	_cam(base + Vector3(-28, 0, 6), 34.0, 0.0)
+	await _wait(10)
+	w.orbital.ring_up(p, base + Vector3(-28, 0, 11))
+	await _secs(0.55)
 	await _save("dev_ships_rings")
+	# hyperspace window as the Prometheus leaves, then the Ha'tak over Chulak
+	_cam(base, 80.0, 0.0)
+	await _wait(10)
+	w.orbital.ships.erase(h)
+	w.orbital.refresh_views()
+	await _wait(5)
+	w.orbital.hyperspace(p, "earth")
+	await _secs(0.7)
+	await _save("dev_ships_hyperspace")
+	var hk: Dictionary = w.orbital.spawn_ship("hatak", "goauld", "chulak")
+	var ch: PlanetZone = w.zones["chulak"]
+	ch.reveal_all = true
+	w.set_active_zone("chulak")
+	_cam(ch.gate_pos + Vector3(0, 0, 30), 85.0, 0.0)
+	await _secs(1.5)
+	await _save("dev_ships_hatak_chulak")
+	hk = hk
 	c = c
 
 ## Map edges from inside the map looking out, at max zoom. `-- --shot=edges`

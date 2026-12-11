@@ -10,7 +10,7 @@ const BIOMES: Dictionary = {
 	"volcanic": {"layers": ["ash_ground", "volcanic_rock", "rock_wet_dark", "dirt_path"],
 		"tints": [Color(0.95, 1.0, 1.1), Color(1.5, 1.45, 1.5), Color(2.2, 1.8, 1.7), Color(0.8, 0.82, 0.9)], "uv": [0.1, 0.07, 0.08, 0.12]},
 	"storm": {"layers": ["rock_grey", "rock_wet_dark", "snow", "grass"],
-		"tints": [Color(0.6, 0.68, 0.74), Color(1.9, 2.1, 2.3), Color(0.9, 0.95, 1.0), Color(0.5, 0.72, 0.6)], "uv": [0.07, 0.08, 0.1, 0.11]},
+		"tints": [Color(0.6, 0.68, 0.74), Color(1.9, 2.1, 2.3), Color(0.38, 0.44, 0.5), Color(0.5, 0.72, 0.6)], "uv": [0.07, 0.08, 0.1, 0.11]},
 	"nevada": {"layers": ["sand_flat", "dirt_path", "sandstone", "concrete_floor"],
 		"tints": [Color(1.02, 0.9, 0.74), Color(1.05, 0.9, 0.72), Color(1.0, 0.82, 0.66), Color(0.9, 0.9, 0.9)], "uv": [0.1, 0.12, 0.07, 0.09]},
 	"bunker": {"layers": ["concrete_floor", "concrete_wall", "rock_cave", "metal_plates"],

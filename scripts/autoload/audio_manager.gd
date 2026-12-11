@@ -91,7 +91,24 @@ func stop_ambient() -> void:
 	if enabled:
 		_ambient.stop()
 
+## CC0 recordings that replace or add to the synth set (see CREDITS.md). Several files = random variant.
+const RECORDED: Dictionary = {
+	"hit": ["hit.ogg", "hit_2.ogg"], "build": ["build.ogg"],
+	"place": ["place.ogg"], "thud": ["thud.ogg"], "blast_door": ["blast_door.ogg"], "iris": ["iris.ogg"],
+	"staff": ["staff.mp3"], "glider": ["glider.mp3"], "hyperspace_rec": ["hyperspace_rec.mp3"], "promote": ["promote.mp3"],
+	"x302": ["x302.mp3"], "capital_beam": ["capital_beam.mp3"],
+}
+
 func _stream(sound: String) -> AudioStream:
+	if RECORDED.has(sound):
+		var files: Array = RECORDED[sound]
+		var f: String = str(files[_rng.randi_range(0, files.size() - 1)])
+		var key: String = "rec_" + f
+		if not _cache.has(key):
+			var path: String = "res://assets/audio/" + f
+			_cache[key] = load(path) if ResourceLoader.exists(path) else null
+		if _cache[key] != null:
+			return _cache[key]
 	if _cache.has(sound):
 		return _cache[sound]
 	var st: AudioStreamWAV = _synth(sound)
@@ -233,6 +250,10 @@ func _synth(sound: String) -> AudioStreamWAV:
 			for ri: int in 5:
 				rg = _mix(rg, _gen(0.35, 1400.0 - float(ri) * 120.0, 900.0 - float(ri) * 80.0, 0.3, 0.1, 0.6, 0.4, 0.005, 1.8), 0.05 + float(ri) * 0.09)
 			return _make(rg)
+		"thunder":
+			# distant rolling thunder: low noise rumble with a crack at the start
+			var th: PackedFloat32Array = _gen(3.2, 70.0, 35.0, 0.15, 1.0, 0.12, 0.03, 0.01, 0.7)
+			return _make(_mix(th, _gen(0.4, 300.0, 120.0, 0.1, 1.0, 0.5, 0.2, 0.002, 2.0), 0.0))
 		"hyperspace":
 			var hy: PackedFloat32Array = _gen(1.8, 60.0, 520.0, 0.5, 0.6, 0.15, 0.6, 0.15, 0.8)
 			return _make(_mix(hy, _gen(0.9, 900.0, 140.0, 0.25, 0.5, 0.5, 0.1, 0.02, 1.2), 0.7))
