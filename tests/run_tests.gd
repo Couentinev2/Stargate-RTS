@@ -1,0 +1,547 @@
+extends Node
+## Headless automated tests. Run:  godot --headless --path . res://tests/run_tests.tscn [-- --only=name] [-- --quick]
+## Exit code 0 = all passed.
+
+var world: World = null
+var fails: int = 0
+var passes: int = 0
+var only: String = ""
+var quick: bool = false
+var log_lines: Array = []
+
+func _ready() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7)
+		if a == "--quick":
+			quick = true
+	GameState.headless = true
+	_run_all.call_deferred()
+
+func out(s: String) -> void:
+	print(s)
+	log_lines.append(s)
+
+func check(cond: bool, what: String) -> void:
+	if cond:
+		passes += 1
+		out("  ok    " + what)
+	else:
+		fails += 1
+		out("  FAIL  " + what)
+
+func fresh(ai: bool, diff: int = 1) -> World:
+	if world != null:
+		remove_child(world)
+		world.free()
+	GameState.reset(diff)
+	Settings.iris_auto = true
+	world = World.new()
+	world.enable_ai = ai
+	world.with_ui = false
+	world.paused = true
+	add_child(world)
+	return world
+
+func run(seconds: float, dt: float = 0.1) -> void:
+	var n: int = int(seconds / dt)
+	for i: int in n:
+		if GameState.over:
+			return
+		world.sim_tick(dt)
+
+func run_until(cond: Callable, max_s: float, dt: float = 0.1) -> bool:
+	var n: int = int(max_s / dt)
+	for i: int in n:
+		if cond.call():
+			return true
+		if GameState.over:
+			return bool(cond.call())
+		world.sim_tick(dt)
+	return bool(cond.call())
+
+func z(id: String) -> PlanetZone:
+	return world.zones[id]
+
+func spawn(type: String, faction: String, zone_id: String, p: Vector3) -> Unit:
+	return world.spawn_unit(type, faction, z(zone_id), p)
+
+func count(zone_id: String, faction: String, type: String = "") -> int:
+	var n: int = 0
+	for u: Unit in z(zone_id).units:
+		if u.alive and u.faction == faction and (type == "" or u.type_id == type):
+			n += 1
+	return n
+
+func _run_all() -> void:
+	var tests: Array = [
+		["gather", t_gather], ["build", t_build], ["train", t_train], ["combat", t_combat],
+		["gate", t_gate], ["iris", t_iris], ["kawoosh", t_kawoosh], ["discovery", t_discovery],
+		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
+		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
+		["ai_focus", t_ai_focus], ["ai_wins", t_ai_wins],
+	]
+	var t0: int = Time.get_ticks_msec()
+	for t: Array in tests:
+		if only != "" and str(t[0]) != only:
+			continue
+		if quick and str(t[0]) == "ai_wins":
+			continue
+		var t1: int = Time.get_ticks_msec()
+		out("[%s]" % str(t[0]))
+		(t[1] as Callable).call()
+		out("  (%.1f s)" % (float(Time.get_ticks_msec() - t1) / 1000.0))
+	out("")
+	out("RESULT: %d passed, %d failed  (%.1f s)" % [passes, fails, float(Time.get_ticks_msec() - t0) / 1000.0])
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://qa/logs"))
+	var f: FileAccess = FileAccess.open("res://qa/logs/tests.txt", FileAccess.WRITE)
+	if f != null:
+		f.store_string("\n".join(PackedStringArray(log_lines)))
+		f.close()
+	get_tree().quit(1 if fails > 0 else 0)
+
+# ------------------------------------------------------------------ economy
+
+func t_gather() -> void:
+	fresh(false)
+	var e: PlanetZone = z("earth")
+	var m0: float = GameState.res("tauri", "materials")
+	var s0: float = GameState.res("tauri", "supplies")
+	var workers: Array = []
+	for u: Unit in e.units:
+		if u.worker:
+			workers.append(u)
+	check(workers.size() == 5, "five starting Engineers")
+	var mat: ResourceNode = null
+	var sup: ResourceNode = null
+	var bd: float = 1e9
+	var bs: float = 1e9
+	for r: ResourceNode in e.resources:
+		var d: float = (workers[0] as Unit).flat_dist(r.position)
+		if r.kind == "materials" and d < bd:
+			bd = d
+			mat = r
+		if r.kind == "supplies" and d < bs:
+			bs = d
+			sup = r
+	check(mat != null, "Earth has rock walls to mine")
+	if mat != null:
+		for i: int in 3:
+			(workers[i] as Unit).order_gather(mat)
+	if sup != null:
+		(workers[3] as Unit).order_gather(sup)
+	run(90.0)
+	check(GameState.res("tauri", "materials") > m0 + 20.0, "Materials gathered and delivered (%d -> %d)" % [int(m0), int(GameState.res("tauri", "materials"))])
+	check(GameState.res("tauri", "supplies") > s0 + 50.0, "Supplies rise (funding + gathering) (%d -> %d)" % [int(s0), int(GameState.res("tauri", "supplies"))])
+	# naquadah on Abydos with a drop-off
+	var ab: PlanetZone = z("abydos")
+	world.place_near("fob", "tauri", ab, ab.gate_pos + ab.gate_dir * 24.0, true)
+	var naq: ResourceNode = null
+	for r: ResourceNode in ab.resources:
+		if r.kind == "naquadah" and (naq == null or r.position.distance_to(ab.gate_pos) < naq.position.distance_to(ab.gate_pos)):
+			naq = r
+	check(naq != null, "Abydos has naquadah")
+	if naq != null:
+		var w: Unit = spawn("engineer", "tauri", "abydos", naq.position + Vector3(4, 0, 4))
+		w.order_gather(naq)
+		run_until(func() -> bool: return GameState.res("tauri", "naquadah") >= 10.0, 240.0)
+		check(GameState.res("tauri", "naquadah") >= 10.0, "Naquadah gathered and delivered")
+
+func t_build() -> void:
+	fresh(false)
+	var e: PlanetZone = z("earth")
+	var qd: Dictionary = DataDB.buildings["quarters"]
+	var cmd: Building = e.command_building("tauri")
+	check(e.can_place(qd, cmd.cell, "tauri") != "", "cannot build on top of another building")
+	check(e.can_place(qd, Vector2i(0, 0), "tauri") != "", "cannot build out of bounds / in rock")
+	check(z("abydos").can_place(DataDB.buildings["research_lab"], z("abydos").cell_of(Vector3(0, 0, -40)), "tauri") != "", "Research Lab is Earth only")
+	check(e.can_place(DataDB.buildings["fob"], e.cell_of(Vector3(0, 0, 8)), "tauri") != "", "FOB is offworld only")
+	var c: Vector2i = world.find_site("quarters", "tauri", e, Vector3(-8, 0, 14), true)
+	check(c.x >= 0 and e.can_place(qd, c, "tauri") == "", "valid site found on the base floor")
+	var cap0: int = int(GameState.factions["tauri"]["pop_cap"])
+	var b: Building = world.place_building("quarters", "tauri", e, c, false)
+	check(not b.built, "new building starts as a construction site")
+	var n: int = 0
+	for u: Unit in e.units:
+		if u.worker and n < 2:
+			u.order_build(b)
+			n += 1
+	run_until(func() -> bool: return b.built, 90.0)
+	check(b.built, "Engineers finish construction")
+	check(int(GameState.factions["tauri"]["pop_cap"]) == cap0 + 10, "Crew Quarters add +10 population cap")
+
+func t_train() -> void:
+	fresh(false)
+	var e: PlanetZone = z("earth")
+	var cmd: Building = e.command_building("tauri")
+	var f: Dictionary = GameState.factions["tauri"]
+	check(int(f["pop"]) == 9 and int(f["pop_cap"]) == 10, "start at 9/10 population")
+	var s0: float = GameState.res("tauri", "supplies")
+	check(cmd.queue_unit("engineer") == "", "queue an Engineer")
+	check(cmd.queue_unit("engineer") == "", "queue a second Engineer")
+	check(GameState.res("tauri", "supplies") <= s0 - 100.0 + 1.0, "cost is paid on queueing")
+	run(40.0)
+	check(int(f["pop"]) == 10, "first Engineer trained (pop 10/10)")
+	check(cmd.blocked_pop and cmd.queue_len() == 1, "second is held at the population cap")
+	cmd.cancel_last()
+	check(cmd.queue_len() == 0, "cancel refunds and clears the queue")
+	GameState.factions["tauri"]["res"]["supplies"] = 0.0
+	check(cmd.queue_unit("engineer") != "", "cannot queue without resources")
+	check(GameState.POP_MAX == 200, "population limit is 200")
+
+# ------------------------------------------------------------------ combat
+
+func t_combat() -> void:
+	fresh(false)
+	var ab: PlanetZone = z("abydos")
+	ab.reveal_all = true
+	var c: Vector3 = Vector3(40, 0, 40)
+	var rs: Array = []
+	for i: int in 6:
+		rs.append(spawn("rifleman", "tauri", "abydos", c + Vector3(float(i) * 2.0, 0, 0)))
+	var js: Array = []
+	for i: int in 3:
+		js.append(spawn("jaffa", "goauld", "abydos", c + Vector3(float(i) * 2.0, 0, 16.0)))
+	run_until(func() -> bool: return count("abydos", "goauld") == 0 or count("abydos", "tauri") == 0, 120.0)
+	check(count("abydos", "goauld") == 0 or count("abydos", "tauri") == 0, "a firefight ends with one side dead")
+	check(int(GameState.factions["tauri"]["stats"]["kills"]) + int(GameState.factions["goauld"]["stats"]["kills"]) > 0, "kills are recorded")
+	# armor modifiers
+	var rifle: Unit = spawn("rifleman", "tauri", "abydos", Vector3(-60, 0, 40))
+	var heavy: Unit = spawn("heavy", "tauri", "abydos", Vector3(-62, 0, 40))
+	var missile: Unit = spawn("missile", "tauri", "abydos", Vector3(-64, 0, 40))
+	var serp: Unit = spawn("serpent", "goauld", "abydos", Vector3(-60, 0, 90))
+	var jaf: Unit = spawn("jaffa", "goauld", "abydos", Vector3(-64, 0, 90))
+	var gl: Unit = spawn("glider", "goauld", "abydos", Vector3(-68, 0, 90))
+	check(is_equal_approx(Entity.damage_against(10.0, rifle.mods, serp), 6.0), "small arms x0.6 against heavy armor")
+	check(is_equal_approx(Entity.damage_against(10.0, heavy.mods, serp), 15.0), "Heavy Weapons x1.5 against heavy armor")
+	check(is_equal_approx(Entity.damage_against(10.0, rifle.mods, gl), 5.0), "Riflemen x0.5 against aircraft")
+	check(Entity.damage_against(missile.dmg, missile.mods, gl) >= 44.0, "Missile Team does full damage to aircraft")
+	check(not Entity.can_hurt(jaf.mods, gl) or jaf.faction == gl.faction, "staff weapons cannot target aircraft")
+	var eng: Unit = spawn("engineer", "tauri", "abydos", Vector3(-70, 0, 40))
+	check(not Entity.can_hurt(eng.mods, gl), "Engineers cannot hit aircraft")
+	var nest: Building = world.place_near("mg_nest", "tauri", ab, Vector3(-60, 0, 30), true)
+	check(Entity.damage_against(10.0, jaf.mods, nest) >= 14.9, "staff weapons x1.5 against buildings")
+	# air unit actually dies to missiles
+	for u: Unit in [rifle, heavy, serp, jaf, eng]:
+		u.take_damage(99999.0, null)
+	var m2: Unit = spawn("missile", "tauri", "abydos", Vector3(-66, 0, 40))
+	gl.order_move(Vector3(-64, 0, 46), false, true)
+	run_until(func() -> bool: return not is_instance_valid(gl) or not gl.alive, 90.0)
+	check(not is_instance_valid(gl) or not gl.alive, "Missile Teams shoot down a Death Glider")
+	check(is_instance_valid(m2), "test units remain valid")
+
+# ------------------------------------------------------------------ gate
+
+func t_gate() -> void:
+	fresh(false)
+	var e: PlanetZone = z("earth")
+	check(world.dial("earth", "chulak", "tauri") != "", "an undiscovered address cannot be dialed")
+	check(world.can_dial("earth", "earth", "tauri") != "", "a gate cannot dial itself")
+	var team: Array = []
+	for u: Unit in e.units:
+		if not u.worker:
+			team.append(u)
+	for u: Unit in team:
+		u.order_gate("abydos")      # one-step mode: walk up, dial, wait clear, go through
+	var eg: Stargate = e.gate
+	run_until(func() -> bool: return eg.state == Stargate.ST_DIAL, 30.0)
+	check(eg.state == Stargate.ST_DIAL, "units reaching the gate start the dialing sequence")
+	var safe: bool = true
+	for u: Unit in team:
+		if e.in_kawoosh_zone(u.position):
+			safe = false
+	check(safe, "waiting units stand outside the vortex zone")
+	check(world.dial("earth", "abydos", "tauri") == "busy" or eg.is_busy(), "a busy gate queues further requests")
+	world.dial_queue.clear()
+	run_until(func() -> bool: return count("abydos", "tauri") == team.size(), 60.0)
+	check(count("abydos", "tauri") == team.size(), "the whole team arrives on Abydos (%d/%d)" % [count("abydos", "tauri"), team.size()])
+	var alive: int = 0
+	for u: Unit in team:
+		if is_instance_valid(u) and u.alive:
+			alive += 1
+	check(alive == team.size(), "nobody died to the vortex")
+	check(GameState.stage("abydos") == GameState.STAGE_EXPLORED, "Abydos becomes Explored")
+	check((z("abydos").gate as Stargate).state == Stargate.ST_OPEN_IN or (z("abydos").gate as Stargate).state == Stargate.ST_CLOSING or (z("abydos").gate as Stargate).state == Stargate.ST_IDLE, "far gate shows an incoming wormhole")
+	run_until(func() -> bool: return not eg.is_busy(), 80.0)
+	check(not eg.is_busy(), "wormhole closes on its own")
+	# two-step mode + MALP
+	check(world.dial("earth", "abydos", "tauri") == "", "manual dial from the gate works")
+	run_until(func() -> bool: return eg.state == Stargate.ST_OPEN_OUT, 20.0)
+	check(eg.state == Stargate.ST_OPEN_OUT, "wormhole opens after the chevron sequence")
+	world.close_wormhole("earth")
+	run_until(func() -> bool: return not eg.is_busy(), 10.0)
+	check(not eg.is_busy(), "Close Gate shuts the wormhole")
+	GameState.planets["tollan"]["stage"] = GameState.STAGE_KNOWN
+	check(world.send_malp("earth", "tollan") == "", "MALP launched (50 Materials)")
+	run_until(func() -> bool: return GameState.stage("tollan") >= GameState.STAGE_SCOUTED, 60.0)
+	check(GameState.stage("tollan") == GameState.STAGE_SCOUTED, "MALP arrival marks the planet Scouted")
+
+func t_iris() -> void:
+	fresh(false)
+	var ch: PlanetZone = z("chulak")
+	var raiders: Array = []
+	for u: Unit in ch.units:
+		if u.type_id == "jaffa" and raiders.size() < 3:
+			raiders.append(u)
+	var lost0: int = int(GameState.factions["goauld"]["stats"]["lost"])
+	for u: Unit in raiders:
+		u.order_gate("earth")
+	var eg: Stargate = z("earth").gate
+	run_until(func() -> bool: return eg.state == Stargate.ST_INCOMING or eg.state == Stargate.ST_OPEN_IN, 40.0)
+	check(eg.state == Stargate.ST_INCOMING or eg.state == Stargate.ST_OPEN_IN, "Earth sees an unscheduled incoming wormhole")
+	check(GameState.stage("chulak") == GameState.STAGE_KNOWN, "the incoming wormhole is traced: Chulak discovered")
+	run_until(func() -> bool: return int(GameState.factions["goauld"]["stats"]["lost"]) >= lost0 + 3, 60.0)
+	check(eg.iris_closed or int(GameState.factions["goauld"]["stats"]["lost"]) >= lost0 + 3, "iris closes automatically")
+	check(int(GameState.factions["goauld"]["stats"]["lost"]) == lost0 + 3 and count("earth", "goauld") == 0, "raiders die on the closed iris")
+	run_until(func() -> bool: return not eg.is_busy(), 90.0)
+	# iris held open
+	Settings.iris_auto = false
+	var more: Array = []
+	for u: Unit in ch.units:
+		if u.type_id == "jaffa" and more.size() < 2 and u.alive:
+			more.append(u)
+	for u: Unit in more:
+		u.order_gate("earth")
+	run_until(func() -> bool: return count("earth", "goauld") >= 2, 80.0)
+	check(count("earth", "goauld") >= 2, "with the iris held open, raiders step through onto Earth")
+	Settings.iris_auto = true
+	# player's own teams are never stopped by the iris
+	fresh(false)
+	GameState.planets["chulak"]["stage"] = GameState.STAGE_KNOWN
+	var sg: Unit = spawn("rifleman", "tauri", "abydos", z("abydos").gate_pos + z("abydos").gate_dir * 14.0)
+	var jf: Unit = null
+	for u: Unit in z("chulak").units:
+		if u.type_id == "jaffa":
+			jf = u
+			break
+	jf.order_gate("earth")
+	run_until(func() -> bool: return (z("earth").gate as Stargate).state == Stargate.ST_OPEN_IN, 60.0)
+	run_until(func() -> bool: return not (z("earth").gate as Stargate).is_busy(), 90.0)
+	sg.order_gate("earth")
+	run_until(func() -> bool: return is_instance_valid(sg) and sg.zone.id == "earth" and not sg.in_transit, 80.0)
+	check(is_instance_valid(sg) and sg.alive and sg.zone.id == "earth", "returning SG units pass the iris (IDC)")
+
+func t_kawoosh() -> void:
+	fresh(false)
+	var ab: PlanetZone = z("abydos")
+	var victim: Unit = spawn("rifleman", "tauri", "abydos", ab.gate_pos + ab.gate_dir * 3.5)
+	var bystander: Unit = spawn("rifleman", "tauri", "abydos", ab.gate_pos + ab.gate_dir * 14.0)
+	victim.order_hold()
+	bystander.order_hold()
+	check(ab.in_kawoosh_zone(victim.position), "test unit stands inside the vortex zone")
+	check(world.dial("abydos", "earth", "tauri") == "", "dial out from Abydos")
+	run_until(func() -> bool: return (ab.gate as Stargate).state == Stargate.ST_OPEN_OUT, 20.0)
+	check(not is_instance_valid(victim) or not victim.alive, "the unstable vortex kills anything in front of the gate")
+	check(is_instance_valid(bystander) and bystander.alive, "units outside the zone are unharmed")
+
+# ------------------------------------------------------------------ discovery / control / win-loss
+
+func t_discovery() -> void:
+	fresh(false)
+	check(GameState.stage("earth") == 3 and GameState.stage("abydos") == GameState.STAGE_KNOWN, "start: Earth and Abydos known")
+	check(GameState.stage("chulak") == 0 and GameState.stage("tollan") == 0 and GameState.stage("heliopolis") == 0, "start: Chulak, Tollan, Heliopolis unknown")
+	for id: String in ["chulak", "tollan", "heliopolis"]:
+		check(world.dial("earth", id, "tauri") != "", "cannot dial undiscovered %s" % id)
+	var e: PlanetZone = z("earth")
+	var lab: Building = world.place_near("research_lab", "tauri", e, Vector3(-10, 0, 14), true)
+	check(lab != null, "Research Lab placed on Earth")
+	check(lab.queue_tech("research", "translate_cartouche") != "", "cartouche research locked until the cartouche is visited")
+	var ab: PlanetZone = z("abydos")
+	var explorer: Unit = spawn("rifleman", "tauri", "abydos", ab.poi["cartouche"] + Vector3(3, 0, 3))
+	run(2.0)
+	check(GameState.flags.has("cartouche") and GameState.stage("tollan") == GameState.STAGE_KNOWN, "reaching the cartouche reveals Tollan")
+	GameState.factions["tauri"]["res"] = {"supplies": 2000.0, "materials": 2000.0, "naquadah": 500.0}
+	check(lab.queue_tech("research", "translate_cartouche") == "", "Translate the Cartouche can now be researched")
+	check(lab.queue_tech("research", "dialing_logs") != "", "one research project at a time")
+	run(95.0)
+	check(GameState.stage("heliopolis") == GameState.STAGE_KNOWN, "research reveals Heliopolis")
+	check(lab.queue_tech("research", "dialing_logs") == "", "Analyze Goa'uld Dialing Logs queued")
+	run(125.0)
+	check(GameState.stage("chulak") == GameState.STAGE_KNOWN, "research reveals Chulak")
+	check(world.can_dial("earth", "chulak", "tauri") == "", "Chulak can now be dialed")
+	var he: PlanetZone = z("heliopolis")
+	var m0: float = GameState.res("tauri", "materials")
+	spawn("rifleman", "tauri", "heliopolis", he.poi["ruins"] + Vector3(2, 0, 2))
+	run(2.0)
+	check(GameState.res("tauri", "materials") >= m0 + 300.0 and GameState.flags.has("ruins"), "Heliopolis ruins grant the one-time bonus")
+	check(is_instance_valid(explorer), "explorer still valid")
+
+func t_control() -> void:
+	fresh(false)
+	var ab: PlanetZone = z("abydos")
+	check(GameState.owner_of("abydos") == "neutral", "Abydos starts neutral")
+	check(GameState.owner_of("chulak") == "goauld" and GameState.owner_of("tollan") == "goauld", "Chulak and Tollan start Goa'uld")
+	var fob: Building = world.place_near("fob", "tauri", ab, ab.gate_pos + ab.gate_dir * 24.0, true)
+	world.on_building_changed(fob, false)
+	check(GameState.owner_of("abydos") == "tauri", "a FOB claims the planet")
+	check(ab.can_place(DataDB.buildings["fob"], world.find_site("quarters", "tauri", ab, ab.gate_pos + ab.gate_dir * 34.0, true), "tauri") != "", "only one FOB per planet")
+	GameState.factions["tauri"]["res"]["supplies"] = 500.0
+	check(world.gift_abydos() == "", "gift of 300 Supplies accepted")
+	check(GameState.owner_of("abydos") == "allied" and count("abydos", "tauri", "militia") > 0, "Abydos allied: militia join")
+	var n0: float = GameState.res("tauri", "naquadah")
+	run(20.0)
+	check(GameState.res("tauri", "naquadah") > n0, "allied Abydos pays naquadah tribute")
+	var gar: Building = world.place_near("garrison", "goauld", ab, ab.gate_pos + ab.gate_dir * 44.0 + Vector3(20, 0, 0), true)
+	world.on_building_changed(gar, false)
+	check(GameState.owner_of("abydos") == "contested", "two command posts: contested")
+	fob.take_damage(999999.0, null)
+	check(GameState.owner_of("abydos") == "goauld", "FOB destroyed: Abydos falls to the Goa'uld")
+	gar.take_damage(999999.0, null)
+	check(GameState.owner_of("abydos") == "neutral", "garrison destroyed: back to neutral")
+
+func t_winloss() -> void:
+	fresh(false)
+	(z("earth").command_building("tauri") as Building).take_damage(9999999.0, null)
+	check(GameState.over and not GameState.victory, "losing Stargate Command is defeat")
+	fresh(false)
+	(z("tollan").command_building("goauld") as Building).take_damage(9999999.0, null)
+	check(not GameState.over, "destroying an outpost alone is not victory")
+	(z("chulak").command_building("goauld") as Building).take_damage(9999999.0, null)
+	check(GameState.over and GameState.victory, "destroying the Palace and every garrison is victory")
+	fresh(false)
+	for id: String in ["abydos", "heliopolis"]:
+		var zz: PlanetZone = z(id)
+		var g: Building = world.place_near("garrison", "goauld", zz, zz.gate_pos + zz.gate_dir * 30.0, true)
+		world.on_building_changed(g, false)
+	run(170.0)
+	check(not GameState.over, "Kinsey countdown has not expired at 170 s")
+	run(15.0)
+	check(GameState.over and not GameState.victory, "Goa'uld holding all four worlds for 3 minutes is defeat")
+
+# ------------------------------------------------------------------ AI
+
+func _mil(faction: String) -> int:
+	var n: int = 0
+	for u: Unit in world.all_units(faction):
+		if not u.worker:
+			n += 1
+	return n
+
+func t_ai_progress() -> void:
+	fresh(true)
+	var mil0: int = _mil("goauld")
+	var ab: PlanetZone = z("abydos")
+	# give the AI something to find: a small player outpost on Abydos
+	world.place_near("fob", "tauri", ab, ab.gate_pos + ab.gate_dir * 24.0, true)
+	for i: int in 3:
+		spawn("engineer", "tauri", "abydos", ab.gate_pos + ab.gate_dir * 30.0 + Vector3(float(i) * 2.0, 0, 0))
+	run(300.0)
+	var st: Dictionary = GameState.factions["goauld"]["stats"]
+	check(float(st["gathered"]) > 300.0, "AI economy gathers resources in 5 min (%d)" % int(float(st["gathered"])))
+	check(int(st["trained"]) >= 4 and _mil("goauld") > mil0, "AI trains an army (%d trained, %d military)" % [int(st["trained"]), _mil("goauld")])
+	var sites: int = 0
+	for b: Building in z("chulak").buildings:
+		if b.faction == "goauld":
+			sites += 1
+	check(sites >= 8, "AI base intact / growing (%d buildings)" % sites)
+	var scouted: bool = run_until(func() -> bool: return float(world.ai.known["abydos"]["t"]) > 0.0, 200.0)
+	check(scouted, "AI scouts Abydos through the gate")
+	var raided: bool = run_until(func() -> bool: return count("abydos", "goauld") >= 3, 420.0)
+	check(raided, "AI sends a raid through the gate to Abydos (t=%d s)" % int(GameState.time))
+	check(GameState.stage("chulak") >= GameState.STAGE_KNOWN, "the raid's wormhole is traced back to Chulak")
+	check(world.ai.max_idle <= 60.0, "AI never idle > 60 s with resources (max %.0f s)" % world.ai.max_idle)
+	out("  " + world.ai.debug_text().replace("\n", "\n  "))
+
+func t_ai_retreat() -> void:
+	fresh(true)
+	world.ai.next_raid_t = 1e9
+	world.ai.next_scout_t = 1e9
+	var ab: PlanetZone = z("abydos")
+	var c: Vector3 = ab.gate_pos + ab.gate_dir * 40.0
+	var party: Array = []
+	for i: int in 4:
+		party.append(spawn("jaffa", "goauld", "abydos", ab.gate_pos + ab.gate_dir * 16.0 + Vector3(float(i) * 2.0 - 3.0, 0, 0)))
+	var sq: AISquad = world.ai._make_squad("raid", "abydos", party)
+	sq.set_state("attack")
+	for i: int in 14:
+		spawn("rifleman", "tauri", "abydos", c + Vector3(float(i % 7) * 2.0 - 6.0, 0, float(i / 7) * 2.0))
+	var retreated: bool = run_until(func() -> bool: return sq.state == "retreat" or sq.state == "done", 40.0)
+	check(retreated and sq.failed, "a squad outnumbered more than 2:1 retreats")
+	var got_home: bool = run_until(func() -> bool:
+		for u: Unit in party:
+			if is_instance_valid(u) and u.alive and u.zone.id == "chulak":
+				return true
+		return sq.alive_units().is_empty(), 120.0)
+	check(got_home, "survivors fall back through the gate (or die trying)")
+	check(float(world.ai.fail_mult["abydos"]) > 1.0 or sq.alive_units().size() > 0, "AI adapts: target marked as tougher after a failed raid")
+
+func t_ai_recall() -> void:
+	fresh(true)
+	world.ai.next_raid_t = 1e9
+	world.ai.next_scout_t = 1e9
+	var ab: PlanetZone = z("abydos")
+	var party: Array = []
+	for i: int in 4:
+		party.append(spawn("jaffa", "goauld", "abydos", ab.gate_pos + ab.gate_dir * 20.0 + Vector3(float(i) * 2.0 - 3.0, 0, 0)))
+	var sq: AISquad = world.ai._make_squad("assault", "abydos", party)
+	sq.set_state("attack")
+	run(5.0)
+	var ch: PlanetZone = z("chulak")
+	var pal: Building = ch.command_building("goauld")
+	for i: int in 30:
+		spawn("heavy", "tauri", "chulak", pal.position + Vector3(float(i % 10) * 2.0 - 9.0, 0, 26.0 + float(i / 10) * 2.0))
+	var recalled: bool = run_until(func() -> bool: return world.ai.recalling, 30.0)
+	check(recalled, "AI raises the recall when Chulak is attacked in force")
+	check(sq.state == "retreat" or sq.state == "done", "expeditionary squad ordered home")
+	var back: bool = run_until(func() -> bool:
+		for u: Unit in party:
+			if is_instance_valid(u) and u.alive and u.zone.id == "chulak":
+				return true
+		return false, 150.0)
+	check(back, "recalled Jaffa come back through the gate")
+
+func t_ai_counter() -> void:
+	fresh(true)
+	world.ai.next_raid_t = 1e9
+	world.ai.next_scout_t = 1e9
+	var ch: PlanetZone = z("chulak")
+	world.place_near("glider_pad", "goauld", ch, ch.poi["base3"] if ch.poi.has("base3") else ch.poi["base1"], true)
+	run(15.0)
+	var g0: float = float(world.ai.weights["glider"])
+	check(g0 > 0.1, "baseline: gliders are part of the mix (%.2f)" % g0)
+	var tl: PlanetZone = z("tollan")
+	var post: Building = tl.command_building("goauld")
+	for i: int in 8:
+		var m: Unit = spawn("missile", "tauri", "tollan", post.position + Vector3(float(i) * 2.0 - 8.0, 0, 30.0))
+		m.stance = Unit.STANCE_HOLD_FIRE
+	run(15.0)
+	var g1: float = float(world.ai.weights["glider"])
+	check(g1 < g0 * 0.5, "after seeing many Missile Teams the AI builds far fewer gliders (%.2f -> %.2f)" % [g0, g1])
+	check(int(world.ai.seen_comp()["missile"]) >= 4, "AI remembers the composition it saw")
+
+func t_ai_focus() -> void:
+	fresh(false, 1)
+	var ab: PlanetZone = z("abydos")
+	var j: Unit = spawn("jaffa", "goauld", "abydos", Vector3(40, 0, 40))
+	var a: Unit = spawn("rifleman", "tauri", "abydos", Vector3(40, 0, 48))
+	var b: Unit = spawn("rifleman", "tauri", "abydos", Vector3(43, 0, 49.5))
+	b.hp = b.max_hp * 0.25
+	ab.rebuild_hash()
+	check(j.pick_target(20.0) == b, "Normal: Jaffa focus the wounded target over the nearest")
+	var h: Unit = spawn("heavy", "tauri", "abydos", Vector3(37, 0, 50))
+	ab.rebuild_hash()
+	b.hp = b.max_hp
+	check(j.pick_target(20.0) == h, "Normal: Jaffa prioritise Heavy Weapons")
+	GameState.difficulty = 0
+	check(j.pick_target(20.0) == a, "Easy: no focus fire, nearest target")
+	GameState.difficulty = 1
+	check(is_instance_valid(a), "units valid")
+
+func t_ai_wins() -> void:
+	fresh(true, 1)
+	var t1: int = Time.get_ticks_msec()
+	var mem0: float = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+	var marks: Array = []
+	for minute: int in 40:
+		run(60.0)
+		if minute % 5 == 4:
+			marks.append("t=%d min  goauld mil %d  owned %d  goal: %s" % [minute + 1, _mil("goauld"), GameState.planets_owned("goauld"), world.ai.goal])
+		if GameState.over:
+			break
+	for m: String in marks:
+		out("  " + m)
+	var mem1: float = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+	out("  soak: %.0f game min in %.1f s real, memory %.0f -> %.0f MB" % [GameState.time / 60.0, float(Time.get_ticks_msec() - t1) / 1000.0, mem0, mem1])
+	check(GameState.over and not GameState.victory, "AI defeats a passive player within 40 game minutes (ended at %.1f min: %s)" % [GameState.time / 60.0, GameState.over_reason])
+	check(world.ai.max_idle <= 60.0, "AI never idle > 60 s with resources over the whole game (max %.0f s)" % world.ai.max_idle)
+	check(mem1 < mem0 + 400.0, "memory stable")

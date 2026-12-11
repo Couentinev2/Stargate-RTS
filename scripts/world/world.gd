@@ -238,7 +238,7 @@ func _check_pois() -> void:
 		for u: Unit in ab.units_near(ab.snap(ab.poi["cartouche"]), 11.0):
 			if u.faction == "tauri" and not u.probe:
 				GameState.flags["cartouche"] = true
-				EventBus.alert.emit("The Abydos cartouche! Daniel's notes match these glyphs. \"Translate the Cartouche\" unlocked at the Research Lab.", "discovery", "abydos", ab.poi["cartouche"])
+				EventBus.alert.emit("The Abydos cartouche! Our linguist's notes match these glyphs. \"Translate the Cartouche\" unlocked at the Research Lab.", "discovery", "abydos", ab.poi["cartouche"])
 				GameState.discover("tollan", GameState.STAGE_KNOWN, "A cartouche address has been decoded!")
 				break
 	var he: PlanetZone = zones["heliopolis"]
