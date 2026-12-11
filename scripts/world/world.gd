@@ -29,6 +29,7 @@ var _attack_alert_t: Dictionary = {}
 var _iris_alert_t: float = -100.0
 var abydos_raid_seen: bool = false
 var abydos_raid_clear_t: float = 0.0
+var orbital: Orbital = null
 var transits: Array = []        # [unit, dest zone id, seconds left]: SGC <-> Area 51 transport
 const TRANSPORT_TIME: float = 30.0
 
@@ -59,6 +60,10 @@ func _ready() -> void:
 	for z: PlanetZone in zone_list:
 		update_ownership(z, true)
 	_spawn_artifact_sites()
+	orbital = Orbital.new()
+	orbital.name = "Orbital"
+	add_child(orbital)
+	orbital.setup(self)
 	cam = RtsCamera.new()
 	add_child(cam)
 	cam.setup(self)
@@ -217,6 +222,7 @@ func sim_tick(dt: float) -> void:
 		if a.alive:
 			a.tick(dt)
 	_tick_transits(dt)
+	orbital.tick(dt)
 	_art_t += dt
 	if _art_t >= 1.0:
 		_art_t = 0.0
@@ -591,9 +597,33 @@ func _tick_transits(dt: float) -> void:
 			var u: Unit = t[0]
 			if is_instance_valid(u) and u.alive:
 				var z: PlanetZone = zones[str(t[1])]
+				if t.size() > 3:
+					_hyper_arrive(u, z)
+					continue
 				var p: Vector3 = transport_point(z.id)
 				relocate(u, z, p + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4)))
 				u.arrived(z, p + Vector3(randf_range(-7, 7), 0, randf_range(6, 12)))
+
+## Al'kesh hyperdrive: slow jump to another planet (90 s), no gate needed.
+func hyper_unit(u: Unit, dest: String) -> String:
+	if not u.def.has("hyperdrive"):
+		return "No hyperdrive"
+	if not zones.has(dest) or dest == u.zone.id:
+		return "Bad destination"
+	u.in_transit = true
+	u.set_selected(false)
+	u.zone.units.erase(u)
+	u.visible = false
+	u.path = PackedVector3Array()
+	transits.append([u, Orbital.orbit_zone_id_static(dest), float(u.def["hyperdrive"]), "hyper"])
+	return ""
+
+func _hyper_arrive(u: Unit, z: PlanetZone) -> void:
+	var p: Vector3 = Vector3(randf_range(-0.5, 0.5) * z.half, 0, -z.half * 0.75)
+	relocate(u, z, p)
+	u.arrived(z, p + Vector3(0, 0, 20))
+	if u.faction == "goauld" and (z.count_units("tauri") > 0 or z.buildings.any(func(b: Building) -> bool: return b.alive and b.faction == "tauri")):
+		EventBus.alert.emit("%s drops out of hyperspace over %s!" % [str(u.def["name"]), str(z.def["name"])], "danger", z.id, u.position)
 
 ## Seconds left for the soonest transport to each destination, and how many units: {dest: [n, t]}.
 func transit_summary(faction: String) -> Dictionary:
@@ -740,6 +770,10 @@ func _salvage_drop(u: Unit, attacker: Entity) -> void:
 	if u.type_id == "glider" and attacker != null and is_instance_valid(attacker) and attacker.faction == "tauri":
 		spawn_artifact("glider_wreckage", u.zone, u.zone.nearest_free_pos(u.position), {}, true)
 		EventBus.alert.emit("Death Glider down! Send Engineers to salvage the wreck before it burns out (3 min).", "info", u.zone.id, u.position)
+		return
+	if u.type_id == "alkesh" and attacker != null and is_instance_valid(attacker) and attacker.faction == "tauri":
+		spawn_artifact("hyperdrive_core", u.zone, u.zone.nearest_free_pos(u.position), {}, true)
+		EventBus.alert.emit("Al'kesh down! Its hyperdrive core may be salvageable. Send Engineers.", "info", u.zone.id, u.position)
 		return
 	if attacker == null or not is_instance_valid(attacker) or attacker.faction != "tauri":
 		return

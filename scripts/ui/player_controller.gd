@@ -10,7 +10,9 @@ var cam: RtsCamera
 var selection: Array = []
 var selected_gate: bool = false
 var groups: Dictionary = {}
-var mode: String = "normal"        # normal | attack_move | place
+var mode: String = "normal"        # normal | attack_move | place | bombard | ring_down | ring_up
+var sel_ship: Dictionary = {}      # the selected capital ship (orbital layer), or empty
+var target_ring: Node3D = null
 var menu: String = ""              # "" | "build"
 var place_type: String = ""
 var place_rot: int = 0
@@ -91,6 +93,7 @@ func clear_selection() -> void:
 			e.set_selected(false)
 	selection.clear()
 	selected_gate = false
+	sel_ship = {}
 	menu = ""
 
 func select(list: Array, add: bool = false) -> void:
@@ -102,7 +105,23 @@ func select(list: Array, add: bool = false) -> void:
 			e.set_selected(true)
 	menu = ""
 	selected_gate = false
+	sel_ship = {}
 	EventBus.selection_changed.emit()
+
+## Select one of our capital ships and look at the planet it orbits.
+func select_ship(s: Dictionary) -> void:
+	clear_selection()
+	cancel_mode()
+	sel_ship = s
+	if str(s["state"]) == "orbit":
+		var zid: String = world.orbital.orbit_zone_id(str(s["loc"]))
+		if world.active_zone.id != zid:
+			world.jump_to(zid, Vector3.ZERO)
+	EventBus.selection_changed.emit()
+	Audio.play_ui("click", 0.5)
+
+func ship_here(s: Dictionary) -> bool:
+	return not s.is_empty() and world.orbital.ships.has(s) and str(s["state"]) == "orbit" and world.active_zone.id != "earth" and Orbital.orbit_of(world.active_zone.id) == str(s["loc"])
 
 func own_units() -> Array:
 	var out: Array = []
@@ -195,6 +214,9 @@ func _mouse_button(mb: InputEventMouseButton) -> void:
 		if mb.pressed:
 			if mode == "place":
 				_confirm_place(shift)
+				return
+			if mode == "bombard" or mode == "ring_down" or mode == "ring_up":
+				_ship_target(cam.ground_at(mb.position))
 				return
 			if mode == "attack_move":
 				var g: Vector3 = cam.ground_at(mb.position)
@@ -371,6 +393,8 @@ func idle_worker_count() -> int:
 
 func cancel_mode() -> void:
 	mode = "normal"
+	if target_ring != null and is_instance_valid(target_ring):
+		target_ring.visible = false
 	place_type = ""
 	if ghost != null:
 		ghost.queue_free()
@@ -626,6 +650,63 @@ func _process(delta: float) -> void:
 			marker.visible = false
 	if mode == "place":
 		_update_ghost()
+	if mode == "bombard" or mode == "ring_down" or mode == "ring_up":
+		if not ship_here(sel_ship):
+			cancel_mode()
+		else:
+			var r: float = Orbital.BOMB_RADIUS if mode == "bombard" else Orbital.RING_RADIUS
+			if target_ring == null or not is_instance_valid(target_ring) or float(target_ring.get_meta("r", 0.0)) != r or target_ring.get_parent() != world.active_zone.fx_root:
+				if target_ring != null and is_instance_valid(target_ring):
+					target_ring.queue_free()
+				var holder: Node3D = Node3D.new()
+				world.active_zone.fx_root.add_child(holder)
+				holder.add_child(Orbital.ground_ring(r, Kit.unshaded("ui_target_bomb", Color(1.0, 0.35, 0.2), 2.0) if mode == "bombard" else Kit.unshaded("ui_target_ring", Color(1.0, 0.85, 0.4), 2.0)))
+				holder.set_meta("r", r)
+				target_ring = holder
+			target_ring.visible = true
+			var gp: Vector3 = cam.ground_at(mouse_pos())
+			target_ring.position = Vector3(gp.x, 0, gp.z)
+			Orbital.fit_ring(target_ring.get_child(0) as Node3D, world.active_zone, gp)
+
+func _ship_target(p: Vector3) -> void:
+	var s: Dictionary = sel_ship
+	if not ship_here(s):
+		cancel_mode()
+		return
+	var err: String = ""
+	match mode:
+		"bombard": err = world.orbital.bombard(s, p)
+		"ring_down": err = world.orbital.ring_down(s, p)
+		"ring_up": err = world.orbital.ring_up(s, p)
+	if err != "":
+		EventBus.alert.emit(err, "error", "", Vector3.ZERO)
+		Audio.play_ui("error")
+	else:
+		Audio.play_ui("order", 0.6)
+	cancel_mode()
+
+func _ship_cmds(out: Array) -> void:
+	var s: Dictionary = sel_ship
+	var here: bool = ship_here(s)
+	var orb: bool = str(s["state"]) == "orbit"
+	var nm: String = str(s["name"])
+	out.append(_cmd("s_hyper", "Hyperspace", "galaxy", "J", "Jump to another world we have coordinates for. 30-60 s in hyperspace.", func() -> void:
+		var snap: Dictionary = sel_ship
+		world.hud.open_dial_dialog("Plot a hyperspace course for the %s to..." % nm, func(dest: String) -> void:
+			var err: String = world.orbital.hyperspace(snap, dest)
+			if err != "":
+				EventBus.alert.emit(err, "error", "", Vector3.ZERO)
+				Audio.play_ui("error")), orb))
+	var bcd: int = int(ceil(float(s["bomb_cd"])))
+	out.append(_cmd("s_bomb", "Bombard", "attack", "B", "Strike a 12 m circle from orbit after a 3 s warning. Heavy damage to everything inside. Recharge %d s.%s" % [int(Orbital.BOMB_CD), "" if bcd <= 0 else "\n(Recharging: %d s)" % bcd], func() -> void: mode = "bombard", here and bcd <= 0, mode == "bombard"))
+	out.append(_cmd("s_rdown", "Rings Down", "move", "R", "Ring the troops aboard (%d pop) down to a spot." % world.orbital.troop_pop(s), func() -> void: mode = "ring_down", here and not (s["troops"] as Array).is_empty(), mode == "ring_down"))
+	out.append(_cmd("s_rup", "Rings Up", "rally", "U", "Lift our infantry inside a 10 m circle aboard (up to %d pop)." % Orbital.RING_POP, func() -> void: mode = "ring_up", here, mode == "ring_up"))
+	var nf: int = (s["docked"] as Array).size()
+	out.append(_cmd("s_launch", "Launch X-302s", "glider", "L", "Launch the X-302s in the hangar bay (%d aboard). Select X-302s and press K to dock them again." % nf, func() -> void:
+		var err: String = world.orbital.launch_fighters(sel_ship)
+		if err != "":
+			EventBus.alert.emit(err, "error", "", Vector3.ZERO)
+			Audio.play_ui("error"), here and nf > 0))
 
 # ------------------------------------------------------------------ command card
 
@@ -665,7 +746,11 @@ func get_commands() -> Array:
 	if z == null:
 		return out
 	var us: Array = own_units()
-	if selected_gate:
+	if not sel_ship.is_empty() and world.orbital.ships.has(sel_ship):
+		_ship_cmds(out)
+		if mode == "bombard" or mode == "ring_down" or mode == "ring_up":
+			out.append(_cmd("cancel", "Cancel", "close_gate", "Escape", "Cancel targeting (Esc or right-click).", func() -> void: cancel_mode()))
+	elif selected_gate:
 		_gate_cmds(z, out)
 	elif mode == "place":
 		out.append(_cmd("cancel", "Cancel", "close_gate", "Escape", "Cancel placement (Esc or right-click). R rotates.", func() -> void: cancel_mode()))
@@ -711,6 +796,17 @@ func get_commands() -> Array:
 				for cu: Unit in own_units():
 					if cu.carrying != null:
 						cu.carrying.drop()))
+		var x302s: Array = us.filter(func(cu: Unit) -> bool: return cu.type_id == "x302")
+		if not x302s.is_empty():
+			var carrier: Dictionary = {}
+			for s2: Dictionary in world.orbital.ships_over(Orbital.orbit_of(z.id), FACTION):
+				if DataDB.units[str(s2["type"])].has("carry_fighters"):
+					carrier = s2
+			out.append(_cmd("dock", "Dock in Prometheus", "pad", "K", "Fly the selected X-302s up into the Prometheus hangar bay (6 at most). They travel between worlds aboard it.", func() -> void:
+				var err: String = world.orbital.dock(carrier, own_units())
+				if err != "":
+					EventBus.alert.emit(err, "error", "", Vector3.ZERO)
+					Audio.play_ui("error"), not carrier.is_empty() and z.id != "earth"))
 		if z.id == "earth" or z.id == "area51":
 			var dest_t: String = "area51" if z.id == "earth" else "earth"
 			var t_lock: String = "" if world.area51_open() else "\n(Requires Age III)"

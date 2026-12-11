@@ -79,7 +79,7 @@ func _run_all() -> void:
 		["gate", t_gate], ["iris", t_iris], ["kawoosh", t_kawoosh], ["discovery", t_discovery],
 		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
 		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
-		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ai_wins", t_ai_wins],
+		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ships", t_ships], ["ai_fleet", t_ai_fleet], ["ai_wins", t_ai_wins],
 	]
 	var t0: int = Time.get_ticks_msec()
 	for t: Array in tests:
@@ -470,6 +470,165 @@ func t_area51() -> void:
 	check(world.transport([eng[2]], "earth") == "", "transport back to the SGC")
 	run(31.0)
 	check((eng[2] as Unit).zone == e, "unit back at the SGC")
+
+func t_ships() -> void:
+	fresh(false)
+	var f: Dictionary = GameState.factions["tauri"]
+	f["res"] = {"supplies": 30000.0, "materials": 30000.0, "naquadah": 30000.0}
+	f["pop_cap"] = 200
+	var g: Dictionary = GameState.factions["goauld"]
+	g["res"] = {"supplies": 30000.0, "materials": 30000.0, "naquadah": 30000.0}
+	g["pop_cap"] = 200
+	var orb: Orbital = world.orbital
+	var a: PlanetZone = z("area51")
+	var e: PlanetZone = z("earth")
+	var ab: PlanetZone = z("abydos")
+	GameState.set_age("tauri", 4)
+	GameState.set_age("goauld", 4)
+	# X-302: built at a Hangar at Area 51, flies, cannot use the gate
+	var hc: Vector2i = world.find_site("hangar", "tauri", a, a.poi["hangars"], true)
+	var hangar: Building = world.place_building("hangar", "tauri", a, hc, true)
+	f["pop_cap"] = 200
+	check(hangar.queue_unit("x302") == "", "X-302 queued at the Hangar")
+	run(float(DataDB.units["x302"]["train_time"]) + 2.0)
+	var xs: Array = a.units.filter(func(u: Unit) -> bool: return u.type_id == "x302")
+	check(xs.size() == 1 and (xs[0] as Unit).flying, "X-302 built and flying")
+	var x: Unit = xs[0]
+	x.order_gate("abydos")
+	check(x.orders.is_empty() and x.zone == a, "X-302 cannot take the Stargate")
+	# Prometheus: shipyard at the SGC, spawns in Earth orbit (over Area 51), not as a ground unit
+	var sgc: Building = _bld("sgc_command")
+	world.place_near("naq_generator", "tauri", e, sgc.position + Vector3(-20, 0, 10), true)
+	var yard: Building = world.place_near("shipyard", "tauri", e, sgc.position + Vector3(24, 0, 6), true)
+	check(yard != null, "Shipyard placed")
+	f["pop_cap"] = 200
+	var pop0: int = int(f["pop"])
+	check(yard.queue_unit("prometheus") == "", "Prometheus queued")
+	check(yard.queue_unit("prometheus").begins_with("Limit"), "only one Prometheus")
+	run(float(DataDB.units["prometheus"]["train_time"]) + 2.0)
+	var ps: Array = orb.ships_of("tauri")
+	check(ps.size() == 1 and str(ps[0]["loc"]) == "earth" and str(ps[0]["state"]) == "orbit", "Prometheus in Earth orbit")
+	check(not e.units.any(func(u: Unit) -> bool: return u.type_id == "prometheus"), "no ground Prometheus unit")
+	check(int(f["pop"]) == pop0 + 20, "Prometheus takes 20 pop")
+	var p: Dictionary = ps[0]
+	# docking and launching X-302s
+	check(orb.dock(p, [x]) == "" and (p["docked"] as Array).size() == 1 and not a.units.has(x), "X-302 docks in the Prometheus")
+	# rings up infantry at Area 51 (20 pop max)
+	var troops: Array = []
+	for i: int in 12:
+		troops.append(spawn("rifleman", "tauri", "area51", a.poi["yard"] + Vector3(float(i % 4) * 1.5, 0, float(i / 4) * 1.5)))
+	run(0.5)
+	check(orb.ring_up(p, troops[5].position) == "", "rings up")
+	check(orb.troop_pop(p) <= Orbital.RING_POP and orb.troop_pop(p) >= 10, "troops aboard within 20 pop (%d)" % orb.troop_pop(p))
+	# hyperspace only to known worlds; takes 30-60 s
+	check(orb.hyperspace(p, "tollan") != "", "no hyperspace to an unknown world")
+	check(orb.hyperspace(p, "abydos") == "", "hyperspace to Abydos")
+	var t0: float = float(p["eta"])
+	check(t0 >= Orbital.HYPER_MIN and t0 <= Orbital.HYPER_MAX, "hyperspace time %d s in 30-60" % int(t0))
+	run(t0 + 1.0)
+	check(str(p["loc"]) == "abydos" and str(p["state"]) == "orbit", "Prometheus over Abydos")
+	var down: Vector3 = ab.gate_pos + Vector3(0, 0, 40)
+	check(orb.ring_down(p, down) == "", "rings troops down")
+	var landed: int = 0
+	for u: Unit in troops:
+		if u.alive and u.zone == ab and not u.in_transit:
+			landed += 1
+	check(landed >= 10, "troops landed on Abydos (%d)" % landed)
+	check(orb.launch_fighters(p) == "" and x.zone == ab and not x.in_transit, "X-302 launched over Abydos")
+	# bombardment: 3 s warning, 12 m circle, then cooldown
+	var dummy: Building = world.place_near("barracks", "goauld", ab, down + Vector3(30, 0, 0), true)
+	var far: Building = world.place_near("barracks", "goauld", ab, down + Vector3(30, 0, 40), true)
+	g["pop_cap"] = 200
+	var hp0: float = dummy.hp
+	check(orb.bombard(p, dummy.position) == "", "bombard ordered")
+	run(1.5)
+	check(is_equal_approx(dummy.hp, hp0), "nothing hits before the 3 s warning")
+	run(2.0)
+	check(dummy.hp < hp0 - 150.0 and is_equal_approx(far.hp, far.max_hp), "bombard hits inside 12 m only (%d)" % int(hp0 - dummy.hp))
+	check(orb.bombard(p, dummy.position).begins_with("Weapons recharging"), "bombard cooldown")
+	# Ha'tak: limit, free gliders, ship battle, anti-orbit cannon
+	var hk: Dictionary = orb.spawn_ship("hatak", "goauld", "abydos")
+	check(int(hk["fighters"]) == 4, "Ha'tak carries 4 gliders")
+	var gp: int = int(g["pop"])
+	check(orb.launch_fighters(hk) == "" and int(g["pop"]) == gp, "free gliders cost no pop")
+	check(orb.incoming_dps(p) > 0.0 and orb.incoming_dps(hk) > 0.0, "ships in the same orbit fight")
+	var php: float = float(p["hp"])
+	run(5.0)
+	check(float(p["hp"]) < php, "Prometheus takes damage from the Ha'tak")
+	# Planetary defences: an ODB at Area 51 hits Goa'uld ships in Earth orbit
+	var oc: Vector2i = world.find_site("odb", "tauri", a, a.poi["tower"], true)
+	world.place_building("odb", "tauri", a, oc, true)
+	var hk2: Dictionary = orb.spawn_ship("hatak", "goauld", "earth")
+	check(orb.incoming_dps(hk2) >= 30.0, "ODB fires on a Ha'tak in Earth orbit")
+	check(orb.view_zone("earth") == a, "Earth orbit looks down on Area 51, never the SGC")
+	# destroy a ship: pop is returned
+	var gp2: int = int(g["pop"])
+	hk2["hp"] = 1.0
+	run(1.0)
+	check(not orb.ships.has(hk2) and int(g["pop"]) == gp2 - int(DataDB.units["hatak"]["pop"]), "Ha'tak destroyed, pop freed")
+	# repair over owned worlds
+	p["hp"] = 1000.0
+	orb.ships.erase(hk)
+	orb.hyperspace(p, "earth")
+	run(float(p["eta"]) + 1.0)
+	var h1: float = float(p["hp"])
+	run(10.0)
+	check(float(p["hp"]) > h1, "Prometheus repairs in Earth orbit")
+	# Al'kesh: hyperdrive and wreck
+	var ak: Unit = spawn("alkesh", "goauld", "chulak", z("chulak").gate_pos + Vector3(0, 0, 30))
+	check(world.hyper_unit(ak, "abydos") == "" and ak.in_transit, "Al'kesh jumps to hyperspace")
+	run(float(DataDB.units["alkesh"]["hyperdrive"]) + 1.0)
+	check(ak.zone == ab and not ak.in_transit and ab.units.has(ak), "Al'kesh arrives over Abydos after 90 s")
+	ak.take_damage(99999.0, x)
+	run(0.5)
+	check(world.artifacts.any(func(ar: Artifact) -> bool: return is_instance_valid(ar) and ar.type == "hyperdrive_core" and ar.zone == ab), "downed Al'kesh leaves a hyperdrive core")
+
+func t_ai_fleet() -> void:
+	fresh(true, 2)
+	var g: Dictionary = GameState.factions["goauld"]
+	GameState.set_age("goauld", 4)
+	GameState.set_age("tauri", 3)
+	g["res"] = {"supplies": 40000.0, "materials": 40000.0, "naquadah": 40000.0}
+	var fl: AIFleet = world.ai.fleet
+	fl.next_alkesh_t = 0.0
+	fl.next_hatak_t = 300.0
+	# a Tau'ri outpost on Abydos to hit
+	var ab: PlanetZone = z("abydos")
+	world.place_near("fob", "tauri", ab, ab.gate_pos + Vector3(30, 0, 30), true)
+	world.place_near("barracks", "tauri", ab, ab.gate_pos + Vector3(44, 0, 30), true)
+	var a51: PlanetZone = z("area51")
+	world.place_building("research_complex", "tauri", a51, world.find_site("research_complex", "tauri", a51, a51.poi["complex"], true), true)
+	var sgc_hp: Array = []
+	for b: Building in z("earth").buildings:
+		sgc_hp.append([b, b.hp])
+	var saw_ship: bool = false
+	var saw_alk: bool = false
+	var placed2: bool = false
+	for i: int in 26:
+		if saw_ship and not placed2:
+			placed2 = true
+			# a fresh Tau'ri outpost for the Ha'tak (the raids above may have razed the first one)
+			for k2: int in 3:
+				world.place_near("barracks", "tauri", ab, ab.gate_pos + Vector3(-40.0 + float(k2) * 14.0, 0, -36), true)
+		run(30.0)
+		if not world.orbital.ships_of("goauld").is_empty():
+			saw_ship = true
+		if not fl.alkesh_units().is_empty():
+			saw_alk = true
+		if GameState.over:
+			break
+	out("  fleet: raids %d, strikes %d, ships %d, alkesh %d" % [fl.raids, fl.strikes, world.orbital.ships.size(), fl.alkesh_units().size()])
+	check(saw_alk, "AI builds Al'kesh in Age III+")
+	check(fl.raids >= 1, "AI sends an Al'kesh raid by hyperdrive")
+	check(saw_ship, "AI builds a Ha'tak in Age IV")
+	check(fl.strikes >= 1, "Ha'tak strikes a Tau'ri world")
+	check(world.ai._count(world.ai.home(), "sky_cannon") >= 1, "AI builds a Planetary Cannon")
+	var sgc_ok: bool = true
+	for pr: Array in sgc_hp:
+		var b2: Building = pr[0]
+		if is_instance_valid(b2) and b2.alive and b2.hp < float(pr[1]) - 0.1 and b2.zone.id == "earth":
+			sgc_ok = false
+	check(sgc_ok, "the SGC itself is never hit from orbit")
 
 func t_lines() -> void:
 	fresh(false)

@@ -51,6 +51,8 @@ func _run() -> void:
 		await _edges_test()
 	elif single == "area51":
 		await _area51_test()
+	elif single == "ships":
+		await _ships_test()
 	elif single != "":
 		await _dev()
 	else:
@@ -175,6 +177,44 @@ func _area51_test() -> void:
 	_cam(a.poi["yard"] + Vector3(-10, 0, 0), 45.0, 30.0)
 	await _wait(40)
 	await _save("dev_area51_close")
+
+## Ships: Prometheus and Ha'tak in orbit, X-302 / Al'kesh / gliders, bombardment, rings. `-- --shot=ships`
+func _ships_test() -> void:
+	w = main.world
+	w.enable_ai = false
+	await _wait(10)
+	var z: PlanetZone = w.zones["abydos"]
+	z.reveal_all = true
+	GameState.discover("abydos", GameState.STAGE_KNOWN)
+	w.set_active_zone("abydos")
+	var p: Dictionary = w.orbital.spawn_ship("prometheus", "tauri", "abydos")
+	var h: Dictionary = w.orbital.spawn_ship("hatak", "goauld", "abydos")
+	var base: Vector3 = z.gate_pos + Vector3(0, 0, 50)
+	for i: int in 3:
+		w.spawn_unit("x302", "tauri", z, base + Vector3(float(i) * 5.0, 0, 0))
+		w.spawn_unit("alkesh", "goauld", z, base + Vector3(float(i) * 7.0 - 20.0, 0, -22))
+	for i2: int in 6:
+		w.spawn_unit("rifleman", "tauri", z, base + Vector3(float(i2 % 3) * 1.6 - 30.0, 0, 10.0 + float(i2 / 3) * 1.6))
+	await _wait(30)
+	_cam(base + Vector3(0, 0, -6), 60.0, 0.0)
+	await _wait(40)
+	await _save("dev_ships_air")
+	# look up at the capital ships
+	var c: RtsCamera = w.cam
+	_cam(base + Vector3(0, 0, -40), 95.0, 180.0)
+	await _wait(40)
+	await _save("dev_ships_orbit")
+	h["troops"] = []
+	w.orbital.bombard(h, base + Vector3(-10, 0, 18))
+	await _wait(100)
+	_cam(base + Vector3(-10, 0, 10), 70.0, 0.0)
+	await _wait(30)
+	await _save("dev_ships_bombard")
+	w.orbital.ring_up(p, base + Vector3(-28, 0, 11))
+	await _wait(25)
+	_cam(base + Vector3(-28, 0, 6), 34.0, 0.0)
+	await _save("dev_ships_rings")
+	c = c
 
 ## Map edges from inside the map looking out, at max zoom. `-- --shot=edges`
 func _edges_test() -> void:

@@ -257,7 +257,8 @@
     "dropoff": true,
     "command": true,
     "trains": [
-      "slave"
+      "slave",
+      "hatak"
     ],
     "sight": 28,
     "buildable": false,
@@ -411,12 +412,14 @@
     ],
     "build_time": 32,
     "trains": [
-      "glider"
+      "glider",
+      "alkesh"
     ],
     "sight": 16,
     "desc": "Launch platform for Death Gliders.",
     "upgrades": [
-      "glider_3"
+      "glider_3",
+      "alkesh_2"
     ]
   },
   "staff_cannon": {

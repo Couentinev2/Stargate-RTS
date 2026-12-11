@@ -39,6 +39,7 @@ var _tac_t: float = 0.0
 var _sq_id: int = 0
 var _defend_t: float = 0.0
 var saving_age: bool = false
+var fleet: AIFleet = null
 
 static func value_of(e: Entity) -> float:
 	if e == null or not is_instance_valid(e) or not e.alive:
@@ -57,6 +58,7 @@ func setup(w: World) -> void:
 	for id: String in DataDB.planet_order:
 		known[id] = {"str": 0.0, "t": -9999.0, "nests": 0, "buildings": 0, "workers": 0, "command": false, "comp": {}, "pos": Vector3.ZERO}
 		fail_mult[id] = 1.0
+	fleet = AIFleet.new(self)
 
 func home() -> PlanetZone:
 	return world.zones[home_id]
@@ -80,6 +82,7 @@ func tick(dt: float) -> void:
 		_tac_t = minf(1.0, float(cfg["decide"]))
 		_update_knowledge()
 		_tactical(_tac_t)
+		fleet.tactical()
 		_defend(_tac_t)
 	_strat_t -= dt
 	if _strat_t <= 0.0:
@@ -91,6 +94,7 @@ func tick(dt: float) -> void:
 		_construction(step)
 		_aging()
 		_production()
+		fleet.tick(step)
 		_strategy()
 		if _acted or not squads.is_empty() or not can_afford(DataDB.units["jaffa"]["cost"]):
 			idle_t = 0.0
@@ -118,6 +122,8 @@ func _pick_home() -> void:
 func _update_knowledge() -> void:
 	var full: bool = GameState.difficulty >= 2
 	for z: PlanetZone in world.zone_list:
+		if not known.has(z.id):
+			continue   # Area 51 has no gate: the ground AI never plans there
 		var seen: Dictionary = {}
 		var observers: int = 0
 		if full and z.id != "earth":
@@ -389,7 +395,7 @@ func military() -> Array:
 	var out: Array = []
 	for z: PlanetZone in world.zone_list:
 		for u: Unit in z.units:
-			if u.faction == FACTION and u.alive and not u.worker and not u.is_guard:
+			if u.faction == FACTION and u.alive and not u.worker and not u.is_guard and u.type_id != "alkesh":
 				out.append(u)
 	return out
 
@@ -501,7 +507,7 @@ func _aging() -> void:
 func _pool() -> Array:
 	var out: Array = []
 	for u: Unit in home().units:
-		if u.faction == FACTION and u.alive and not u.worker and u.squad == null and not u.in_transit and u.state != Unit.S.GATE and not u.is_guard and u.carrying == null:
+		if u.faction == FACTION and u.alive and not u.worker and u.squad == null and not u.in_transit and u.state != Unit.S.GATE and not u.is_guard and u.carrying == null and u.type_id != "alkesh":
 			out.append(u)
 	return out
 

@@ -227,6 +227,15 @@ func _synth(sound: String) -> AudioStreamWAV:
 					var ln: float = 0.55 if ci < 2 else 1.6
 					ff = _mix(ff, _gen(ln, nf, nf, 0.13, 0.05, 0.35, 0.2, 0.02, 1.4 if ci < 2 else 0.9), 0.25 + float(ci) * 0.42)
 			return _make(ff)
+		"rings":
+			# five falling metallic chimes over a rising hum
+			var rg: PackedFloat32Array = _gen(1.4, 180.0, 420.0, 0.35, 0.15, 0.3, 0.5, 0.1, 1.0)
+			for ri: int in 5:
+				rg = _mix(rg, _gen(0.35, 1400.0 - float(ri) * 120.0, 900.0 - float(ri) * 80.0, 0.3, 0.1, 0.6, 0.4, 0.005, 1.8), 0.05 + float(ri) * 0.09)
+			return _make(rg)
+		"hyperspace":
+			var hy: PackedFloat32Array = _gen(1.8, 60.0, 520.0, 0.5, 0.6, 0.15, 0.6, 0.15, 0.8)
+			return _make(_mix(hy, _gen(0.9, 900.0, 140.0, 0.25, 0.5, 0.5, 0.1, 0.02, 1.2), 0.7))
 		"complete":
 			var c: PackedFloat32Array = _gen(0.18, 523.0, 523.0, 0.3, 0.0, 0.1, 0.1, 0.01, 1.2)
 			return _make(_mix(c, _gen(0.3, 784.0, 784.0, 0.3, 0.0, 0.1, 0.1, 0.01, 1.5), 0.12))

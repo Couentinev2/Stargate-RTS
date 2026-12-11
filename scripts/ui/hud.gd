@@ -13,6 +13,8 @@ var planet_label: Label
 var owner_label: Label
 var gate_label: Label
 var transit_label: Label
+var fleet_box: HBoxContainer
+var _fleet_sig: String = ""
 var clock_label: Label
 var idle_btn: Button
 var minimap: Minimap
@@ -146,6 +148,9 @@ func _build_top_bar() -> void:
 	hb.add_child(gate_label)
 	transit_label = UiTheme.label("", 17, UiTheme.YELLOW, UiTheme.font_bold())
 	hb.add_child(transit_label)
+	fleet_box = HBoxContainer.new()
+	fleet_box.add_theme_constant_override("separation", 6)
+	hb.add_child(fleet_box)
 	var sp2: Control = Control.new()
 	sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sp2.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -299,6 +304,30 @@ func _on_subtitle(text: String, duration: float) -> void:
 	subtitle.text = text
 	subtitle.modulate.a = 1.0
 	subtitle_t = duration
+
+## One button per capital ship we own: name, hull and where it is. Click to select it.
+func _refresh_fleet() -> void:
+	var mine: Array = world.orbital.ships_of("tauri")
+	var sig: String = ""
+	for s: Dictionary in mine:
+		sig += "%d:%d:%s:%s:%d|" % [int(s["uid"]), int(100.0 * float(s["hp"]) / float(s["max_hp"])), str(s["state"]), str(s["loc"]), int(ceil(float(s["eta"])))]
+	if sig == _fleet_sig:
+		return
+	_fleet_sig = sig
+	for c: Node in fleet_box.get_children():
+		c.queue_free()
+	for s: Dictionary in mine:
+		var b: Button = Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		var pct: int = int(100.0 * float(s["hp"]) / float(s["max_hp"]))
+		var where: String = ("HYPER %ds" % int(ceil(float(s["eta"])))) if str(s["state"]) == "hyper" else str(DataDB.planets[str(s["loc"])]["name"]).to_upper()
+		b.text = "%s %d%%  %s" % [str(s["name"]).to_upper(), pct, where]
+		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_color_override("font_color", UiTheme.GREEN if pct > 60 else (UiTheme.YELLOW if pct > 30 else UiTheme.RED))
+		b.tooltip_text = "%s - %s\nHull %d / %d\nClick to select the ship." % [str(s["name"]), world.orbital.status_text(s), int(s["hp"]), int(s["max_hp"])]
+		var ref: Dictionary = s
+		b.pressed.connect(func() -> void: controller.select_ship(ref))
+		fleet_box.add_child(b)
 
 func open_dial_dialog(title: String, cb: Callable) -> void:
 	dial.open(title, cb)
@@ -458,6 +487,7 @@ func _refresh() -> void:
 	for d: String in ts:
 		tt.append("  TRANSPORT -> %s: %d unit%s, %d s" % ["AREA 51" if d == "area51" else "SGC", int(ts[d][0]), "" if int(ts[d][0]) == 1 else "s", int(ceil(float(ts[d][1])))])
 	transit_label.text = "".join(tt)
+	_refresh_fleet()
 	var g: Stargate = z.gate
 	if g == null:
 		gate_label.text = ""

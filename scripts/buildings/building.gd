@@ -171,6 +171,14 @@ func queue_unit(id: String) -> String:
 	var ud: Dictionary = DataDB.units[id]
 	if GameState.age(faction) < int(ud.get("age", 1)):
 		return "Requires Age %s" % GameState.AGE_ROMAN[int(ud.get("age", 1))]
+	if ud.get("capital", false):
+		var have: int = GameState.world.orbital.count_type(faction, id)
+		for b: Building in zone.buildings:
+			for q: Dictionary in b.queue:
+				if str(q["kind"]) == "unit" and str(q["id"]) == id:
+					have += 1
+		if have >= GameState.world.orbital.ship_limit(id):
+			return "Limit reached (%d)" % GameState.world.orbital.ship_limit(id)
 	if not GameState.spend(faction, ud["cost"]):
 		return "Not enough resources"
 	queue.append({"kind": "unit", "id": id, "time": float(ud["train_time"]) * GameState.train_mult(faction, id), "t": 0.0, "cost": ud["cost"]})
@@ -327,7 +335,8 @@ func tick(dt: float) -> void:
 		if kind == "unit":
 			var ud: Dictionary = DataDB.units[str(q["id"])]
 			var f: Dictionary = GameState.factions[faction]
-			if int(f["pop"]) + int(ud["pop"]) > int(f["pop_cap"]):
+			# capital ships count toward population but are never blocked by the cap (they would stall the queue)
+			if int(f["pop"]) + int(ud["pop"]) > int(f["pop_cap"]) and not ud.get("capital", false):
 				blocked_pop = true
 		if not blocked_pop:
 			var spd: float = GameState.research_speed(faction) if kind == "research" or kind == "age" else 1.0
@@ -347,6 +356,10 @@ func tick(dt: float) -> void:
 func _complete(q: Dictionary) -> void:
 	match str(q["kind"]):
 		"unit":
+			if DataDB.units[str(q["id"])].get("capital", false):
+				GameState.world.orbital.spawn_ship(str(q["id"]), faction, Orbital.orbit_of(zone.id))
+				GameState.stat_add(faction, "trained")
+				return
 			var p: Vector3 = spawn_point()
 			var u: Unit = GameState.world.spawn_unit(str(q["id"]), faction, zone, p)
 			GameState.stat_add(faction, "trained")

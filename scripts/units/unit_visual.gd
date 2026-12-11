@@ -67,6 +67,7 @@ func build(type: String, faction: String) -> void:
 	add_child(body)
 	match type:
 		"glider": _build_glider()
+		"x302", "alkesh": _build_craft(type)
 		"malp": _build_malp()
 		_: _build_rigged(type)
 	scale = Vector3.ONE * _base_scale
@@ -382,6 +383,17 @@ func _build_glider() -> void:
 	flash.visible = false
 	Kit.omni(body, Vector3(0, 0, -2.0), Color(1.0, 0.5, 0.15), 1.5, 6.0)
 
+## X-302 and Al'kesh: shared procedural models from ShipModels.
+func _build_craft(type: String) -> void:
+	humanoid = false
+	_base_scale = 1.0
+	body.add_child(ShipModels.build(type))
+	var tip: float = 2.4 if type == "x302" else 4.8
+	weapon = _pivot(body, Vector3(0, -0.3, tip))
+	var col: Color = Color(1.0, 0.5, 0.1) if type == "alkesh" else Color(1.0, 0.85, 0.5)
+	flash = Kit.sphere(weapon, 0.3, Vector3(0, 0, 0.3), Kit.unshaded("fx_muzzle_%s" % type, col, 3.5), Vector3(1, 1, 2.0))
+	flash.visible = false
+
 func _build_malp() -> void:
 	humanoid = false
 	_base_scale = 1.0
@@ -412,7 +424,7 @@ func animate(dt: float, moving: bool, carrying: bool) -> void:
 	var s: float = _base_scale * (1.0 + _hit * 0.08)
 	scale = Vector3(s, s, s)
 	if not humanoid:
-		if _type == "glider":
+		if _type == "glider" or _type == "x302" or _type == "alkesh":
 			body.rotation.z = lerpf(body.rotation.z, 0.0, dt * 3.0)
 			body.position.y = sin(Time.get_ticks_msec() * 0.003 + float(get_instance_id() % 10)) * 0.25
 		elif moving:
@@ -550,6 +562,6 @@ func set_rank(r: int) -> void:
 		_chev.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 		add_child(_chev)
 	_chev.texture = _chevron_texture(r)
-	_chev.position = Vector3(0, (2.75 if _type != "glider" else 1.6) / maxf(_base_scale, 0.1), 0)
+	_chev.position = Vector3(0, (2.75 if not (_type in ["glider", "x302", "alkesh"]) else (2.4 if _type == "alkesh" else 1.6)) / maxf(_base_scale, 0.1), 0)
 	_chev.pixel_size = 0.0085 / maxf(_base_scale, 0.1)
 	_chev.visible = true

@@ -269,6 +269,10 @@ func stun(t: float) -> void:
 		stun_t = maxf(stun_t, t)
 
 func order_gate(dest: String, queue: bool = false) -> void:
+	if def.get("no_gate", false):
+		if faction == "tauri":
+			EventBus.alert.emit("%s cannot fit through the Stargate. It travels aboard the Prometheus." % str(def["name"]), "error", zone.id, position)
+		return
 	give({"type": "gate", "dest": dest}, queue)
 
 func order_stop() -> void:

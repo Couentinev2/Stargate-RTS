@@ -42,7 +42,9 @@ func _draw() -> void:
 	for e: Variant in controller.selection:
 		if is_instance_valid(e) and (e as Entity).alive:
 			sel.append(e)
-	if controller.selected_gate:
+	if not controller.sel_ship.is_empty() and world.orbital.ships.has(controller.sel_ship):
+		_draw_ship(controller.sel_ship)
+	elif controller.selected_gate:
 		_draw_gate()
 	elif sel.is_empty():
 		_draw_planet()
@@ -53,6 +55,29 @@ func _draw() -> void:
 			_draw_unit(sel[0])
 	else:
 		_draw_multi(sel)
+
+func _draw_ship(s: Dictionary) -> void:
+	var d: Dictionary = DataDB.units[str(s["type"])]
+	_icon(str(d.get("icon", "pad")), Rect2(8, 10, 64, 64), _fcol(str(s["faction"])))
+	_text(Vector2(84, 32), str(s["name"]).to_upper(), 24, UiTheme.YELLOW, UiTheme.font_stencil())
+	_text(Vector2(84, 54), world.orbital.status_text(s), 17, UiTheme.BLUE)
+	var f: float = float(s["hp"]) / float(s["max_hp"])
+	_bar(Rect2(84, 64, 260, 12), f, _hp_col(f))
+	_text(Vector2(352, 76), "%d / %d" % [int(s["hp"]), int(s["max_hp"])], 15, UiTheme.DIM)
+	var y: float = 102.0
+	var info: PackedStringArray = PackedStringArray()
+	info.append("Troops aboard: %d / %d pop" % [world.orbital.troop_pop(s), Orbital.RING_POP])
+	if d.has("carry_fighters"):
+		info.append("X-302s docked: %d / %d" % [(s["docked"] as Array).size(), int(d["carry_fighters"])])
+	var bcd: float = float(s["bomb_cd"])
+	info.append("Bombard: %s" % ("ready" if bcd <= 0.0 else "%d s" % int(ceil(bcd))))
+	_text(Vector2(8, y), "   ".join(info), 16, UiTheme.TEXT)
+	var inc: float = world.orbital.incoming_dps(s) if str(s["state"]) == "orbit" else 0.0
+	if inc > 0.0:
+		_text(Vector2(8, y + 24), "UNDER FIRE: -%d hull / s" % int(inc), 16, UiTheme.RED, UiTheme.font_bold())
+	else:
+		_text(Vector2(8, y + 24), "Repairs in orbit over friendly worlds." if str(s["state"]) == "orbit" else "In hyperspace.", 15, UiTheme.DIM)
+	_text(Vector2(8, size.y - 10), "J: hyperspace   B: bombard   R / U: rings down / up   L: launch fighters", 14, UiTheme.DIM)
 
 func _draw_planet() -> void:
 	var z: PlanetZone = world.active_zone

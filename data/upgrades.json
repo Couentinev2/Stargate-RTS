@@ -752,5 +752,34 @@
     },
     "time": 60,
     "desc": "Healthier larvae: Jaffa and Serpent Guards regenerate faster."
+  },
+  "alkesh_2": {
+    "kind": "line",
+    "name": "Heavy Al'kesh",
+    "faction": "goauld",
+    "icon": "upgrade",
+    "hotkey": "K",
+    "line": "alkesh",
+    "tier": 2,
+    "age": 4,
+    "requires": "",
+    "cost": {
+      "supplies": 400,
+      "materials": 350,
+      "naquadah": 120
+    },
+    "time": 75,
+    "building": "glider_pad",
+    "effects": [
+      {
+        "stat": "hp",
+        "mult": 1.3
+      },
+      {
+        "stat": "damage",
+        "mult": 1.2
+      }
+    ],
+    "desc": "Heavy Al'kesh: +30% hull, +20% bomb damage."
   }
 }

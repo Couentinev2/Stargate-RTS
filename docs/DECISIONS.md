@@ -118,3 +118,21 @@ Choices made without asking, per the brief ("unclear -> simplest option, log it 
 - Map edges: one backdrop mesh (8 m grid, 300 m reach) continues the edge height and rises into hills or mountains; where the edge is sea it sinks instead. The fog overlay used to paint everything outside the map black; it now applies a light haze growing with distance.
 - AI aging rule change: with longer walks the Goa'uld sometimes reached its Age II time short on Supplies. It now starts saving 2 min (was 75 s) before its target time and skips techs while saving. The `ages` test printed the AI state to show this.
 - Known look issue for M8: the storm sea shows blocky foam patches at the closest zoom near the map corner.
+
+## M7 Area 51, ships, orbital layer
+- Area 51 is a fifth zone ("sub-location", 350 m, Nevada desert) with no Stargate. It opens in Tau'ri Age III. Units move SGC <-> Area 51 by a 30 s transport (button T); it never counts as a planet for victory, control or the Kinsey rule. Fog is always clear there (home soil).
+- The Research Complex (Area 51 only) speeds research +20% and also accepts artifact deliveries, so carriers at Area 51 don't need the transport.
+- Aircraft (X-302, Al'kesh, gliders) never take the transport to the SGC (no hangar under the mountain). The X-302 cannot use the Stargate (it does not fit); it travels between worlds docked in the Prometheus (6 at most).
+- Capital ships are not ground units. A queued Prometheus or Ha'tak goes into the orbital layer (`Orbital`, ticked by World) when it completes. Earth's orbit looks down on Area 51; nothing in orbit can see, bombard or ring into the SGC (it is under a mountain), as the brief asks.
+- Capital ships still count toward population (Prometheus 20, Ha'tak 20) but the pop cap does not block them. With the cap blocking them, a Ha'tak waiting for room stalled the Palace queue, and the Goa'uld slaves behind it, for the rest of the game.
+- Ship limits: one Prometheus; one Ha'tak (two on Hard).
+- Hyperspace time: 30-60 s, growing with distance on the galaxy map. The Tau'ri can only jump to worlds whose address they know.
+- Bombard: a 12 m circle shown on the ground for 3 s, then about 340 damage at the centre falling to 40% at the edge; 60 s recharge. Rings: up to 20 pop, 10 m circle, 8 s cycle.
+- Space combat is automatic: enemy capital ships in the same orbit trade fire every tick (damage falls with lost hull), fighters in the sky add 15% of their damage (X-302 x1.5 against capital ships), and every finished ODB or Planetary Cannon adds 30 hull damage per second. Ships repair 14 hull/s over friendly worlds when nothing is firing on them.
+- The Ha'tak carries 4 free Death Gliders (no pop) and rebuilds one per minute.
+- A destroyed Ha'tak drops a Hyperdrive Core on the planet below; a downed Al'kesh drops one where it falls.
+- Al'kesh hyperdrive: 90 s jump to any planet, no gate; it arrives at the far north edge of the map.
+- How ships are shown: capital ships hang in the sky near the top of the view over the planet you are watching. Each frame they are placed along a camera ray, so they stay in view while you scroll. At real altitude they were never on screen in a top-down RTS camera. Their shadows are off because they covered the battlefield.
+- Bombard and target circles are made of short segments that follow the ground. A flat torus sank into the dunes.
+- Goa'uld AI (`AIFleet`): keeps 2/3/4 Al'kesh (Easy/Normal/Hard) from Age III and sends them on hyperdrive raids against the Tau'ri world with the most buildings (Area 51 counts extra). In Age IV it builds a Planetary Cannon, then a Ha'tak. The Ha'tak rings up Jaffa (it waits at most a minute for them), jumps to a target, launches its gliders, bombards the densest cluster of buildings, rings the Jaffa down, and returns home after 150 s. It retreats to Chulak below 25% hull. It avoids worlds with ODBs. The ground AI ignores Area 51 (no gate).
+- Balance note for M10: two Al'kesh razed an undefended five-building outpost in about a minute in the AI test. Fine against a passive player, but probably too strong.
