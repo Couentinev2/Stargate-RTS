@@ -2,6 +2,8 @@ class_name Hud
 extends CanvasLayer
 ## In-game HUD: top bar, minimap, selection panel, command card, alerts, subtitles and modal dialogs.
 
+var res_icons: Array = []
+var _bonus_t: int = 0
 var world: World
 var controller: PlayerController
 var root: Control
@@ -97,8 +99,10 @@ func _build_top_bar() -> void:
 		ir.mouse_filter = Control.MOUSE_FILTER_STOP
 		ir.tooltip_text = k.capitalize()
 		hb.add_child(ir)
+		res_icons.append(ir)
 		var l: Label = UiTheme.label("0", 22, UiTheme.TEXT, UiTheme.font_bold())
 		l.custom_minimum_size = Vector2(72, 0)
+		l.mouse_filter = Control.MOUSE_FILTER_STOP
 		hb.add_child(l)
 		res_labels[k] = l
 	hb.add_child(_icon_rect("population", 28, UiTheme.BLUE))
@@ -330,6 +334,19 @@ func _refresh() -> void:
 	var f: Dictionary = GameState.factions["tauri"]
 	for k: String in res_labels:
 		(res_labels[k] as Label).text = str(int(float(f["res"][k])))
+	_bonus_t -= 1
+	if _bonus_t <= 0:
+		_bonus_t = 30
+		var tip: String = "Income\nPentagon funding: +50 Supplies / min"
+		for line: String in GameState.bonus_lines("tauri"):
+			tip += "\n" + line
+		for b: Building in world.zones["earth"].buildings:
+			if b.alive and b.faction == "tauri" and b.def.has("production"):
+				tip += "\n%s (Lv %d): +%d %s / min" % [str(b.def["name"]), b.level, int(round(b.production_rate())), str(b.def["production"]["res"]).capitalize()]
+		for ir: Control in res_icons:
+			ir.tooltip_text = tip
+		for l: Label in res_labels.values():
+			l.tooltip_text = tip
 	pop_label.text = "%d/%d" % [int(f["pop"]), int(f["pop_cap"])]
 	pop_label.add_theme_color_override("font_color", UiTheme.RED if int(f["pop"]) >= int(f["pop_cap"]) else UiTheme.TEXT)
 	var z: PlanetZone = world.active_zone

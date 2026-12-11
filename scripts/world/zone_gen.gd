@@ -105,7 +105,7 @@ static func _layout_storm(z: PlanetZone, ctx: Dictionary) -> void:
 	_flat(z, -30, 84, 14, 2.5, 10)
 	ctx["roads"] = [[Vector3(0, 0, -30), Vector3(-10, 0, 20), 3.0], [Vector3(-10, 0, 20), Vector3(-50, 0, 40), 2.5]]
 
-static func _layout_bunker(z: PlanetZone, ctx: Dictionary) -> void:
+static func _layout_bunker(z: PlanetZone, _ctx: Dictionary) -> void:
 	z.gate_pos = Vector3(0, 0, -16)
 	z.poi = {"command": Vector3(17, 0, -17), "rally": Vector3(0, 0, 6)}
 
@@ -147,6 +147,8 @@ static func _raw_height(z: PlanetZone, x: float, zz: float) -> float:
 			var coast: float = minf(zz + 78.0 + _n2.get_noise_2d(x * 0.02, 5.0) * 10.0, 84.0 - x + _n2.get_noise_2d(7.0, zz * 0.02) * 10.0)
 			s -= 12.0 * (1.0 - smoothstep(-6.0, 12.0, coast))
 			return s
+		"bunker":
+			return EarthSectors.height(x, zz)
 	return 0.0
 
 static func _compute_heights(z: PlanetZone, ctx: Dictionary) -> void:
@@ -178,6 +180,8 @@ static func _compute_solids(z: PlanetZone) -> void:
 			if hmin < z.water_level - 0.15:
 				blocked = true
 			if cx < 1 or cy < 1 or cx >= z.n - 1 or cy >= z.n - 1:
+				blocked = true
+			if hmax > 2.0 and z.biome == "bunker":
 				blocked = true
 			z.solid[cy * z.n + cx] = 1 if blocked else 0
 
@@ -212,7 +216,8 @@ static func _splat(z: PlanetZone, ctx: Dictionary, x: float, zz: float, h: float
 			var moss: float = smoothstep(0.55, 0.85, 1.0 - nz) * (1.0 - smoothstep(0.15, 0.35, slope)) * 0.9
 			c = Color(1.0, grey + road * 0.8, snow, moss)
 		"bunker":
-			c = Color(1, 0, 0, 0)
+			var rock: float = smoothstep(0.5, 3.0, h)
+			c = Color(1.0 - rock, 0, rock * 1.5, 0)
 	var sum: float = c.r + c.g + c.b + c.a
 	return Color(c.r / sum, c.g / sum, c.b / sum, c.a / sum)
 
@@ -440,15 +445,7 @@ static func _populate_storm(z: PlanetZone, ctx: Dictionary) -> void:
 	Decor.scatter_props(z, ctx, "storm")
 
 static func _populate_bunker(z: PlanetZone, ctx: Dictionary) -> void:
-	var rng: RandomNumberGenerator = ctx["rng"]
-	# rock walls: 4 m blocks everywhere outside the starting 52 x 52 m floor
-	for bz: int in range(-14, 14):
-		for bx: int in range(-14, 14):
-			var cx: float = float(bx) * 4.0 + 2.0
-			var cz: float = float(bz) * 4.0 + 2.0
-			if absf(cx) < 26.0 and absf(cz) < 26.0:
-				continue
-			add_resource(z, "materials", "wall", Vector3(cx, 0, cz), 110.0, true)
+	EarthSectors.populate(z)
 	Decor.gate_room(z)
 
 # ------------------------------------------------------------------ environments

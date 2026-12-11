@@ -445,5 +445,161 @@
     "buildable": false,
     "invulnerable": true,
     "desc": "The gate of Nagada. Allied Abydonians accept deliveries of gathered resources here."
+  },
+  "requisitions": {
+    "name": "Requisitions Office",
+    "faction": "tauri",
+    "icon": "office",
+    "hotkey": "O",
+    "cost": {
+      "supplies": 0,
+      "materials": 100,
+      "naquadah": 0
+    },
+    "hp": 700,
+    "size": [
+      3,
+      3
+    ],
+    "build_time": 25,
+    "sight": 12,
+    "earth_only": true,
+    "age": 1,
+    "limit": 2,
+    "production": {
+      "res": "supplies",
+      "rates": [
+        30,
+        60,
+        100
+      ]
+    },
+    "staff": 3,
+    "levels": [
+      {},
+      {
+        "age": 2,
+        "cost": {
+          "supplies": 0,
+          "materials": 150,
+          "naquadah": 0
+        },
+        "time": 40
+      },
+      {
+        "age": 3,
+        "cost": {
+          "supplies": 0,
+          "materials": 300,
+          "naquadah": 50
+        },
+        "time": 60
+      }
+    ],
+    "desc": "Pentagon paperwork, turned into crates. Produces Supplies over time. Up to 3 Engineers can staff it (+15% each). Earth only, at most 2."
+  },
+  "fabrication": {
+    "name": "Fabrication Shop",
+    "faction": "tauri",
+    "icon": "fabrication",
+    "hotkey": "J",
+    "cost": {
+      "supplies": 0,
+      "materials": 120,
+      "naquadah": 0
+    },
+    "hp": 800,
+    "size": [
+      3,
+      3
+    ],
+    "build_time": 28,
+    "sight": 12,
+    "earth_only": true,
+    "age": 1,
+    "limit": 2,
+    "production": {
+      "res": "materials",
+      "rates": [
+        20,
+        40,
+        70
+      ]
+    },
+    "staff": 3,
+    "levels": [
+      {},
+      {
+        "age": 2,
+        "cost": {
+          "supplies": 100,
+          "materials": 100,
+          "naquadah": 0
+        },
+        "time": 40
+      },
+      {
+        "age": 3,
+        "cost": {
+          "supplies": 0,
+          "materials": 250,
+          "naquadah": 50
+        },
+        "time": 60
+      }
+    ],
+    "desc": "Machine shop that turns scrap and rock into building stock. Produces Materials over time. Up to 3 Engineers can staff it (+15% each). Earth only, at most 2."
+  },
+  "infirmary": {
+    "name": "Infirmary",
+    "faction": "tauri",
+    "icon": "infirmary",
+    "hotkey": "I",
+    "cost": {
+      "supplies": 50,
+      "materials": 150,
+      "naquadah": 0
+    },
+    "hp": 700,
+    "size": [
+      3,
+      3
+    ],
+    "build_time": 30,
+    "sight": 14,
+    "earth_only": true,
+    "age": 2,
+    "limit": 1,
+    "heal": {
+      "radius": 15,
+      "rate": 2.0,
+      "earth_rate": 0.6
+    },
+    "desc": "The SGC medical wing. Heals units within 15 m by 2 HP/s, and every wounded Tau'ri unit on Earth slowly recovers. Earth only."
+  },
+  "naq_generator": {
+    "name": "Naquadah Generator Room",
+    "faction": "tauri",
+    "icon": "generator",
+    "hotkey": "U",
+    "cost": {
+      "supplies": 0,
+      "materials": 300,
+      "naquadah": 150
+    },
+    "hp": 1000,
+    "size": [
+      3,
+      3
+    ],
+    "build_time": 45,
+    "sight": 12,
+    "earth_only": true,
+    "age": 3,
+    "limit": 1,
+    "requires": "research_naq_generator",
+    "requires_text": "Needs the Naquadah Generator research (deliver a Naquadah Sample)",
+    "boost": 0.25,
+    "desc": "Reverse-engineered naquadah reactor. +25% output for every Earth production building; powers the Area 51 Shipyard. Earth only."
   }
 }

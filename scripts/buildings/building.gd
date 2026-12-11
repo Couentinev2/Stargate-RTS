@@ -27,6 +27,13 @@ var cd_timer: float = 0.0
 var _acq_t: float = 0.0
 var _smoke_t: float = 0.0
 
+# Earth production (Phase 2)
+const STAFF_BONUS: float = 0.15
+var level: int = 1
+var staff: Array = []          # Engineers assigned (walking there or working)
+var produced: float = 0.0
+var _heal_t: float = 0.0
+
 func setup(z: PlanetZone, type: String, fac: String, c: Vector2i, prebuilt: bool) -> void:
 	zone = z
 	type_id = type
@@ -155,6 +162,99 @@ func queue_tech(kind: String, id: String) -> String:
 	queue.append({"kind": kind, "id": id, "time": float(d["time"]), "t": 0.0, "cost": d["cost"]})
 	return ""
 
+## Queue the next production level. Returns "" or the reason it failed.
+func queue_level() -> String:
+	if not built:
+		return "Still under construction"
+	var lv: Array = def.get("levels", [])
+	if level >= lv.size():
+		return "Already at the highest level"
+	for q: Dictionary in queue:
+		if str(q["kind"]) == "level":
+			return "Already upgrading"
+	var nxt: Dictionary = lv[level]
+	if GameState.age(faction) < int(nxt.get("age", 1)):
+		return "Requires Age %s" % GameState.AGE_ROMAN[int(nxt.get("age", 1))]
+	if queue.size() >= QUEUE_MAX:
+		return "Queue is full"
+	if not GameState.spend(faction, nxt["cost"]):
+		return "Not enough resources"
+	queue.append({"kind": "level", "id": str(level + 1), "time": float(nxt.get("time", 40)), "t": 0.0, "cost": nxt["cost"]})
+	return ""
+
+func level_name(lv: int = -1) -> String:
+	return "Level %d" % (level if lv < 0 else lv)
+
+# ------------------------------------------------------------------ staffing / output
+
+func staff_slots() -> int:
+	return int(def.get("staff", 0))
+
+func _prune_staff() -> void:
+	for i: int in range(staff.size() - 1, -1, -1):
+		var u: Node3D = staff[i]
+		if not is_instance_valid(u) or not u.alive or u.staff_at != self:
+			staff.remove_at(i)
+
+## Reserve a staff slot for a unit. Returns false when every slot is taken.
+func add_staff(u: Node3D) -> bool:
+	_prune_staff()
+	if staff.has(u):
+		return true
+	if staff.size() >= staff_slots() or not built:
+		return false
+	staff.append(u)
+	return true
+
+func remove_staff(u: Node3D) -> void:
+	staff.erase(u)
+
+func staff_pos(u: Node3D) -> Vector3:
+	var i: int = maxi(0, staff.find(u))
+	var front: Vector3 = Vector3(0, 0, 1).rotated(Vector3.UP, float(rot) * PI * 0.5)
+	var right: Vector3 = Vector3(front.z, 0, -front.x)
+	return position + front * (radius + 0.9) + right * (float(i) - 1.0) * 1.7
+
+## Engineers actually at their station.
+func staff_working() -> int:
+	_prune_staff()
+	var n: int = 0
+	for u: Node3D in staff:
+		if u.state == Unit.S.STAFF and u.flat_dist(staff_pos(u)) < 1.8:
+			n += 1
+	return n
+
+func production_rate() -> float:
+	if not built or not def.has("production"):
+		return 0.0
+	var rates: Array = def["production"]["rates"]
+	var base: float = float(rates[clampi(level - 1, 0, rates.size() - 1)])
+	var mult: float = 1.0 + STAFF_BONUS * float(staff_working())
+	if zone.id == "earth" and GameState.world != null:
+		mult += GameState.world.earth_boost(faction)
+	return base * mult
+
+func _tick_economy(dt: float) -> void:
+	if def.has("production"):
+		var amt: float = production_rate() / 60.0 * dt
+		produced += amt
+		GameState.add_res(faction, str(def["production"]["res"]), amt, false)
+	if def.has("heal"):
+		_heal_t -= dt
+		if _heal_t <= 0.0:
+			_heal_t = 0.5
+			var hd: Dictionary = def["heal"]
+			var r: float = float(hd["radius"])
+			for u: Unit in zone.units:
+				if u.faction != faction or not u.alive or u.hp >= u.max_hp or u.flying:
+					continue
+				var rate: float = float(hd["earth_rate"])
+				if u.flat_dist(position) <= r + radius:
+					rate += float(hd["rate"])
+					if vis != null and zone.active and randf() < 0.15:
+						FX.spark(zone, u.center(), Color(0.4, 1.0, 0.55), 0.35)
+				u.heal(rate * 0.5)
+
 func cancel_last() -> void:
 	if queue.is_empty():
 		return
@@ -181,10 +281,12 @@ func tick(dt: float) -> void:
 			if int(f["pop"]) + int(ud["pop"]) > int(f["pop_cap"]):
 				blocked_pop = true
 		if not blocked_pop:
-			q["t"] = float(q["t"]) + dt
+			var spd: float = GameState.research_speed(faction) if kind == "research" or kind == "age" else 1.0
+			q["t"] = float(q["t"]) + dt * spd
 			if float(q["t"]) >= float(q["time"]):
 				queue.pop_front()
 				_complete(q)
+	_tick_economy(dt)
 	if not atk.is_empty():
 		_tick_turret(dt)
 	if vis != null and zone.active and hp < max_hp * 0.5:
@@ -214,6 +316,13 @@ func _complete(q: Dictionary) -> void:
 		"upgrade":
 			GameState.flags.erase("upgrading_%s_%s" % [faction, str(q["id"])])
 			GameState.world.apply_upgrade(faction, str(q["id"]))
+		"level":
+			level = int(q["id"])
+			if vis != null:
+				BuildingVisuals.set_level(vis, type_id, level)
+			if faction == "tauri":
+				EventBus.alert.emit("%s upgraded to level %d" % [str(def["name"]), level], "info", zone.id, position)
+				Audio.play_ui("complete", 0.6)
 
 func spawn_point() -> Vector3:
 	var dir: Vector3 = rally - position

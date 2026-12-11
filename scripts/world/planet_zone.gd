@@ -27,6 +27,7 @@ var gate: Node3D = null
 var gate_pos: Vector3 = Vector3.ZERO
 var gate_dir: Vector3 = Vector3(0, 0, 1)
 var poi: Dictionary = {}
+var sealed_rects: Array = []   # Earth sectors still behind blast doors
 var env_preset: Dictionary = {}
 var decor: Node3D
 var ent_root: Node3D
@@ -110,6 +111,12 @@ func in_bounds(p: Vector3, margin: float = 2.0) -> bool:
 
 func clamp_pos(p: Vector3, margin: float = 3.0) -> Vector3:
 	return Vector3(clampf(p.x, -half + margin, half - margin), p.y, clampf(p.z, -half + margin, half - margin))
+
+func in_sealed(p: Vector3) -> bool:
+	for r: Rect2 in sealed_rects:
+		if r.has_point(Vector2(p.x, p.z)):
+			return true
+	return false
 
 func cell_blocked(c: Vector2i) -> bool:
 	if c.x < 0 or c.y < 0 or c.x >= n or c.y >= n:
@@ -230,6 +237,8 @@ func can_place_sized(bdef: Dictionary, cell: Vector2i, faction: String, sz: Vect
 	if hmax - hmin > 2.2:
 		return "Ground too uneven"
 	var center: Vector3 = footprint_center(cell, sz)
+	if in_sealed(center):
+		return "Sector sealed"
 	if bdef.has("near_gate") and center.distance_to(gate_pos) > float(bdef["near_gate"]):
 		return "Must be within %d m of the Stargate" % int(bdef["near_gate"])
 	if bdef.get("one_per_planet", false):
@@ -300,7 +309,9 @@ func find_path(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var raw: PackedVector3Array = PackedVector3Array()
 	for p: Vector2 in pts:
 		raw.append(Vector3(p.x, 0, p.y))
-	if exact_end:
+	# a partial path (goal unreachable) must end where the grid path ends, not at the goal
+	var reached: bool = Vector2(pts[pts.size() - 1]).distance_to(Vector2(cell_center(cb).x, cell_center(cb).z)) < CELL * 0.5
+	if exact_end and reached:
 		raw[raw.size() - 1] = b
 	var cur: Vector3 = a
 	var i: int = 0

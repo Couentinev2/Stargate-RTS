@@ -216,11 +216,15 @@ func _second() -> void:
 		if id != "earth" and (o == "tauri" or o == "allied"):
 			per_min += float(DataDB.planets[id]["funding_per_min"])
 	GameState.add_res("tauri", "supplies", per_min / 60.0, false)
-	var ab: String = GameState.owner_of("abydos")
-	if ab == "allied":
-		GameState.add_res("tauri", "naquadah", 30.0 / 60.0, false)
-	elif ab == "goauld":
-		GameState.add_res("goauld", "naquadah", 30.0 / 60.0, false)
+	# planet control bonuses (Abydos counts when allied too)
+	for id: String in zones:
+		var bf: String = GameState.bonus_faction(id)
+		if bf == "":
+			continue
+		var bonus: Dictionary = DataDB.planets[id].get("bonus", {})
+		for k: String in bonus:
+			if GameState.RES.has(k):
+				GameState.add_res(bf, k, float(bonus[k]) / 60.0, false)
 	# loss by Senator Kinsey: Goa'uld hold every offworld planet
 	var all_g: bool = true
 	for id: String in zones:
@@ -524,6 +528,23 @@ func jump_to(zone_id: String, pos: Vector3) -> void:
 	set_active_zone(zone_id)
 	if pos != Vector3.ZERO:
 		cam.focus_on(pos)
+
+## Buildings of a type (finished or under construction) across every planet.
+func count_buildings(faction: String, type: String) -> int:
+	var n: int = 0
+	for z: PlanetZone in zone_list:
+		for b: Building in z.buildings:
+			if b.alive and b.faction == faction and b.type_id == type:
+				n += 1
+	return n
+
+## Extra production multiplier for Earth buildings (Naquadah Generator Room).
+func earth_boost(faction: String) -> float:
+	var z: PlanetZone = zones["earth"]
+	for b: Building in z.buildings:
+		if b.alive and b.built and b.faction == faction and b.def.has("boost"):
+			return float(b.def["boost"])
+	return 0.0
 
 func all_units(faction: String) -> Array:
 	var out: Array = []

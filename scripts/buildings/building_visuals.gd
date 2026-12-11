@@ -6,6 +6,7 @@ const HEIGHTS: Dictionary = {
 	"sgc_command": 6.5, "fob": 7.0, "quarters": 3.6, "supply_depot": 4.2, "field_kitchen": 3.6, "barracks": 5.0, "armory": 5.0,
 	"research_lab": 5.5, "mg_nest": 2.4, "palace": 20.0, "garrison": 9.0, "slave_quarters": 4.0, "storehouse": 5.0,
 	"slave_fields": 1.6, "training_grounds": 6.5, "glider_pad": 4.5, "staff_cannon": 5.0, "nagada_gate": 1.0,
+	"requisitions": 4.0, "fabrication": 4.6, "infirmary": 4.0, "naq_generator": 5.0,
 }
 
 static func height_of(type: String) -> float:
@@ -303,9 +304,91 @@ static func build(type: String, faction: String, size: Vector2i) -> Node3D:
 			Kit.sphere(t2, 0.4, Vector3(0, 0.4, 0), _gdark(), Vector3(1, 1, 1.4))
 			Kit.cyl(t2, 0.14, 2.0, Vector3(0, 0.45, 1.1), _gold(), 8, 0.7, Vector3(90, 0, 0))
 			Kit.sphere(t2, 0.22, Vector3(0, 0.45, 2.15), _plasma(), Vector3(1, 1, 1.6))
+		"requisitions":
+			Kit.box(n, Vector3(w - 0.3, 0.25, d - 0.3), Vector3(0, 0.05, 0), _slab())
+			Kit.box(n, Vector3(w - 0.8, 3.0, d - 2.2), Vector3(0, 1.6, -0.8), _conc())
+			Kit.box(n, Vector3(w - 0.6, 0.3, d - 1.8), Vector3(0, 3.2, -0.8), _steel())
+			Kit.box(n, Vector3(w - 1.6, 0.9, 0.12), Vector3(0, 2.0, d * 0.5 - 1.85), _window())
+			Kit.box(n, Vector3(1.2, 2.2, 0.12), Vector3(-1.6, 1.25, d * 0.5 - 1.85), _blue())
+			Kit.box(n, Vector3(2.2, 0.9, 0.7), Vector3(0.9, 0.55, d * 0.5 - 0.8), _wood())
+			for i: int in 3:
+				Kit.box(n, Vector3(0.4, 0.04, 0.3), Vector3(0.3 + float(i) * 0.5, 1.02, d * 0.5 - 0.8), Kit.mat("b_paper", Color(0.92, 0.92, 0.88), 0.9))
+			_crates(n, Vector3(-2.2, 0.2, d * 0.5 - 0.9))
+			_flag(n, Vector3(w * 0.5 - 0.5, 0.2, -d * 0.5 + 0.5), 4.5, _blue())
+			var l2: Node3D = _lv(n, 2)
+			Kit.box(l2, Vector3(w - 2.4, 1.6, d - 3.2), Vector3(-0.4, 4.1, -1.0), _conc())
+			Kit.box(l2, Vector3(w - 3.0, 0.5, 0.1), Vector3(-0.4, 4.2, d * 0.5 - 2.55), _window())
+			_crates(l2, Vector3(2.0, 0.2, 1.6))
+			var l3: Node3D = _lv(n, 3)
+			_antenna(l3, Vector3(1.6, 4.9, -1.6), 2.6)
+			Kit.cyl(l3, 0.9, 0.3, Vector3(-1.2, 5.2, -1.2), Kit.mat("b_dish", Color(0.8, 0.82, 0.84), 0.4, 0.6), 14, 0.25, Vector3(35, 30, 0))
+			Kit.omni(l3, Vector3(0, 2.4, d * 0.5), Color(1.0, 0.86, 0.6), 1.6, 8.0)
+		"fabrication":
+			Kit.box(n, Vector3(w - 0.3, 0.25, d - 0.3), Vector3(0, 0.05, 0), _slab())
+			for sx: float in [-w * 0.5 + 0.4, w * 0.5 - 0.4]:
+				for sz: float in [-d * 0.5 + 0.4, d * 0.5 - 0.4]:
+					Kit.box(n, Vector3(0.3, 4.2, 0.3), Vector3(sx, 2.1, sz), _yellow())
+			Kit.box(n, Vector3(w, 0.35, d), Vector3(0, 4.3, 0), _steel())
+			Kit.box(n, Vector3(w - 0.4, 0.2, 0.4), Vector3(0, 3.9, 0), _yellow())
+			Kit.box(n, Vector3(0.6, 0.6, 0.8), Vector3(0.6, 3.5, 0), _dark())
+			Kit.box(n, Vector3(2.4, 1.0, 1.2), Vector3(-1.2, 0.6, -1.2), _steel())
+			Kit.cyl(n, 0.45, 0.9, Vector3(-1.2, 1.5, -1.2), _dark(), 10)
+			Kit.box(n, Vector3(1.6, 0.9, 1.0), Vector3(1.3, 0.55, 1.2), _olive())
+			Kit.box(n, Vector3(2.0, 0.12, 0.8), Vector3(1.3, 1.05, 1.2), _steel())
+			for i: int in 4:
+				Kit.box(n, Vector3(0.8, 0.5, 0.8), Vector3(-1.8 + float(i % 2) * 0.85, 0.45 + float(i / 2) * 0.5, 1.6), _conc())
+			Kit.omni(n, Vector3(-1.2, 2.0, -1.2), Color(1.0, 0.6, 0.25), 1.2, 6.0)
+			var f2: Node3D = _lv(n, 2)
+			Kit.box(f2, Vector3(1.4, 1.6, 1.4), Vector3(2.0, 0.95, -1.6), _steel())
+			Kit.cyl(f2, 0.18, 2.4, Vector3(2.0, 2.9, -1.6), _dark(), 8)
+			var f3: Node3D = _lv(n, 3)
+			Kit.box(f3, Vector3(w - 0.6, 0.12, 0.6), Vector3(0, 4.55, -d * 0.5 + 0.6), _blue())
+			Kit.sphere(f3, 0.16, Vector3(w * 0.5 - 0.4, 4.6, d * 0.5 - 0.4), Kit.mat("b_redlight", Color(1, 0.1, 0.1), 0.3, 0.0, Color(1, 0.1, 0.05), 4.0))
+			Kit.box(f3, Vector3(1.0, 1.4, 1.0), Vector3(-0.2, 0.8, 0.2), Kit.mat("b_white", Color(0.8, 0.82, 0.84), 0.5, 0.2))
+		"infirmary":
+			Kit.box(n, Vector3(w - 0.3, 0.25, d - 0.3), Vector3(0, 0.05, 0), _slab())
+			var white2: Material = Kit.mat("b_white", Color(0.8, 0.82, 0.84), 0.5, 0.2)
+			var red: Material = Kit.mat("b_redcross", Color(0.75, 0.08, 0.08), 0.6)
+			Kit.box(n, Vector3(w - 0.8, 3.2, d - 1.4), Vector3(0, 1.75, -0.4), white2)
+			Kit.box(n, Vector3(w - 0.5, 0.3, d - 1.1), Vector3(0, 3.45, -0.4), _steel())
+			Kit.box(n, Vector3(1.6, 0.45, 0.06), Vector3(0, 2.6, d * 0.5 - 1.08), red)
+			Kit.box(n, Vector3(0.45, 1.6, 0.06), Vector3(0, 2.6, d * 0.5 - 1.08), red)
+			Kit.box(n, Vector3(1.4, 2.0, 0.08), Vector3(-1.5, 1.15, d * 0.5 - 1.08), _screen())
+			for i: int in 2:
+				Kit.box(n, Vector3(0.9, 0.5, 2.0), Vector3(1.2 + float(i) * 1.1 - 1.1, 0.45, d * 0.5 - 0.2), white2)
+			Kit.omni(n, Vector3(0, 2.2, d * 0.5), Color(0.75, 0.95, 1.0), 2.0, 9.0)
+		"naq_generator":
+			Kit.box(n, Vector3(w - 0.3, 0.3, d - 0.3), Vector3(0, 0.08, 0), _steel())
+			var glass: Material = Kit.mat("b_naq_glow", Color(0.35, 1.0, 0.65), 0.2, 0.0, Color(0.3, 1.0, 0.6), 3.5)
+			for sx2: float in [-1.0, 1.0]:
+				Kit.box(n, Vector3(0.8, 4.0, d - 1.2), Vector3(sx2 * (w * 0.5 - 0.6), 2.1, 0), _conc())
+			Kit.cyl(n, 1.3, 0.5, Vector3(0, 0.5, 0), _dark(), 16)
+			Kit.cyl(n, 0.85, 2.6, Vector3(0, 2.0, 0), Kit.mat("b_tank", Color(0.75, 0.78, 0.8), 0.3, 0.8), 16)
+			Kit.cyl(n, 0.55, 2.0, Vector3(0, 2.0, 0), glass, 12)
+			for i: int in 3:
+				Kit.torus(n, 0.85, 1.05, Vector3(0, 1.1 + float(i) * 0.9, 0), _yellow())
+			Kit.cyl(n, 1.1, 0.4, Vector3(0, 3.5, 0), _dark(), 16)
+			for i: int in 4:
+				var a4: float = TAU * float(i) / 4.0 + 0.6
+				Kit.cyl(n, 0.12, 2.6, Vector3(sin(a4) * 1.9, 1.4, cos(a4) * 1.9), _blue(), 6, 1.0, Vector3(0, 0, 0))
+			Kit.omni(n, Vector3(0, 2.2, 0), Color(0.35, 1.0, 0.6), 3.0, 10.0)
 		_:
 			Kit.box(n, Vector3(w - 0.4, 3.0, d - 0.4), Vector3(0, 1.5, 0), _conc())
+	set_level(n, type, 1)
 	return n
+
+static func _lv(n: Node3D, lv: int) -> Node3D:
+	var g: Node3D = Node3D.new()
+	g.name = "L%d" % lv
+	n.add_child(g)
+	return g
+
+## Show the extra props of production levels 2 and 3.
+static func set_level(vis: Node3D, _type: String, level: int) -> void:
+	for lv: int in [2, 3]:
+		var g: Node3D = vis.get_node_or_null("L%d" % lv)
+		if g != null:
+			g.visible = level >= lv
 
 static func scaffold(size: Vector2i, h: float) -> Node3D:
 	var n: Node3D = Node3D.new()

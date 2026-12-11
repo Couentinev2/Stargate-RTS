@@ -46,6 +46,7 @@ func _new_faction(s: int, m: int, n: int) -> Dictionary:
 		"res": {"supplies": float(s), "materials": float(m), "naquadah": float(n)},
 		"pop": 0, "pop_cap": 0,
 		"upgrades": {},
+		"age": 1,
 		"stats": {"trained": 0, "lost": 0, "kills": 0, "gathered": 0.0, "buildings_lost": 0},
 	}
 
@@ -86,6 +87,54 @@ func add_res(faction: String, kind: String, amount: float, gathered: bool = true
 func stat_add(faction: String, key: String, n: int = 1) -> void:
 	if factions.has(faction):
 		factions[faction]["stats"][key] = int(factions[faction]["stats"][key]) + n
+
+## Which faction gets a planet's control bonus ("" for none).
+func bonus_faction(planet: String) -> String:
+	if planet == "earth":
+		return ""
+	var o: String = owner_of(planet)
+	if o == "tauri" or o == "allied":
+		return "tauri"
+	if o == "goauld":
+		return "goauld"
+	return ""
+
+## Multiplier on research and age-advance speed from held planets.
+func research_speed(faction: String) -> float:
+	var m: float = 1.0
+	for id: String in planets:
+		if bonus_faction(id) == faction:
+			m += float(DataDB.planets[id].get("bonus", {}).get("research_speed", 0.0))
+	return m
+
+## One line per active planet bonus, for tooltips.
+func bonus_lines(faction: String) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for id: String in planets:
+		if bonus_faction(id) == faction:
+			var pd: Dictionary = DataDB.planets[id]
+			if pd.has("bonus_text"):
+				out.append("%s: %s" % [str(pd["name"]), str(pd["bonus_text"])])
+			if int(pd.get("funding_per_min", 0)) > 0 and faction == "tauri":
+				out.append("%s: +%d Supplies / min (funding)" % [str(pd["name"]), int(pd["funding_per_min"])])
+	return out
+
+func age(faction: String) -> int:
+	return int(factions[faction].get("age", 1)) if factions.has(faction) else 1
+
+const AGE_ROMAN: Array = ["", "I", "II", "III", "IV"]
+
+## Why a building can't be started right now ("" if it can). Counts finished and planned ones for limits.
+func building_locked(faction: String, id: String) -> String:
+	var bd: Dictionary = DataDB.buildings[id]
+	if age(faction) < int(bd.get("age", 1)):
+		return "Requires Age %s" % AGE_ROMAN[int(bd.get("age", 1))]
+	var req: String = str(bd.get("requires", ""))
+	if req != "" and not flags.has(req):
+		return str(bd.get("requires_text", "Requirement not met"))
+	if bd.has("limit") and world != null and world.count_buildings(faction, id) >= int(bd["limit"]):
+		return "Limit reached (%d)" % int(bd["limit"])
+	return ""
 
 func has_upgrade(faction: String, id: String) -> bool:
 	return factions[faction]["upgrades"].has(id)

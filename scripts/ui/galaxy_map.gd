@@ -160,6 +160,8 @@ func _sync() -> void:
 				body += "\nHostile forces sighted: %s" % hud.world.threat_text(z)
 			if int(pd.get("funding_per_min", 0)) > 0:
 				body += "\nHolding this world: +%d Supplies / min" % int(pd["funding_per_min"])
+			if pd.has("bonus_text"):
+				body += "\nControl bonus: %s%s" % [str(pd["bonus_text"]), "  (active)" if GameState.bonus_faction(selected) == "tauri" else ""]
 		else:
 			body = "We have the address but no intelligence. Send a MALP (50 Materials) through the gate before committing a team."
 		var g: Stargate = z.gate

@@ -46,3 +46,10 @@ Read `docs/BRIEF.md` first after any context reset, then this file.
 
 ## Known gaps
 See "Known issues" in `MORNING_REPORT.md`.
+
+
+# Phase 2 progress
+
+- **M0** (tag `phase2-m0`): Phase 2 brief saved, JPEG screenshots, curated `qa/showcase/`, lore research for seasons 1–6 (`docs/LORE.md` section 6). "Tollan" is now P3R-636.
+- **M1** (tag `phase2-m1`): rigged and animated CC0 characters (KayKit) with faction and tier looks; acceleration and turning, formations, stuck recovery; camera with eased pan, zoom-dependent pitch, 45° snap, Ctrl+F follow. Movement test (48 units through clutter: 0 stuck). Stress 200 v 200: 59 FPS avg (was 28 before mesh merging and animation level of detail).
+- **M2** (tag `phase2-m2`): Earth is 200 m with Sectors B/C/D behind animated blast doors; Requisitions Office, Fabrication Shop (3 levels each), Infirmary, Naquadah Generator Room; Engineer staffing (+15% each, up to 3); planet control bonuses (Abydos Naquadah, P3R-636 Materials, Heliopolis research speed) with tooltips. New tests: `earth_economy`, `planet_bonus`. Dev shot: `-- --shot=economy`.

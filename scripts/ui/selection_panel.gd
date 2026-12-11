@@ -88,6 +88,7 @@ func _status(u: Unit) -> String:
 		Unit.S.GATHER: return "Gathering %s" % u.gather_kind.capitalize()
 		Unit.S.RETURN: return "Hauling %d %s" % [int(u.carry_amt), u.carry_kind.capitalize()]
 		Unit.S.BUILD: return "Constructing"
+		Unit.S.STAFF: return "Working at the %s" % str(u.staff_at.def["name"]) if u.staff_at != null and is_instance_valid(u.staff_at) else "Working"
 		Unit.S.GATE: return "Heading for the Stargate (%s)" % str(DataDB.planets[u.gate_dest]["name"]) if DataDB.planets.has(u.gate_dest) else "Heading for the Stargate"
 	return "Holding position" if u.hold else "Idle"
 
@@ -128,6 +129,7 @@ func _draw_building(b: Building) -> void:
 				"unit": ic = str(DataDB.units[str(q["id"])]["icon"])
 				"upgrade": ic = str(DataDB.upgrades[str(q["id"])]["icon"])
 				"research": ic = str(DataDB.research[str(q["id"])]["icon"])
+				"level": ic = "upgrade"
 			var r: Rect2 = Rect2(104 + i * 58, 66, 52, 52)
 			_icon(ic, r, Color.WHITE if i == 0 else Color(0.7, 0.75, 0.8))
 			if i == 0:
@@ -136,6 +138,13 @@ func _draw_building(b: Building) -> void:
 			_text(Vector2(104, 154), "POPULATION CAP REACHED - build Crew Quarters", 16, UiTheme.RED, UiTheme.font_bold())
 	if b.rally_set:
 		_text(Vector2(430, 80), "Rally point set", 15, UiTheme.DIM)
+	if b.def.has("production") or b.def.has("levels"):
+		var line: String = "Level %d / %d" % [b.level, (b.def.get("levels", [{}]) as Array).size()]
+		if b.def.has("production"):
+			line += "    +%d %s/min" % [int(round(b.production_rate())), str(b.def["production"]["res"]).capitalize()]
+		if b.staff_slots() > 0:
+			line += "    Staff %d / %d" % [b.staff_working(), b.staff_slots()]
+		_text(Vector2(104, 156 if not b.queue.is_empty() else 150), line, 17, UiTheme.BLUE)
 
 func _draw_multi(sel: Array) -> void:
 	var cols: int = 12

@@ -60,3 +60,16 @@ Choices made without asking, per the brief ("unclear -> simplest option, log it 
 - Formations (`scripts/units/formation.gd`): heavy/melee front, riflemen, then missile teams, workers and MALPs at the back; slots assigned left-to-right by current lateral position; the group moves at its slowest member's pace until within 12 m; units face the travel direction on arrival. Right-drag facing (stretch goal) is not implemented.
 - Stuck detection: 2 s without 0.7 m of progress → sidestep 1.2 m and re-plan.
 - Camera: eased panning, zoom range 9–110 m with pitch going from 30° (close, character detail) to 56° (far), Q/E snap to 45° on release, Ctrl+F follows the selected unit.
+
+## M2 Earth economy
+- **Earth is 200 x 200 m** of solid bedrock with four rectangular sectors cut into it: A (the gate room plus its rock-wall ring, open from the start), B east, C west and D in front of the gate. Each sealed sector is reached by a pre-cut 8 m corridor ending at a blast door. Sector floors start clear; everything else inside a sector is mineable rock wall (110 / 140 / 170 / 200 Materials per block in A / B / C / D, so deeper levels are richer). Corridors are no-build so a building can never seal a sector off.
+- Blast-door costs and ages follow the brief (B: Age I, 150 Mat; C: Age II, 300 Mat + 100 Sup; D: Age III, 500 Mat + 200 Sup + 50 Naq). Opening plays klaxons, flashing beacons, a grinding sound and the two leaves sliding into the walls over about 6 s; buttons are on SGC Command (hotkeys J / K / U). A sealed sector cannot be built in even if seen.
+- Fabrication Shop level costs were not given in the brief: Lv2 100 Sup + 100 Mat, Lv3 250 Mat + 50 Naq. Level-up takes 40 s / 60 s.
+- **Limits:** at most 2 Requisitions Offices and 2 Fabrication Shops, 1 Infirmary, 1 Generator Room. Without a cap the "40% of a strong mid-game economy" target can't hold. Fully built and staffed with the generator, Earth makes about 2 x 181 Supplies and 2 x 127 Materials per minute.
+- Staffing: right-click a finished production building with Engineers; up to 3 work beside its front (work animation) for +15% each. Any new order takes them off staff. Only Engineers actually at their station count.
+- Infirmary: 2 HP/s within 15 m (of its edge), plus 0.6 HP/s to every wounded Tau'ri unit on Earth, which is how "units arriving via Earth's gate heal over time" is handled.
+- Naquadah Generator Room is gated on the flag `research_naq_generator`, set by the M3 artifact research. Until M3 lands it cannot be built in normal play.
+- Ages: a minimal per-faction `age` (1–4) is now in GameState, so M2 content can be age-gated. Advancing ages arrives in M4.
+- Planet bonuses are data (`bonus`, `bonus_text` in planets.json) and go to whoever controls the world, Goa'uld included: Abydos +40 Naq/min (was +30 in v1, raised per the Phase 2 brief), P3R-636 +30 Mat/min, Heliopolis +25% research and age-advance speed. Shown on the galaxy map and in the resource tooltip in the top bar.
+- Bug found and fixed while testing: when a destination was unreachable, a path still ended exactly at the destination, so units walked into walls. Partial paths now end where the grid path ends.
+- AI: the Goa'uld AI does not use Earth production (Tau'ri only). It benefits from planet bonuses on worlds it holds.

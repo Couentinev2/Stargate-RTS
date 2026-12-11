@@ -4,6 +4,7 @@ extends Node
 
 const FACTION: String = "tauri"
 
+const BUILD_MENU: Array = ["fob", "quarters", "supply_depot", "field_kitchen", "barracks", "armory", "research_lab", "mg_nest", "requisitions", "fabrication", "infirmary", "naq_generator"]
 var world: World
 var cam: RtsCamera
 var selection: Array = []
@@ -443,6 +444,11 @@ func _context_order(screen: Vector2, shift: bool) -> void:
 					elif b2.def.has("node") and b2.built:
 						u.order_gather(b2, shift)
 						did = true
+					elif b2.faction == FACTION and b2.staff_slots() > 0 and b2.built:
+						if u.staff_at == b2 or b2.add_staff(u):
+							b2.remove_staff(u)
+							u.order_staff(b2, shift)
+							did = true
 			if did:
 				_ping(b2.position, Color(1.0, 0.85, 0.3))
 				Audio.play_ui("order", 0.4)
@@ -518,6 +524,12 @@ func _confirm_place(shift: bool) -> void:
 		return
 	_update_ghost()
 	var bd: Dictionary = DataDB.buildings[place_type]
+	var lock: String = GameState.building_locked(FACTION, place_type)
+	if lock != "":
+		EventBus.alert.emit(lock, "error", "", Vector3.ZERO)
+		Audio.play_ui("error")
+		cancel_mode()
+		return
 	if not ghost_ok:
 		EventBus.alert.emit("Can't build there: %s" % str(ghost.get_meta("err", "blocked")), "error", "", Vector3.ZERO)
 		Audio.play_ui("error")
@@ -596,7 +608,7 @@ func get_commands() -> Array:
 	elif mode == "place":
 		out.append(_cmd("cancel", "Cancel", "close_gate", "Escape", "Cancel placement (Esc or right-click). R rotates.", func() -> void: cancel_mode()))
 	elif menu == "build":
-		for id: String in ["fob", "quarters", "supply_depot", "field_kitchen", "barracks", "armory", "research_lab", "mg_nest"]:
+		for id: String in BUILD_MENU:
 			var bd: Dictionary = DataDB.buildings[id]
 			var ok: bool = true
 			var why: String = ""
@@ -604,6 +616,9 @@ func get_commands() -> Array:
 				ok = false; why = "\n(Earth only)"
 			if bd.get("offworld_only", false) and z.id == "earth":
 				ok = false; why = "\n(Offworld only)"
+			var lock: String = GameState.building_locked(FACTION, id)
+			if lock != "":
+				ok = false; why = "\n(%s)" % lock
 			out.append(_cmd("b_" + id, str(bd["name"]), str(bd["icon"]), str(bd["hotkey"]), str(bd["desc"]) + why, func() -> void: begin_place(id), ok, false, bd["cost"]))
 		out.append(_cmd("back", "Back", "close_gate", "Escape", "Back", func() -> void: menu = ""))
 	elif not us.is_empty():
@@ -656,6 +671,29 @@ func get_commands() -> Array:
 						if err != "":
 							EventBus.alert.emit(err, "error", "", Vector3.ZERO)
 							Audio.play_ui("error"), ok2, false, rd["cost"]))
+			if b.def.has("levels") and b.level < (b.def["levels"] as Array).size():
+				var nxt: Dictionary = b.def["levels"][b.level]
+				var lv_ok: bool = GameState.age(FACTION) >= int(nxt.get("age", 1))
+				var lv_note: String = "" if lv_ok else "\n(Requires Age %s)" % GameState.AGE_ROMAN[int(nxt.get("age", 1))]
+				var rates: Array = b.def["production"]["rates"] if b.def.has("production") else []
+				var gain: String = ("\nBase output %d -> %d per minute." % [int(rates[b.level - 1]), int(rates[b.level])]) if rates.size() > b.level else ""
+				out.append(_cmd("lv", "Upgrade to Level %d" % (b.level + 1), "upgrade", "V", "Expand and re-equip the %s.%s\nTime: %d s%s" % [str(b.def["name"]), gain, int(nxt.get("time", 40)), lv_note], func() -> void:
+					var err: String = b.queue_level()
+					if err != "":
+						EventBus.alert.emit(err, "error", "", Vector3.ZERO)
+						Audio.play_ui("error"), lv_ok, false, nxt["cost"]))
+			if b.type_id == "sgc_command":
+				for sid: String in ["B", "C", "D"]:
+					var sd: Dictionary = EarthSectors.SECTORS[sid]
+					if EarthSectors.is_open(sid):
+						continue
+					var lock2: String = EarthSectors.locked_reason(sid)
+					var opening: bool = GameState.flags.has("sector_opening_" + sid)
+					out.append(_cmd("sec_" + sid, "Open %s" % str(sd["name"]), "blast_door", ["J", "K", "U"][["B", "C", "D"].find(sid)], "%s\nUnseal the blast door: new floor space and rock walls.%s" % [str(sd["desc"]), "" if lock2 == "" else "\n(%s)" % lock2], func() -> void:
+						var err: String = EarthSectors.open_sector(world, sid)
+						if err != "":
+							EventBus.alert.emit(err, "error", "", Vector3.ZERO)
+							Audio.play_ui("error"), lock2 == "" and not opening, opening, sd["cost"]))
 			if b.def.get("command", false):
 				_gate_cmds(z, out)
 				if b.type_id == "sgc_command":

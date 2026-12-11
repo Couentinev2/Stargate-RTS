@@ -226,6 +226,9 @@ func _synth(sound: String) -> AudioStreamWAV:
 			return _make(_gen(0.9, 900.0, 1500.0, 0.1, 0.9, 0.7, 0.3, 0.1, 0.8, true))
 		"thud":
 			return _make(_gen(0.4, 75.0, 35.0, 1.0, 0.7, 0.3, 0.02, 0.003, 2.2))
+		"grind":
+			var gr: PackedFloat32Array = _gen(4.6, 48.0, 40.0, 0.45, 0.9, 0.06, 0.04, 0.3, 0.15)
+			return _make(_mix(gr, _gen(4.6, 160.0, 120.0, 0.15, 0.4, 0.2, 0.15, 0.3, 0.2, true), 0.0, 0.5))
 		"collapse":
 			return _make(_gen(1.8, 50.0, 30.0, 0.5, 1.0, 0.2, 0.02, 0.02, 1.2))
 		"amb_desert":

@@ -39,6 +39,8 @@ func _run() -> void:
 		await _input_test()
 	elif single == "units":
 		await _units_test()
+	elif single == "economy":
+		await _economy_test()
 	elif single != "":
 		await _dev()
 	else:
@@ -102,6 +104,42 @@ func _units_test() -> void:
 	_cam(c + Vector3(0, 0, 14), 13.0, 200.0)
 	await _wait(25)
 	await _save("dev_units_tier3")
+
+func _economy_test() -> void:
+	w = main.world
+	w.enable_ai = false
+	await _wait(10)
+	var e: PlanetZone = w.zones["earth"]
+	e.reveal_all = true
+	GameState.factions["tauri"]["res"] = {"supplies": 9000.0, "materials": 9000.0, "naquadah": 9000.0}
+	GameState.factions["tauri"]["age"] = 3
+	GameState.flags["research_naq_generator"] = true
+	var spots: Dictionary = {"requisitions": Vector3(-14, 0, 14), "fabrication": Vector3(-14, 0, 4), "infirmary": Vector3(-6, 0, 18), "naq_generator": Vector3(6, 0, 18)}
+	var bs: Array = []
+	for t: String in spots:
+		bs.append(w.place_near(t, "tauri", e, spots[t], true))
+	(bs[0] as Building).level = 3
+	BuildingVisuals.set_level((bs[0] as Building).vis, "requisitions", 3)
+	(bs[1] as Building).level = 2
+	BuildingVisuals.set_level((bs[1] as Building).vis, "fabrication", 2)
+	for i: int in 3:
+		var u: Unit = w.spawn_unit("engineer", "tauri", e, (bs[0] as Building).position + Vector3(3, 0, 4 + i))
+		u.order_staff(bs[0])
+	await _wait(120)
+	_cam(Vector3(-8, 0, 12), 30.0, 20.0)
+	await _wait(30)
+	await _save("dev_econ_buildings")
+	_cam(Vector3(0, 0, 0), 105.0, 0.0)
+	await _wait(30)
+	await _save("dev_econ_overview")
+	EarthSectors.open_sector(w, "B")
+	_cam(Vector3(44, 0, 0), 26.0, 90.0)
+	await _secs(3.0)
+	await _save("dev_econ_door_opening")
+	await _secs(4.5)
+	_cam(Vector3(64, 0, 0), 60.0, 90.0)
+	await _wait(20)
+	await _save("dev_econ_sector_b")
 
 func _tour() -> void:
 	# 1. main menu

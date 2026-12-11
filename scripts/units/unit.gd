@@ -2,7 +2,7 @@ class_name Unit
 extends Entity
 ## A mobile unit: lightweight state machine driven by PlanetZone.tick().
 
-enum S { IDLE, MOVE, ATTACK, GATHER, RETURN, BUILD, GATE, DEAD }
+enum S { IDLE, MOVE, ATTACK, GATHER, RETURN, BUILD, GATE, DEAD, STAFF }
 const STANCE_AGGRESSIVE: int = 0
 const STANCE_DEFENSIVE: int = 1
 const STANCE_HOLD_FIRE: int = 2
@@ -42,6 +42,7 @@ var gather_kind: String = ""
 var gather_pos: Vector3 = Vector3.ZERO
 var gather_t: float = 0.0
 var build_target: Node3D = null
+var staff_at: Node3D = null    # production building this Engineer works in
 var resume_order: Dictionary = {}
 var flee_t: float = 0.0
 
@@ -137,9 +138,15 @@ func _clear_orders() -> void:
 	attack_moving = false
 	hold = false
 	_release_node()
+	_leave_staff()
 	build_target = null
 	path = PackedVector3Array()
 	path_i = 0
+
+func _leave_staff() -> void:
+	if staff_at != null and is_instance_valid(staff_at):
+		staff_at.remove_staff(self)
+	staff_at = null
 
 func give(o: Dictionary, queue: bool = false) -> void:
 	if not alive or in_transit:
@@ -163,6 +170,11 @@ func order_gather(node: Node3D, queue: bool = false) -> void:
 func order_build(b: Node3D, queue: bool = false) -> void:
 	if worker:
 		give({"type": "build", "b": b}, queue)
+
+## Work inside a production building (+15% output each, up to its staff limit).
+func order_staff(b: Node3D, queue: bool = false) -> void:
+	if worker:
+		give({"type": "staff", "b": b}, queue)
 
 func order_gate(dest: String, queue: bool = false) -> void:
 	give({"type": "gate", "dest": dest}, queue)
@@ -229,6 +241,16 @@ func _start(o: Dictionary) -> void:
 			build_target = b
 			state = S.BUILD
 			_set_path(_approach_point(b))
+		"staff":
+			var sb: Node3D = o["b"]
+			if sb == null or not is_instance_valid(sb) or not sb.alive or not sb.add_staff(self):
+				if faction == "tauri" and sb != null and is_instance_valid(sb) and sb.alive:
+					EventBus.alert.emit("%s is fully staffed" % str(sb.def["name"]), "error", zone.id, sb.position)
+				_next()
+				return
+			staff_at = sb
+			state = S.STAFF
+			_set_path(sb.staff_pos(self))
 		"gate":
 			gate_dest = str(o["dest"])
 			gate_phase = 0
@@ -381,6 +403,7 @@ func tick(dt: float) -> void:
 		S.RETURN: _tick_return(dt)
 		S.BUILD: _tick_build(dt)
 		S.GATE: _tick_gate(dt)
+		S.STAFF: _tick_staff(dt)
 	if not alive or in_transit:
 		return
 	_separate(dt)
@@ -730,6 +753,25 @@ func _tick_build(dt: float) -> void:
 	if vis != null and zone.active:
 		vis.work(dt)
 
+func _tick_staff(dt: float) -> void:
+	if staff_at == null or not is_instance_valid(staff_at) or not staff_at.alive:
+		staff_at = null
+		_next()
+		return
+	var sp: Vector3 = staff_at.staff_pos(self)
+	if flat_dist(sp) > 0.6:
+		if _follow(dt):
+			if flat_dist(sp) > 1.8:
+				_set_path(sp)
+		_check_stuck(dt)
+		return
+	_spd = 0.0
+	var dxx: float = staff_at.position.x - position.x
+	var dzz: float = staff_at.position.z - position.z
+	heading = rotate_toward(heading, atan2(dxx, dzz), 8.0 * dt)
+	if vis != null and zone.active:
+		vis.work(dt)
+
 # ------------------------------------------------------------------ gate travel
 
 func _tick_gate(dt: float) -> void:
@@ -814,6 +856,7 @@ func die(attacker: Entity) -> void:
 	alive = false
 	state = S.DEAD
 	_release_node()
+	_leave_staff()
 	zone.units.erase(self)
 	GameState.world.on_unit_died(self, attacker)
 	set_selected(false)

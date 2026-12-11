@@ -79,7 +79,7 @@ func _run_all() -> void:
 		["gate", t_gate], ["iris", t_iris], ["kawoosh", t_kawoosh], ["discovery", t_discovery],
 		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
 		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
-		["ai_focus", t_ai_focus], ["movement", t_movement], ["ai_wins", t_ai_wins],
+		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["ai_wins", t_ai_wins],
 	]
 	var t0: int = Time.get_ticks_msec()
 	for t: Array in tests:
@@ -103,6 +103,102 @@ func _run_all() -> void:
 # ------------------------------------------------------------------ movement
 
 ## Cluttered course: 48 mixed units cross a field of buildings in formation.
+func t_earth_economy() -> void:
+	fresh(false)
+	var e: PlanetZone = z("earth")
+	GameState.factions["tauri"]["res"] = {"supplies": 5000.0, "materials": 5000.0, "naquadah": 5000.0}
+	# locks
+	check(GameState.building_locked("tauri", "requisitions") == "", "Requisitions Office available in Age I")
+	check(GameState.building_locked("tauri", "infirmary").begins_with("Requires Age II"), "Infirmary needs Age II")
+	check(GameState.building_locked("tauri", "naq_generator") != "", "Generator Room locked in Age I")
+	# production per minute
+	var req: Building = world.place_near("requisitions", "tauri", e, Vector3(-14, 0, 14), true)
+	check(req != null, "Requisitions Office placed in the gate-room sector")
+	run(60.0, 0.1)
+	check(absf(req.produced - 30.0) < 0.6, "Lv1 Requisitions makes 30 Supplies/min (got %.1f)" % req.produced)
+	# staffing: three Engineers, the fourth is turned away
+	var engs: Array = []
+	for i: int in 4:
+		engs.append(spawn("engineer", "tauri", "earth", req.position + Vector3(-6.0 + float(i) * 1.5, 0, 6.0)))
+	for i: int in 4:
+		(engs[i] as Unit).order_staff(req)
+	run_until(func() -> bool: return req.staff_working() >= 3, 30.0)
+	check(req.staff_working() == 3, "3 Engineers staff the office (%d)" % req.staff_working())
+	check((engs[3] as Unit).staff_at == null, "a 4th Engineer is turned away")
+	check(absf(req.production_rate() - 30.0 * 1.45) < 0.01, "staff bonus +15%% each (%.1f/min)" % req.production_rate())
+	(engs[0] as Unit).order_move(req.position + Vector3(0, 0, 14))
+	run(0.2)
+	check(req.staff_working() == 2, "a new order takes an Engineer off staff")
+	# levels
+	check(req.queue_level().begins_with("Requires Age II"), "Level 2 needs Age II")
+	GameState.factions["tauri"]["age"] = 2
+	check(req.queue_level() == "", "Level 2 queued in Age II")
+	run(41.0)
+	check(req.level == 2, "office reaches level 2")
+	check(absf(req.production_rate() - 60.0 * 1.30) < 0.01, "Lv2 base 60/min with 2 staff (%.1f)" % req.production_rate())
+	check(req.queue_level().begins_with("Requires Age III"), "Level 3 needs Age III")
+	# limit of two
+	world.place_near("requisitions", "tauri", e, Vector3(14, 0, 14), true)
+	check(GameState.building_locked("tauri", "requisitions").begins_with("Limit"), "at most 2 Requisitions Offices")
+	# fabrication shop makes materials, generator boosts everything on Earth
+	var fab: Building = world.place_near("fabrication", "tauri", e, Vector3(-14, 0, 4), true)
+	check(fab != null and absf(fab.production_rate() - 20.0) < 0.01, "Fabrication Shop 20 Materials/min")
+	var gen: Building = world.place_near("naq_generator", "tauri", e, Vector3(14, 0, 4), true)
+	check(gen != null and absf(fab.production_rate() - 25.0) < 0.01, "Naquadah Generator Room +25%% (%.1f)" % fab.production_rate())
+	# infirmary heals nearby units
+	var inf: Building = world.place_near("infirmary", "tauri", e, Vector3(-8, 0, -6), true)
+	var hurt: Unit = spawn("rifleman", "tauri", "earth", inf.position + Vector3(0, 0, inf.radius + 3.0))
+	hurt.hp = hurt.max_hp * 0.4
+	var hp0: float = hurt.hp
+	run(5.0)
+	check(hurt.hp - hp0 > 10.0, "Infirmary heals ~2.6 HP/s nearby (+%.1f in 5 s)" % (hurt.hp - hp0))
+	# sectors
+	var bfloor: Vector3 = Vector3(76, 0, 0)
+	var cells0: int = EarthSectors.buildable_cells(e)
+	check(e.can_place(DataDB.buildings["quarters"], e.cell_of(bfloor), "tauri") == "Sector sealed", "can't build in sealed Sector B")
+	check(e.find_path(Vector3(0, 0, 10), bfloor).size() == 0 or e.find_path(Vector3(0, 0, 10), bfloor)[-1].distance_to(bfloor) > 6.0, "Sector B unreachable while sealed")
+	GameState.factions["tauri"]["age"] = 1
+	check(EarthSectors.locked_reason("C").begins_with("Requires Age II"), "Sector C needs Age II")
+	var mats0: float = GameState.res("tauri", "materials")
+	check(EarthSectors.open_sector(world, "B") == "", "Sector B opens")
+	check(absf(mats0 - GameState.res("tauri", "materials") - 150.0) < 0.01, "Sector B costs 150 Materials")
+	var cells1: int = EarthSectors.buildable_cells(e)
+	check(cells1 > cells0 + 200, "opening Sector B adds floor (%d -> %d cells)" % [cells0, cells1])
+	check(e.can_place(DataDB.buildings["quarters"], e.cell_of(bfloor), "tauri") == "", "can build in Sector B once open")
+	var path: PackedVector3Array = e.find_path(Vector3(0, 0, 10), bfloor)
+	check(path.size() > 0 and path[-1].distance_to(bfloor) < 3.0, "path from the gate room into Sector B")
+	var walls_b: int = 0
+	for r: ResourceNode in e.resources:
+		if r.alive and r.variant == "wall" and EarthSectors.sector_at(r.position.x, r.position.z) == "B":
+			walls_b += 1
+	check(walls_b > 100, "Sector B has its own rock walls (%d)" % walls_b)
+
+func t_planet_bonus() -> void:
+	fresh(false)
+	GameState.set_planet_owner("tollan", "none")
+	var m0: float = GameState.res("tauri", "materials")
+	run(60.0)
+	var base: float = GameState.res("tauri", "materials") - m0
+	GameState.set_planet_owner("tollan", "tauri")
+	m0 = GameState.res("tauri", "materials")
+	run(60.0)
+	var held: float = GameState.res("tauri", "materials") - m0
+	check(absf(held - base - 30.0) < 1.0, "P3R-636 held: +30 Materials/min (%.1f)" % (held - base))
+	GameState.set_planet_owner("tollan", "goauld")
+	var g0: float = GameState.res("goauld", "materials")
+	m0 = GameState.res("tauri", "materials")
+	run(60.0)
+	check(absf(GameState.res("tauri", "materials") - m0 - base) < 1.0, "bonus removed when the planet is lost")
+	check(GameState.res("goauld", "materials") - g0 >= 29.0, "the Goa'uld collect it instead")
+	GameState.set_planet_owner("abydos", "allied")
+	var n0: float = GameState.res("tauri", "naquadah")
+	run(60.0)
+	check(absf(GameState.res("tauri", "naquadah") - n0 - 40.0) < 1.0, "Abydos allied: +40 Naquadah/min")
+	check(is_equal_approx(GameState.research_speed("tauri"), 1.0), "no research bonus without Heliopolis")
+	GameState.set_planet_owner("heliopolis", "tauri")
+	check(is_equal_approx(GameState.research_speed("tauri"), 1.25), "Heliopolis: research 25% faster")
+	check(GameState.bonus_lines("tauri").size() >= 2, "bonuses listed for the tooltip")
+
 func t_movement() -> void:
 	fresh(false)
 	var ab: PlanetZone = z("abydos")
