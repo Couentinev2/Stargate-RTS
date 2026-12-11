@@ -63,6 +63,12 @@ Modifications: black background square removed, glyph filled white (`#fff`), fil
 | malp.svg | lorc/radar-dish | Lorc | https://github.com/game-icons/icons/blob/master/lorc/radar-dish.svg | CC BY 3.0 |
 | iris.svg | lorc/james-bond-aperture | Lorc | https://github.com/game-icons/icons/blob/master/lorc/james-bond-aperture.svg | CC BY 3.0 |
 | research.svg | lord-berandas/microscope | Lord Berandas | https://github.com/game-icons/icons/blob/master/lord-berandas/microscope.svg | CC BY 3.0 |
+| fabrication.svg | lorc/anvil | Lorc | https://github.com/game-icons/icons/blob/master/lorc/anvil.svg | CC BY 3.0 |
+| infirmary.svg | delapouite/first-aid-kit | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/first-aid-kit.svg | CC BY 3.0 |
+| generator.svg | delapouite/power-generator | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/power-generator.svg | CC BY 3.0 |
+| office.svg | delapouite/desk | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/desk.svg | CC BY 3.0 |
+| blast_door.svg | delapouite/locked-door | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/locked-door.svg | CC BY 3.0 |
+| locked.svg | lorc/padlock | Lorc | https://github.com/game-icons/icons/blob/master/lorc/padlock.svg | CC BY 3.0 |
 | galaxy.svg | delapouite/galaxy | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/galaxy.svg | CC BY 3.0 |
 | menu.svg | delapouite/hamburger-menu | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/hamburger-menu.svg | CC BY 3.0 |
 | worker.svg | delapouite/mining-helmet | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/mining-helmet.svg | CC BY 3.0 |
