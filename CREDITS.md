@@ -72,6 +72,7 @@ Modifications: black background square removed, glyph filled white (`#fff`), fil
 | artifact.svg | lorc/crystal-shine | Lorc | https://github.com/game-icons/icons/blob/master/lorc/crystal-shine.svg | CC BY 3.0 |
 | archive.svg | lorc/book-cover | Lorc | https://github.com/game-icons/icons/blob/master/lorc/book-cover.svg | CC BY 3.0 |
 | ruins.svg | delapouite/ancient-ruins | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/ancient-ruins.svg | CC BY 3.0 |
+| age.svg | lorc/sands-of-time | Lorc | https://github.com/game-icons/icons/blob/master/lorc/sands-of-time.svg | CC BY 3.0 (black background removed) |
 | galaxy.svg | delapouite/galaxy | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/galaxy.svg | CC BY 3.0 |
 | menu.svg | delapouite/hamburger-menu | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/hamburger-menu.svg | CC BY 3.0 |
 | worker.svg | delapouite/mining-helmet | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/mining-helmet.svg | CC BY 3.0 |

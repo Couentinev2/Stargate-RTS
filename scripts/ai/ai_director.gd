@@ -6,9 +6,9 @@ extends RefCounted
 const FACTION: String = "goauld"
 const ENEMY: String = "tauri"
 const DIFF: Array = [
-	{"name": "Easy", "first_raid": 480.0, "decide": 3.0, "raid_gap": 240.0, "retreat": 0.3, "counter": false, "slaves": 8, "army_cap": 26, "pad_t": 480.0, "expand_t": 1080.0, "guard": 4, "two_fronts": false, "earth_gap": 600.0},
-	{"name": "Normal", "first_raid": 360.0, "decide": 1.0, "raid_gap": 170.0, "retreat": 0.6, "counter": true, "slaves": 11, "army_cap": 55, "pad_t": 300.0, "expand_t": 780.0, "guard": 4, "two_fronts": false, "earth_gap": 480.0},
-	{"name": "Hard", "first_raid": 240.0, "decide": 0.5, "raid_gap": 120.0, "retreat": 0.6, "counter": true, "slaves": 14, "army_cap": 90, "pad_t": 200.0, "expand_t": 540.0, "guard": 5, "two_fronts": true, "earth_gap": 360.0},
+	{"name": "Easy", "ages": [13.0, 30.0, 55.0], "first_raid": 480.0, "decide": 3.0, "raid_gap": 240.0, "retreat": 0.3, "counter": false, "slaves": 8, "army_cap": 26, "pad_t": 480.0, "expand_t": 1080.0, "guard": 4, "two_fronts": false, "earth_gap": 600.0},
+	{"name": "Normal", "ages": [10.5, 24.0, 44.0], "first_raid": 360.0, "decide": 1.0, "raid_gap": 170.0, "retreat": 0.6, "counter": true, "slaves": 11, "army_cap": 55, "pad_t": 300.0, "expand_t": 780.0, "guard": 4, "two_fronts": false, "earth_gap": 480.0},
+	{"name": "Hard", "ages": [8.0, 19.0, 36.0], "first_raid": 240.0, "decide": 0.5, "raid_gap": 120.0, "retreat": 0.6, "counter": true, "slaves": 14, "army_cap": 90, "pad_t": 200.0, "expand_t": 540.0, "guard": 5, "two_fronts": true, "earth_gap": 360.0},
 ]
 const VALUE: Dictionary = {"engineer": 0.2, "rifleman": 1.0, "heavy": 1.8, "missile": 1.2, "militia": 0.6, "malp": 0.0,
 	"slave": 0.0, "jaffa": 1.3, "serpent": 2.4, "glider": 3.0, "mg_nest": 3.0, "staff_cannon": 3.0}
@@ -38,6 +38,7 @@ var _strat_t: float = 2.0
 var _tac_t: float = 0.0
 var _sq_id: int = 0
 var _defend_t: float = 0.0
+var saving_age: bool = false
 
 static func value_of(e: Entity) -> float:
 	if e == null or not is_instance_valid(e) or not e.alive:
@@ -88,6 +89,7 @@ func tick(dt: float) -> void:
 		_pick_home()
 		_economy(step)
 		_construction(step)
+		_aging()
 		_production()
 		_strategy()
 		if _acted or not squads.is_empty() or not can_afford(DataDB.units["jaffa"]["cost"]):
@@ -416,7 +418,7 @@ func _production() -> void:
 				for id: String in b.def.get("trains", []):
 					if trainers.has(id):
 						(trainers[id] as Array).append(b)
-	_update_weights(not (trainers["glider"] as Array).is_empty())
+	_update_weights(not (trainers["glider"] as Array).is_empty() and GameState.age(FACTION) >= int(DataDB.units["glider"].get("age", 1)))
 	var counts: Dictionary = {"jaffa": 0, "serpent": 0, "glider": 0}
 	var total: int = 0
 	for u: Unit in military():
@@ -433,6 +435,10 @@ func _production() -> void:
 	var ramp: float = [10.0, 13.0, 15.0][clampi(GameState.difficulty, 0, 2)] + GameState.time / 60.0 * [1.0, 1.8, 2.8][clampi(GameState.difficulty, 0, 2)]
 	if total >= mini(int(cfg["army_cap"]), int(ramp)):
 		_acted = true      # at the planned army size: holding resources back is deliberate
+		return
+	# hold production back while saving for the next age, once a core army exists
+	if saving_age and total >= 8:
+		_acted = true
 		return
 	var f: Dictionary = GameState.factions[FACTION]
 	var reserve: float = 80.0 if int(f["pop_cap"]) - int(f["pop"]) <= 4 else 0.0
@@ -458,6 +464,28 @@ func _production() -> void:
 				break
 		if not done:
 			return
+
+## Advance ages on a per-difficulty schedule once the requirements are met.
+func _aging() -> void:
+	saving_age = false
+	var a: int = GameState.age(FACTION)
+	if a >= GameState.MAX_AGE or GameState.flags.has("aging_" + FACTION):
+		return
+	var target: float = float(cfg["ages"][a - 1]) * 60.0
+	if GameState.time < target - 75.0 or GameState.age_locked(FACTION, false) != "":
+		return
+	var palace: Building = null
+	for z: PlanetZone in world.zone_list:
+		for b: Building in z.buildings:
+			if b.faction == FACTION and b.alive and b.built and b.type_id == "palace":
+				palace = b
+	if palace == null:
+		return
+	saving_age = true
+	if GameState.time >= target and palace.queue_age() == "":
+		goal = "Advancing to Age %s" % GameState.AGE_ROMAN[a + 1]
+		_acted = true
+		saving_age = false
 
 # ------------------------------------------------------------------ strategy
 
@@ -902,6 +930,7 @@ func debug_text() -> String:
 		counts[u.type_id] = int(counts.get(u.type_id, 0)) + 1
 	var s: String = "GOA'ULD AI  [%s]   t=%d s\n" % [str(cfg["name"]), int(GameState.time)]
 	s += "Goal: %s\nTarget: %s    Recall: %s\n" % [goal, last_target, str(recalling)]
+	s += "Age %s%s\n" % [GameState.AGE_ROMAN[GameState.age(FACTION)], "  (saving to advance)" if saving_age else ""]
 	s += "Res: %d S / %d M / %d N    Pop %d/%d\n" % [int(res("supplies")), int(res("materials")), int(res("naquadah")), int(f["pop"]), int(f["pop_cap"])]
 	s += "Army: %s    pool %.1f    need %.1f\n" % [str(counts), _str(_pool()), assault_need]
 	s += "Weights: J %.2f  S %.2f  G %.2f    seen %s\n" % [float(weights["jaffa"]), float(weights["serpent"]), float(weights["glider"]), str(seen_comp())]

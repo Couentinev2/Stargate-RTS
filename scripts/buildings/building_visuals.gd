@@ -429,3 +429,66 @@ static func aim(vis: Node3D, dir: Vector3) -> void:
 	var t: Node3D = vis.get_node_or_null("turret")
 	if t != null:
 		t.rotation.y = atan2(dir.x, dir.z)
+
+# ------------------------------------------------------------------ age tiers
+
+## Per-age dressing on top of the base model: Tau'ri gain antennas, armour plating, dishes and
+## naquadah lighting; Goa'uld gain gold bands, obelisks and a burning capstone. Rebuilt on age change.
+static func set_age(vis: Node3D, type: String, faction: String, size: Vector2i, h: float, age: int) -> void:
+	var old: Node = vis.get_node_or_null("AgeDress")
+	if old != null:
+		vis.remove_child(old)
+		old.queue_free()
+	if age <= 1 or type in ["mg_nest", "staff_cannon", "plasma_turret", "nagada_gate"]:
+		return
+	var n: Node3D = Node3D.new()
+	n.name = "AgeDress"
+	vis.add_child(n)
+	var w: float = float(size.x) * 2.0
+	var d: float = float(size.y) * 2.0
+	var top: float = maxf(h - 0.2, 2.0)
+	var big: bool = type == "sgc_command" or type == "palace"
+	if faction == "tauri":
+		# II: comms mast and a floodlight
+		_antenna(n, Vector3(-w * 0.5 + 0.8, 0.0, -d * 0.5 + 0.8), top + 2.6)
+		Kit.box(n, Vector3(0.5, 0.3, 0.3), Vector3(w * 0.5 - 0.7, top * 0.75, d * 0.5 - 0.1), _dark(), Vector3(-25, 0, 0))
+		Kit.box(n, Vector3(0.4, 0.2, 0.05), Vector3(w * 0.5 - 0.7, top * 0.75 - 0.05, d * 0.5 + 0.06), _window(), Vector3(-25, 0, 0))
+		if big:
+			_antenna(n, Vector3(w * 0.5 - 0.8, top, d * 0.5 - 1.2), 2.4)
+		if age >= 3:
+			# III: armour plates along the flanks and a rooftop dish
+			for sx: float in [-1.0, 1.0]:
+				Kit.box(n, Vector3(0.18, top * 0.45, d * 0.8), Vector3(sx * (w * 0.5 - 0.15), top * 0.25, 0), _steel())
+				Kit.box(n, Vector3(0.22, 0.12, d * 0.82), Vector3(sx * (w * 0.5 - 0.13), top * 0.48, 0), _yellow())
+			var dish: Material = Kit.mat("b_dish_age", Color(0.5, 0.53, 0.56), 0.55, 0.5)
+			Kit.cyl(n, 0.12, 0.8, Vector3(w * 0.15, top + 0.4, -d * 0.2), _dark(), 6)
+			Kit.cyl(n, 0.9 if big else 0.65, 0.12, Vector3(w * 0.15, top + 0.95, -d * 0.2), dish, 16, 0.35, Vector3(55, 30, 0))
+		if age >= 4:
+			# IV: naquadah power, blue light strips and a radar dome
+			var naq: Material = Kit.mat("b_naqlight", Color(0.3, 0.9, 1.0), 0.3, 0.0, Color(0.3, 0.85, 1.0), 1.6)
+			Kit.box(n, Vector3(w * 0.7, 0.08, 0.08), Vector3(0, 0.35, d * 0.5 + 0.02), naq)
+			Kit.box(n, Vector3(0.08, 0.08, d * 0.7), Vector3(-w * 0.5 - 0.02, 0.35, 0), naq)
+			Kit.sphere(n, 1.1 if big else 0.6, Vector3(-w * 0.2, top + 0.3, d * 0.1), Kit.mat("b_dome", Color(0.62, 0.64, 0.66), 0.6, 0.1), Vector3(1, 0.7, 1))
+			Kit.omni(n, Vector3(0, top + 0.6, d * 0.5 + 0.6), Color(0.35, 0.85, 1.0), 1.2, 7.0)
+	else:
+		# II: gold band under the roof line
+		# (a base trim: many Goa'uld buildings are sloped, so anything higher would float)
+		var gold: Material = _gold()
+		Kit.box(n, Vector3(w * 0.98, 0.25, 0.14), Vector3(0, 0.3, d * 0.49), gold)
+		Kit.box(n, Vector3(w * 0.98, 0.25, 0.14), Vector3(0, 0.3, -d * 0.49), gold)
+		Kit.box(n, Vector3(0.14, 0.25, d * 0.98), Vector3(w * 0.49, 0.3, 0), gold)
+		Kit.box(n, Vector3(0.14, 0.25, d * 0.98), Vector3(-w * 0.49, 0.3, 0), gold)
+		if age >= 3:
+			# III: obelisks flank the entrance
+			var oh: float = 4.5 if big else 3.0
+			for sx2: float in [-1.0, 1.0]:
+				var p: Vector3 = Vector3(sx2 * (w * 0.5 + 0.2), 0, d * 0.5 + 0.4)
+				Kit.box(n, Vector3(0.9, 0.3, 0.9), p + Vector3(0, 0.15, 0), _gdark())
+				Kit.cyl(n, 0.42, oh, p + Vector3(0, 0.3 + oh * 0.5, 0), _gstone(), 4, 0.55, Vector3(0, 45, 0))
+				Kit.pyramid(n, 0.5, 0.6, 0.5, p + Vector3(0, 0.3 + oh, 0), gold)
+		if age >= 4:
+			# IV: a gold capstone with a brazier glow
+			Kit.pyramid(n, w * 0.35, w * 0.25, d * 0.35, Vector3(0, top, 0), gold)
+			Kit.sphere(n, 0.35, Vector3(0, top + w * 0.25 + 0.35, 0), _plasma())
+			Kit.omni(n, Vector3(0, top + w * 0.25 + 0.6, 0), Color(1.0, 0.6, 0.2), 1.6, 9.0)
+	Kit.no_shadow(n)

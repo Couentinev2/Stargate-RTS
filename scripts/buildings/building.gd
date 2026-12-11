@@ -58,6 +58,7 @@ func setup(z: PlanetZone, type: String, fac: String, c: Vector2i, prebuilt: bool
 	rally = position + z.gate_dir * (radius + 3.0)
 	if not GameState.headless:
 		vis = BuildingVisuals.build(type, fac, base_size)
+		vis_size = base_size
 		vis.rotation.y = float(rot) * PI * 0.5
 		add_child(vis)
 		height = BuildingVisuals.height_of(type)
@@ -106,6 +107,7 @@ func _finish(initial: bool) -> void:
 	progress = 1.0
 	if vis != null:
 		vis.position.y = 0.0
+		refresh_age_look()
 	if scaffold != null:
 		scaffold.queue_free()
 		scaffold = null
@@ -115,6 +117,45 @@ func _finish(initial: bool) -> void:
 	if not initial and faction == "tauri":
 		EventBus.alert.emit("%s complete" % str(def["name"]), "info", zone.id, position)
 		Audio.play_ui("complete", 0.6)
+
+# ------------------------------------------------------------------ ages
+
+var vis_size: Vector2i = Vector2i.ONE
+var age_look: int = 1
+
+## Swap the building's per-age dressing to its faction's current age.
+func refresh_age_look() -> void:
+	if not built:
+		return
+	var a: int = GameState.age(faction)
+	if a == age_look and (vis == null or a == 1 or vis.get_node_or_null("AgeDress") != null):
+		return
+	age_look = a
+	if vis != null:
+		BuildingVisuals.set_age(vis, type_id, faction, vis_size, height, a)
+
+func is_age_building() -> bool:
+	return type_id == "sgc_command" or type_id == "palace"
+
+## Start advancing to the next age here. Returns "" or the reason it failed.
+func queue_age() -> String:
+	if not built:
+		return "Still under construction"
+	if not is_age_building():
+		return "Advance ages at %s" % ("SGC Command" if faction == "tauri" else "the Palace")
+	var why: String = GameState.age_locked(faction, false)
+	if why != "":
+		return why
+	if queue.size() >= QUEUE_MAX:
+		return "Queue is full"
+	var nxt: int = GameState.age(faction) + 1
+	var d: Dictionary = GameState.age_def(faction, nxt)
+	var cost: Dictionary = GameState.research_cost(faction, d.get("cost", {}))
+	if not GameState.spend(faction, cost):
+		return "Not enough resources"
+	GameState.flags["aging_" + faction] = true
+	queue.append({"kind": "age", "id": str(nxt), "time": float(d.get("time", 60)), "t": 0.0, "cost": cost})
+	return ""
 
 # ------------------------------------------------------------------ production
 
@@ -128,6 +169,8 @@ func queue_unit(id: String) -> String:
 	if queue.size() >= QUEUE_MAX:
 		return "Queue is full"
 	var ud: Dictionary = DataDB.units[id]
+	if GameState.age(faction) < int(ud.get("age", 1)):
+		return "Requires Age %s" % GameState.AGE_ROMAN[int(ud.get("age", 1))]
 	if not GameState.spend(faction, ud["cost"]):
 		return "Not enough resources"
 	queue.append({"kind": "unit", "id": id, "time": float(ud["train_time"]), "t": 0.0, "cost": ud["cost"]})
@@ -270,6 +313,8 @@ func _clear_flag(q: Dictionary) -> void:
 		GameState.flags.erase("researching_" + str(q["id"]))
 	elif str(q["kind"]) == "upgrade":
 		GameState.flags.erase("upgrading_%s_%s" % [faction, str(q["id"])])
+	elif str(q["kind"]) == "age":
+		GameState.flags.erase("aging_" + faction)
 
 func tick(dt: float) -> void:
 	if not built:
@@ -322,6 +367,8 @@ func _complete(q: Dictionary) -> void:
 		"upgrade":
 			GameState.flags.erase("upgrading_%s_%s" % [faction, str(q["id"])])
 			GameState.world.apply_upgrade(faction, str(q["id"]))
+		"age":
+			GameState.set_age(faction, int(q["id"]))
 		"level":
 			level = int(q["id"])
 			if vis != null:

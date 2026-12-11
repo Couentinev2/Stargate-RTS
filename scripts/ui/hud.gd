@@ -25,6 +25,10 @@ var overlay: Control
 var dial: DialDialog
 var galaxy: GalaxyMap
 var archive: ArchivePanel
+var age_btn: Button
+var age_panel: AgePanel
+var banner: Control
+var banner_t: float = 0.0
 var menus: GameMenus
 var debug_label: Label
 var research_bar: ProgressBar
@@ -59,6 +63,12 @@ func setup(w: World, c: PlayerController) -> void:
 	archive = ArchivePanel.new()
 	root.add_child(archive)
 	archive.setup(self)
+	age_panel = AgePanel.new()
+	age_panel.position = Vector2(300, 54)
+	root.add_child(age_panel)
+	age_panel.setup()
+	_build_banner()
+	EventBus.age_changed.connect(_on_age_changed)
 	menus = GameMenus.new()
 	root.add_child(menus)
 	menus.setup(self)
@@ -113,6 +123,16 @@ func _build_top_bar() -> void:
 	pop_label = UiTheme.label("0/0", 22, UiTheme.TEXT, UiTheme.font_bold())
 	pop_label.custom_minimum_size = Vector2(90, 0)
 	hb.add_child(pop_label)
+	age_btn = Button.new()
+	age_btn.icon = Kit.icon("age")
+	age_btn.expand_icon = true
+	age_btn.custom_minimum_size = Vector2(120, 0)
+	age_btn.focus_mode = Control.FOCUS_NONE
+	age_btn.tooltip_text = "Current age and what the next one needs."
+	age_btn.pressed.connect(func() -> void:
+		age_panel.position = Vector2(maxf(age_btn.global_position.x, 440.0), age_btn.global_position.y + age_btn.size.y + 8.0)
+		age_panel.toggle())
+	hb.add_child(age_btn)
 	var sp1: Control = Control.new()
 	sp1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sp1.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -280,6 +300,45 @@ func _on_subtitle(text: String, duration: float) -> void:
 func open_dial_dialog(title: String, cb: Callable) -> void:
 	dial.open(title, cb)
 
+func _build_banner() -> void:
+	banner = PanelContainer.new()
+	banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	banner.offset_top = 400
+	banner.offset_bottom = 580
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb: StyleBoxFlat = UiTheme.box(Color(0.02, 0.03, 0.05, 0.86), UiTheme.YELLOW, 0, 0, 14)
+	sb.border_width_top = 3
+	sb.border_width_bottom = 3
+	banner.add_theme_stylebox_override("panel", sb)
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_child(vb)
+	for i: int in 3:
+		var l: Label = UiTheme.label("", [20, 54, 20][i], [UiTheme.DIM, UiTheme.YELLOW, UiTheme.TEXT][i])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if i == 1:
+			l.add_theme_font_override("font", UiTheme.font_stencil())
+		vb.add_child(l)
+	banner.visible = false
+	root.add_child(banner)
+
+## Full-width age-up banner: who, the age name and a paraphrased line.
+func _on_age_changed(faction: String, n: int) -> void:
+	var ad: Dictionary = GameState.age_def(faction, n)
+	var ls: Array = banner.get_child(0).get_children()
+	var mine: bool = faction == "tauri"
+	(ls[0] as Label).text = "STARGATE COMMAND ENTERS" if mine else "THE GOA'ULD ENTER"
+	(ls[1] as Label).text = "AGE %s  -  %s" % [GameState.AGE_ROMAN[n], str(ad.get("name", "")).to_upper()]
+	(ls[1] as Label).add_theme_color_override("font_color", UiTheme.YELLOW if mine else UiTheme.RED)
+	(ls[2] as Label).text = "\"%s\"" % str(ad.get("quote", ""))
+	var sb: StyleBoxFlat = banner.get_theme_stylebox("panel")
+	sb.border_color = UiTheme.YELLOW if mine else UiTheme.RED
+	banner.visible = true
+	banner.modulate.a = 0.0
+	banner_t = 7.0 if mine else 5.0
+
 func toggle_archive() -> void:
 	if menus.any_open():
 		return
@@ -317,7 +376,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 		elif ke.keycode == KEY_F9:
 			debug_label.visible = not debug_label.visible
 		elif ke.keycode == KEY_ESCAPE:
-			if archive.visible:
+			if age_panel.visible:
+				age_panel.visible = false
+			elif archive.visible:
 				archive.close()
 			elif galaxy.visible:
 				galaxy.close()
@@ -336,6 +397,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 # ------------------------------------------------------------------ refresh
 
 func _process(delta: float) -> void:
+	if banner_t > 0.0:
+		banner_t -= delta
+		banner.modulate.a = clampf(banner_t * 1.2, 0.0, 1.0) * clampf((7.3 - banner_t) * 2.0, 0.0, 1.0)
+		if banner_t <= 0.0:
+			banner.visible = false
 	if world == null or world.active_zone == null:
 		return
 	controller.ui_block = modal_open()
@@ -358,6 +424,9 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	var f: Dictionary = GameState.factions["tauri"]
+	var ag: int = GameState.age("tauri")
+	age_btn.text = "AGE %s" % GameState.AGE_ROMAN[ag]
+	age_btn.modulate = Color(1.0, 0.9, 0.4) if ag < GameState.MAX_AGE and GameState.age_locked("tauri") == "" and not GameState.flags.has("aging_tauri") else Color.WHITE
 	for k: String in res_labels:
 		(res_labels[k] as Label).text = str(int(float(f["res"][k])))
 	_bonus_t -= 1
@@ -400,7 +469,12 @@ func _refresh() -> void:
 	else:
 		research_bar.visible = true
 		research_bar.value = 100.0 * float(rq["t"]) / float(rq["time"])
-		var nm: String = str(DataDB.research[str(rq["id"])]["name"]) if str(rq["kind"]) == "research" else str(DataDB.upgrades[str(rq["id"])]["name"])
+		var nm: String
+		match str(rq["kind"]):
+			"research": nm = str(DataDB.research[str(rq["id"])]["name"])
+			"upgrade": nm = str(DataDB.upgrades[str(rq["id"])]["name"])
+			"age": nm = "Age %s" % GameState.AGE_ROMAN[int(rq["id"])]
+			_: nm = "Level %s" % str(rq["id"])
 		research_label.text = nm
 	# command card
 	cmds = controller.get_commands()

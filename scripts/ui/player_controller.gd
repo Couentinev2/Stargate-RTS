@@ -696,11 +696,13 @@ func get_commands() -> Array:
 		if b != null and b.faction == FACTION and b.built:
 			for id: String in b.def.get("trains", []):
 				var ud: Dictionary = DataDB.units[id]
-				out.append(_cmd("t_" + id, str(ud["name"]), str(ud["icon"]), str(ud["hotkey"]), "%s\nHP %d  Damage %d  Range %d  Pop %d" % [str(ud["desc"]), int(ud["hp"]), int(ud["damage"]), int(ud["range"]), int(ud["pop"])], func() -> void:
+				var u_ok: bool = GameState.age(FACTION) >= int(ud.get("age", 1))
+				var u_note: String = "" if u_ok else "\n(Requires Age %s)" % GameState.AGE_ROMAN[int(ud.get("age", 1))]
+				out.append(_cmd("t_" + id, str(ud["name"]), str(ud["icon"]), str(ud["hotkey"]), "%s\nHP %d  Damage %d  Range %d  Pop %d%s" % [str(ud["desc"]), int(ud["hp"]), int(ud["damage"]), int(ud["range"]), int(ud["pop"]), u_note], func() -> void:
 					var err: String = b.queue_unit(id)
 					if err != "":
 						EventBus.alert.emit(err, "error", "", Vector3.ZERO)
-						Audio.play_ui("error"), true, false, ud["cost"]))
+						Audio.play_ui("error"), u_ok, false, ud["cost"]))
 			for id: String in b.def.get("upgrades", []):
 				var up: Dictionary = DataDB.upgrades[id]
 				var done: bool = GameState.has_upgrade(FACTION, id) or GameState.flags.has("upgrading_%s_%s" % [FACTION, id])
@@ -739,6 +741,20 @@ func get_commands() -> Array:
 					if err != "":
 						EventBus.alert.emit(err, "error", "", Vector3.ZERO)
 						Audio.play_ui("error"), lv_ok, false, nxt["cost"]))
+			if b.type_id == "sgc_command" and GameState.age(FACTION) < GameState.MAX_AGE:
+				var na: int = GameState.age(FACTION) + 1
+				var ad: Dictionary = GameState.age_def(FACTION, na)
+				var a_lock: String = GameState.age_locked(FACTION, false)
+				var aging: bool = GameState.flags.has("aging_" + FACTION)
+				var a_tip: String = "Advance to Age %s: %s.\nUnlocks: %s\n" % [GameState.AGE_ROMAN[na], str(ad["name"]), str(ad.get("unlocks", ""))]
+				for r: Dictionary in GameState.next_age_reqs(FACTION):
+					a_tip += "\n%s %s%s" % ["[x]" if r["done"] else "[ ]", str(r["text"]), (" (%s)" % r["progress"]) if str(r["progress"]) != "" else ""]
+				a_tip += "\nTime: %d s" % int(ad.get("time", 60))
+				out.append(_cmd("age", "Advance to Age %s" % GameState.AGE_ROMAN[na], "age", "Y", a_tip, func() -> void:
+					var err: String = b.queue_age()
+					if err != "":
+						EventBus.alert.emit(err, "error", "", Vector3.ZERO)
+						Audio.play_ui("error"), a_lock == "" and not aging, aging, GameState.research_cost(FACTION, ad.get("cost", {}))))
 			if b.type_id == "sgc_command":
 				for sid: String in ["B", "C", "D"]:
 					var sd: Dictionary = EarthSectors.SECTORS[sid]

@@ -24,6 +24,7 @@
     "desc": "Machine gun and grenades. Shreds Serpent Guards and structures."
   },
   "missile": {
+    "age": 2,
     "name": "Missile Team", "faction": "tauri", "icon": "missile", "hotkey": "M",
     "cost": {"supplies": 70, "materials": 70, "naquadah": 10}, "pop": 2, "train_time": 22,
     "hp": 90, "armor": "light", "damage": 45, "range": 26, "cooldown": 3.5, "speed": 4.0, "sight": 28,
@@ -56,6 +57,7 @@
     "desc": "Elite guard of Apophis in a serpent helmet. Shrugs off small-arms fire."
   },
   "glider": {
+    "age": 2,
     "name": "Death Glider", "faction": "goauld", "icon": "glider", "hotkey": "D", "flying": true,
     "cost": {"supplies": 0, "materials": 120, "naquadah": 60}, "pop": 3, "train_time": 30,
     "hp": 180, "armor": "air", "damage": 20, "range": 10, "cooldown": 1.0, "speed": 14, "sight": 30,

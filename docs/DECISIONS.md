@@ -85,3 +85,14 @@ Choices made without asking, per the brief ("unclear -> simplest option, log it 
 - Removed the second Abydos staff-weapon cache: guards close to the Abydos naquadah field stalled the early naquadah gather test and made Abydos too hostile for the first offworld trip.
 - Tech research without "reveals" is a tech project: hidden on the command card until its artifact is delivered, then age-gated. Alien Languages makes research 20% cheaper and faster.
 - Archive opens with F6 or the top-bar button (Tab stays the galaxy map).
+
+## Phase 2 M4 - Four ages
+
+- Ages live in `data/ages.json` (name, cost, time, requirements, paraphrased quote, unlock text) for both factions. Requirement types: artifacts (count of types), artifact (specific), offworld_fob, planets, building, age_time, any.
+- Tau'ri advance at SGC Command (hotkey Y); Goa'uld at the Palace. One advance at a time; cost refunded if cancelled. Alien Languages discounts ages like research.
+- "Control or ally 2 offworld planets" counts Abydos when allied; Earth never counts. Goa'uld planet counts include Chulak.
+- Age IV's "Area 51 Research Complex" requirement shows "not yet available" until M7 adds the building, so Age IV is unreachable for now (intended, lands with M7).
+- Missile Team and Death Glider now need Age II (brief). Their training buildings stay buildable in Age I; only the units are gated, so the v1 build menu didn't change. **Test change:** `t_ai_counter` now puts the Goa'uld in Age II before checking glider weights, since gliders can no longer appear in Age I.
+- Goa'uld AI ages on a per-difficulty schedule (Normal: II at 10.5 min, III 24, IV 44; Easy 13/30/55; Hard 8/19/36) once requirements are met, and holds unit production for ~75 s before the target while saving (keeps at least 8 units). Measured: Normal AI reached Age II at 11.5 min. Age III's "15 min in Age II" alternative means Normal III lands ~25.5 min unless the AI holds 3 planets.
+- Building age tiers are dressing added on top of each model (no separate models): Tau'ri mast and floodlight (II), flank armour and dish (III), naquadah light strips and radar dome (IV); Goa'uld gold base trim (II), obelisks (III), gold capstone with brazier (IV). Goa'uld trim sits at the base because most Goa'uld buildings slope and a roof-line band floated.
+- Age-up: fanfare (synth), full-width banner with paraphrased line for 7 s (Goa'uld in red, 5 s), camera shake when viewing Earth, alert listing unlocks. Top-bar AGE button opens the requirement checklist; it glows when an advance is ready.

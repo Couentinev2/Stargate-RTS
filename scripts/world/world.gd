@@ -71,6 +71,7 @@ func _ready() -> void:
 		add_child(hud)
 		hud.setup(self, controller)
 	EventBus.alert.connect(_on_alert)
+	EventBus.age_changed.connect(_on_age_changed)
 	Settings.changed.connect(apply_graphics)
 	apply_graphics()
 
@@ -558,6 +559,21 @@ func earth_boost(faction: String) -> float:
 		if b.alive and b.built and b.faction == faction and b.def.has("boost"):
 			return float(b.def["boost"])
 	return 0.0
+
+func _on_age_changed(faction: String, n: int) -> void:
+	for z: PlanetZone in zone_list:
+		for b: Building in z.buildings:
+			if b.faction == faction and b.alive:
+				b.refresh_age_look()
+	var ad: Dictionary = GameState.age_def(faction, n)
+	if faction == "tauri":
+		EventBus.alert.emit("Age %s: %s. Unlocked: %s" % [GameState.AGE_ROMAN[n], str(ad["name"]), str(ad.get("unlocks", ""))], "discovery", "earth", Vector3.ZERO)
+		Audio.play_ui("fanfare", 0.9)
+		if cam != null and active_zone != null and active_zone.id == "earth":
+			cam.shake(1.0, 1.6)
+	else:
+		EventBus.alert.emit("The Goa'uld have entered Age %s: %s." % [GameState.AGE_ROMAN[n], str(ad["name"])], "danger", "", Vector3.ZERO)
+		Audio.play_ui("alert", 0.7)
 
 ## Effects of finished tech research (address research just reveals planets).
 func apply_research(id: String) -> void:

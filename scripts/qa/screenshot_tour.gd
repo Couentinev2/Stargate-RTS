@@ -43,6 +43,8 @@ func _run() -> void:
 		await _economy_test()
 	elif single == "artifacts":
 		await _artifact_test()
+	elif single == "ages":
+		await _ages_test()
 	elif single != "":
 		await _dev()
 	else:
@@ -142,6 +144,37 @@ func _economy_test() -> void:
 	_cam(Vector3(64, 0, 0), 60.0, 90.0)
 	await _wait(20)
 	await _save("dev_econ_sector_b")
+
+func _ages_test() -> void:
+	w = main.world
+	w.enable_ai = false
+	await _wait(10)
+	var e: PlanetZone = w.zones["earth"]
+	e.reveal_all = true
+	var sgc: Building = e.command_building("tauri")
+	w.place_near("barracks", "tauri", e, sgc.position + Vector3(-14, 0, 10), true)
+	w.place_near("research_lab", "tauri", e, sgc.position + Vector3(12, 0, 10), true)
+	w.set_active_zone("earth")
+	GameState.artifacts["naq_sample"] = 1
+	main.world.hud.age_btn.pressed.emit()
+	_cam(sgc.position + Vector3(0, 0, 8), 34.0, 25.0)
+	await _wait(10)
+	await _save("dev_age_panel")
+	main.world.hud.age_panel.toggle()
+	for n: int in [1, 2, 3, 4]:
+		if n > 1:
+			GameState.set_age("tauri", n)
+		_cam(sgc.position + Vector3(0, 0, 8), 34.0, 25.0)
+		await _secs(1.6 if n > 1 else 0.2)
+		await _save("dev_age_sgc_%d" % n)
+	var ch: PlanetZone = w.zones["chulak"]
+	ch.reveal_all = true
+	w.set_active_zone("chulak")
+	var pal: Building = ch.command_building("goauld")
+	GameState.set_age("goauld", 4)
+	_cam(pal.position + Vector3(0, 0, 4), 60.0, 0.0)
+	await _secs(1.5)
+	await _save("dev_age_palace_4")
 
 func _artifact_test() -> void:
 	w = main.world

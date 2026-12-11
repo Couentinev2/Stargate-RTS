@@ -29,6 +29,8 @@ var _rotating: bool = false
 var follow: Node3D = null
 # cinematic
 var cine_t: float = -1.0
+var shake_t: float = 0.0
+var shake_amp: float = 0.0
 var cine_gate: Vector3 = Vector3.ZERO
 var _cine_from_focus: Vector3
 var _cine_from_dist: float
@@ -205,6 +207,15 @@ func _apply() -> void:
 	var off: Vector3 = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
 	camera.global_position = base + off
 	camera.look_at(base + Vector3(0, 1.0, 0), Vector3.UP)
+	if shake_t > 0.0:
+		shake_t -= get_process_delta_time()
+		var a: float = shake_amp * clampf(shake_t, 0.0, 1.0) * dist * 0.01
+		camera.global_position += Vector3(randf_range(-a, a), randf_range(-a, a), randf_range(-a, a))
+
+## Rumble the view (amp ~1 = strong) for `t` seconds.
+func shake(amp: float, t: float) -> void:
+	shake_amp = amp
+	shake_t = maxf(shake_t, t)
 
 ## Zoom curve: low and close shows character detail, high and far shows the battlefield.
 func pitch_for(d: float) -> float:

@@ -79,7 +79,7 @@ func _run_all() -> void:
 		["gate", t_gate], ["iris", t_iris], ["kawoosh", t_kawoosh], ["discovery", t_discovery],
 		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
 		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
-		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ai_wins", t_ai_wins],
+		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["ai_wins", t_ai_wins],
 	]
 	var t0: int = Time.get_ticks_msec()
 	for t: Array in tests:
@@ -315,6 +315,86 @@ func t_artifacts() -> void:
 	sr.order_attack(tgt)
 	var stunned: bool = run_until(func() -> bool: return tgt.stun_t > 0.0, 6.0, 0.05)
 	check(stunned, "Zat Sidearms: rifle hits stun")
+
+func _bld(type: String, faction: String = "tauri") -> Building:
+	for zz: PlanetZone in world.zone_list:
+		for b: Building in zz.buildings:
+			if b.alive and b.type_id == type and b.faction == faction:
+				return b
+	return null
+
+func t_ages() -> void:
+	fresh(false)
+	var f: Dictionary = GameState.factions["tauri"]
+	check(GameState.age("tauri") == 1 and GameState.age("goauld") == 1, "both factions start in Age I")
+	var sgc: Building = _bld("sgc_command")
+	var arm: Building = world.place_near("armory", "tauri", z("earth"), sgc.position + Vector3(18, 0, 0), true)
+	f["res"] = {"supplies": 9000.0, "materials": 9000.0, "naquadah": 9000.0}
+	check(arm.queue_unit("missile").begins_with("Requires Age II"), "Missile Team locked in Age I")
+	var pad: Building = world.place_near("glider_pad", "goauld", z("chulak"), z("chulak").gate_pos + z("chulak").gate_dir * 30.0, true)
+	check(pad.queue_unit("glider").begins_with("Requires Age II"), "Death Glider locked in Goa'uld Age I")
+	check(GameState.building_locked("tauri", "infirmary") != "", "Infirmary locked in Age I")
+	# requirements
+	check(sgc.queue_age() == "Deliver 1 artifact to the Research Lab", "age-up blocked without an artifact")
+	GameState.artifacts["naq_sample"] = 1
+	check(sgc.queue_age() == "Build a FOB on an offworld planet", "age-up blocked without an offworld FOB")
+	var ab: PlanetZone = z("abydos")
+	world.place_near("fob", "tauri", ab, ab.gate_pos + ab.gate_dir * 24.0, true)
+	f["res"] = {"supplies": 100.0, "materials": 9000.0, "naquadah": 9000.0}
+	check(sgc.queue_age() == "Not enough resources", "age-up blocked without resources")
+	f["res"] = {"supplies": 9000.0, "materials": 9000.0, "naquadah": 9000.0}
+	check(arm.queue_age() != "", "ages advance only at SGC Command")
+	check(sgc.queue_age() == "", "age-up started at SGC Command")
+	check(sgc.queue_age() == "Already advancing", "only one age-up at a time")
+	check(is_equal_approx(GameState.res("tauri", "supplies"), 8500.0), "age-up cost paid (500 Supplies)")
+	run(30.0)
+	check(GameState.age("tauri") == 1, "still Age I halfway through")
+	run(32.0)
+	check(GameState.age("tauri") == 2, "Age II: Offworld Operations reached after 60 s")
+	check(GameState.age_name("tauri") == "Offworld Operations", "age named")
+	check(arm.queue_unit("missile") == "", "Missile Team unlocked in Age II")
+	check(GameState.building_locked("tauri", "infirmary") == "", "Infirmary unlocked in Age II")
+	check(EarthSectors.locked_reason("C").find("Age") < 0, "Sector C no longer age-locked")
+	check(sgc.age_look == 2 and arm.age_look == 2, "buildings switched to the Age II look")
+	var vis: Node3D = BuildingVisuals.build("barracks", "tauri", Vector2i(5, 4))
+	BuildingVisuals.set_age(vis, "barracks", "tauri", Vector2i(5, 4), 4.0, 3)
+	var dress: Node = vis.get_node_or_null("AgeDress")
+	var n3: int = dress.get_child_count() if dress != null else 0
+	BuildingVisuals.set_age(vis, "barracks", "tauri", Vector2i(5, 4), 4.0, 4)
+	var n4: int = 0
+	for c: Node in vis.get_children():
+		if c.name == "AgeDress" and not c.is_queued_for_deletion():
+			n4 = c.get_child_count()
+	check(n3 > 4 and n4 > n3, "age tiers add dressing (%d -> %d parts)" % [n3, n4])
+	vis.free()
+	# Age III: staff + zat + one more, two offworld planets
+	check(sgc.queue_age() == "Deliver a Staff Weapon", "Age III needs a Staff Weapon")
+	GameState.artifacts["staff_weapon"] = 1
+	GameState.artifacts["zat"] = 1
+	var reqs: Array = GameState.next_age_reqs("tauri")
+	check(reqs.size() == 4 and bool(reqs[2]["done"]) and not bool(reqs[3]["done"]), "3 artifact types done, planets missing (%s)" % str(reqs[3]["progress"]))
+	world.place_near("fob", "tauri", z("heliopolis"), z("heliopolis").gate_pos + z("heliopolis").gate_dir * 24.0, true)
+	world.update_ownership(z("heliopolis"), true)
+	world.update_ownership(ab, true)
+	check(sgc.queue_age() == "", "Age III started with 2 offworld planets (%d)" % GameState.offworld_planets("tauri"))
+	run(95.0)
+	check(GameState.age("tauri") == 3 and GameState.building_locked("tauri", "naq_generator") != "Requires Age III", "Age III reached")
+	GameState.artifacts["glider_wreckage"] = 1
+	GameState.artifacts["hyperdrive_core"] = 1
+	check(sgc.queue_age() == "Build the Area 51 Research Complex", "Age IV waits for the Area 51 Research Complex")
+	# Goa'uld: control 3 planets OR 15 min in Age II
+	GameState.set_age("goauld", 2)
+	var lock: String = GameState.age_locked("goauld", false)
+	check(lock != "" or GameState.planets_owned("goauld") >= 3, "Goa'uld Age III locked early (%s)" % lock)
+	GameState.time += 901.0
+	check(GameState.age_locked("goauld", false) == "", "Goa'uld Age III open after 15 min in Age II")
+	# AI ages on schedule (Normal: Age II around 10-12 min)
+	fresh(true)
+	run(780.0)
+	check(GameState.age("goauld") >= 2, "AI reached Age II by 13 min (age %d)" % GameState.age("goauld"))
+	var st: Dictionary = GameState.factions["goauld"]
+	out("  AI age %d at %d s, age_t %d" % [GameState.age("goauld"), int(GameState.time), int(float(st["age_t"]))])
+	check(float(st["age_t"]) >= 540.0, "AI did not age before 9 min (%d s)" % int(float(st["age_t"])))
 
 func t_movement() -> void:
 	fresh(false)
@@ -768,6 +848,7 @@ func t_ai_counter() -> void:
 	fresh(true)
 	world.ai.next_raid_t = 1e9
 	world.ai.next_scout_t = 1e9
+	GameState.factions["goauld"]["age"] = 2   # Phase 2: Death Gliders need Goa'uld Age II
 	var ch: PlanetZone = z("chulak")
 	world.place_near("glider_pad", "goauld", ch, ch.poi["base3"] if ch.poi.has("base3") else ch.poi["base1"], true)
 	run(15.0)

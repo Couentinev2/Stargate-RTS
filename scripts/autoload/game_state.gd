@@ -48,7 +48,7 @@ func _new_faction(s: int, m: int, n: int) -> Dictionary:
 		"res": {"supplies": float(s), "materials": float(m), "naquadah": float(n)},
 		"pop": 0, "pop_cap": 0,
 		"upgrades": {},
-		"age": 1,
+		"age": 1, "age_t": 0.0,
 		"stats": {"trained": 0, "lost": 0, "kills": 0, "gathered": 0.0, "buildings_lost": 0, "artifacts": 0},
 	}
 
@@ -147,6 +147,94 @@ func age(faction: String) -> int:
 	return int(factions[faction].get("age", 1)) if factions.has(faction) else 1
 
 const AGE_ROMAN: Array = ["", "I", "II", "III", "IV"]
+const MAX_AGE: int = 4
+
+func age_def(faction: String, n: int) -> Dictionary:
+	var arr: Array = DataDB.ages.get(faction, [])
+	return arr[n - 1] if n >= 1 and n <= arr.size() else {}
+
+func age_name(faction: String, n: int = -1) -> String:
+	return str(age_def(faction, age(faction) if n < 0 else n).get("name", "Age %d" % n))
+
+## Offworld planets a faction holds (Tau'ri: owned or allied; Earth never counts).
+func offworld_planets(faction: String) -> int:
+	var n: int = 0
+	for id: String in planets:
+		if id == "earth":
+			continue
+		var o: String = str(planets[id]["owner"])
+		if o == faction or (faction == "tauri" and o == "allied"):
+			n += 1
+	return n
+
+## Is one requirement of an age met? Returns [done, progress text].
+func age_req(faction: String, r: Dictionary) -> Array:
+	match str(r["type"]):
+		"artifacts":
+			var have: int = artifact_types_delivered() if faction == "tauri" else 0
+			return [have >= int(r["n"]), "%d/%d" % [mini(have, int(r["n"])), int(r["n"])]]
+		"artifact":
+			return [artifact_known(str(r["id"])), ""]
+		"offworld_fob":
+			var ok: bool = false
+			if world != null:
+				for z: PlanetZone in world.zone_list:
+					if z.id != "earth":
+						for b: Building in z.buildings:
+							if b.alive and b.built and b.faction == faction and b.type_id == "fob":
+								ok = true
+			return [ok, ""]
+		"planets":
+			var have2: int = offworld_planets(faction) if faction == "tauri" else planets_owned(faction)
+			return [have2 >= int(r["n"]), "%d/%d" % [mini(have2, int(r["n"])), int(r["n"])]]
+		"building":
+			if not DataDB.buildings.has(str(r["id"])):
+				return [false, "not yet available"]
+			var nb: int = 0
+			if world != null:
+				for z2: PlanetZone in world.zone_list:
+					for b2: Building in z2.buildings:
+						if b2.alive and b2.built and b2.faction == faction and b2.type_id == str(r["id"]):
+							nb += 1
+			return [nb > 0, ""]
+		"age_time":
+			var held: float = time - float(factions[faction].get("age_t", 0.0))
+			return [held >= float(r["t"]), "%d:%02d left" % [int(maxf(0.0, float(r["t"]) - held)) / 60, int(maxf(0.0, float(r["t"]) - held)) % 60]]
+		"any":
+			for sub: Dictionary in r["of"]:
+				if bool(age_req(faction, sub)[0]):
+					return [true, ""]
+			return [false, ""]
+	return [false, ""]
+
+## Requirements for the next age: [{text, done, progress}], plus cost check via can_afford.
+func next_age_reqs(faction: String) -> Array:
+	var out: Array = []
+	var d: Dictionary = age_def(faction, age(faction) + 1)
+	for r: Dictionary in d.get("reqs", []):
+		var st: Array = age_req(faction, r)
+		out.append({"text": str(r.get("text", "")), "done": bool(st[0]), "progress": str(st[1])})
+	return out
+
+## Why the faction can't start advancing now ("" if it can). Checks cost when check_cost.
+func age_locked(faction: String, check_cost: bool = true) -> String:
+	if age(faction) >= MAX_AGE:
+		return "Final age reached"
+	if flags.has("aging_" + faction):
+		return "Already advancing"
+	for r: Dictionary in next_age_reqs(faction):
+		if not bool(r["done"]):
+			return str(r["text"])
+	var d: Dictionary = age_def(faction, age(faction) + 1)
+	if check_cost and not can_afford(faction, research_cost(faction, d.get("cost", {}))):
+		return "Not enough resources"
+	return ""
+
+func set_age(faction: String, n: int) -> void:
+	factions[faction]["age"] = n
+	factions[faction]["age_t"] = time
+	flags.erase("aging_" + faction)
+	EventBus.age_changed.emit(faction, n)
 
 ## Why a building can't be started right now ("" if it can). Counts finished and planned ones for limits.
 func building_locked(faction: String, id: String) -> String:

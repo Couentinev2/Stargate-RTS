@@ -138,6 +138,7 @@ func _draw_building(b: Building) -> void:
 				"upgrade": ic = str(DataDB.upgrades[str(q["id"])]["icon"])
 				"research": ic = str(DataDB.research[str(q["id"])]["icon"])
 				"level": ic = "upgrade"
+				"age": ic = "age"
 			var r: Rect2 = Rect2(104 + i * 58, 66, 52, 52)
 			_icon(ic, r, Color.WHITE if i == 0 else Color(0.7, 0.75, 0.8))
 			if i == 0:
