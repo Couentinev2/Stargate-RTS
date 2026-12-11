@@ -55,6 +55,8 @@ func _run() -> void:
 		await _ships_test()
 	elif single == "weather":
 		await _weather_test()
+	elif single == "ux":
+		await _ux_test()
 	elif single != "":
 		await _dev()
 	else:
@@ -651,3 +653,83 @@ func _input_test() -> void:
 	await _keytap(KEY_ESCAPE)
 	await _wait(5)
 	_report(w.hud.menus.pause_panel.visible and w.paused, "Esc (with nothing selected) opens the pause menu")
+	# Phase 2 screens and time controls, by real key presses
+	await _keytap(KEY_ESCAPE)
+	await _wait(5)
+	_report(not w.paused, "Esc again closes the pause menu")
+	var h: Hud = w.hud
+	for spec: Array in [[KEY_F6, "archive"], [KEY_F7, "tech"], [KEY_F8, "economy"]]:
+		await _keytap(spec[0])
+		await _wait(6)
+		var panel: Control = h.get(str(spec[1]))
+		_report(panel.visible, "%s opens the %s screen" % [OS.get_keycode_string(spec[0]), str(spec[1])])
+		await _keytap(KEY_ESCAPE)
+		await _wait(5)
+		_report(not panel.visible, "Esc closes the %s screen" % str(spec[1]))
+	h.age_btn.emit_signal("pressed")
+	await _wait(5)
+	_report(h.age_panel.visible, "Age button opens the age panel")
+	await _keytap(KEY_ESCAPE)
+	await _wait(5)
+	await _keytap(KEY_P)
+	await _wait(3)
+	var t0: float = GameState.time
+	await _secs(0.5)
+	_report(w.user_paused and GameState.time == t0, "P pauses the game")
+	await _keytap(KEY_P)
+	await _wait(3)
+	_report(not w.user_paused, "P again resumes")
+	await _keytap(KEY_EQUAL)
+	await _wait(3)
+	_report(w.speed == 1.5, "+ speeds the game up (x%s)" % str(w.speed))
+	await _keytap(KEY_MINUS)
+	await _keytap(KEY_MINUS)
+	await _wait(3)
+	_report(w.speed == 0.5, "- slows it down (x%s)" % str(w.speed))
+	w.speed = 1.0
+	h.menus.toggle_pause()
+	h.menus._open_slots(true)
+	await _wait(4)
+	var vb: VBoxContainer = h.menus.slots_panel.get_child(0)
+	(vb.get_child(3) as Button).emit_signal("pressed")
+	await _wait(4)
+	_report(SaveGame.exists("slot3"), "Save Game > Slot 3 writes a save")
+	h.menus.toggle_pause()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path("slot3")))
+
+## M9 screens: objectives box, tech tree (both sides), economy overview, save menu, game speed, then a save/load round trip in the real game.
+func _ux_test() -> void:
+	w = main.world
+	w.enable_ai = true
+	await _wait(10)
+	var h: Hud = w.hud
+	GameState.add_res("tauri", "materials", 800, false)
+	w.paused = false
+	w.speed = 2.0
+	await _secs(6.0)
+	await _save("dev_ux_hud")
+	h.toggle_screen("tech")
+	await _wait(4)
+	await _save("dev_ux_tech")
+	h.tech.faction = "goauld"
+	h.tech.refresh()
+	await _wait(4)
+	await _save("dev_ux_tech_goauld")
+	h.toggle_screen("economy")
+	await _wait(40)
+	await _save("dev_ux_economy")
+	h.toggle_screen("economy")
+	h.menus.toggle_pause()
+	h.menus._open_slots(true)
+	await _wait(4)
+	await _save("dev_ux_save_menu")
+	h.menus.toggle_pause()
+	w.speed = 1.0
+	var ok: bool = SaveGame.write(w, "slot3")
+	print("ux save ", ok)
+	main.load_game("slot3")
+	await _wait(30)
+	w = main.world
+	print("ux loaded: time %.1f, units %d" % [GameState.time, w.zones["earth"].units.size()])
+	await _save("dev_ux_loaded")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path("slot3")))

@@ -49,7 +49,9 @@ func _alkesh(_step: float) -> void:
 			for q: Dictionary in b.queue:
 				if str(q["id"]) == "alkesh":
 					queued += 1
-	if pad != null and have.size() + queued < want and not ai.saving_age and ai.can_afford(DataDB.units["alkesh"]["cost"], 200.0):
+	# keep a first pair of bombers even while saving for the next age
+	var first: bool = have.size() + queued < 2
+	if pad != null and have.size() + queued < want and (first or not ai.saving_age) and ai.can_afford(DataDB.units["alkesh"]["cost"], 50.0 if first else 200.0):
 		if pad.queue_len() < 2 and pad.queue_unit("alkesh") == "":
 			ai._acted = true
 	for u: Unit in have:

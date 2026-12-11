@@ -496,6 +496,7 @@ func _process(delta: float) -> void:
 	if world == null or world.active_zone == null:
 		return
 	controller.ui_block = modal_open()
+	objectives.visible = not modal_open() and not age_panel.visible
 	world.cam.input_enabled = not modal_open()
 	if subtitle_t > 0.0:
 		subtitle_t -= delta

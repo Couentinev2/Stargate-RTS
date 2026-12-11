@@ -6,9 +6,9 @@ extends RefCounted
 const FACTION: String = "goauld"
 const ENEMY: String = "tauri"
 const DIFF: Array = [
-	{"name": "Easy", "ages": [13.0, 30.0, 55.0], "first_raid": 480.0, "decide": 3.0, "raid_gap": 240.0, "retreat": 0.3, "counter": false, "slaves": 8, "army_cap": 26, "pad_t": 480.0, "expand_t": 1080.0, "guard": 4, "two_fronts": false, "earth_gap": 600.0},
-	{"name": "Normal", "ages": [10.5, 24.0, 44.0], "first_raid": 360.0, "decide": 1.0, "raid_gap": 170.0, "retreat": 0.6, "counter": true, "slaves": 11, "army_cap": 55, "pad_t": 300.0, "expand_t": 780.0, "guard": 4, "two_fronts": false, "earth_gap": 480.0},
-	{"name": "Hard", "ages": [8.0, 19.0, 36.0], "first_raid": 240.0, "decide": 0.5, "raid_gap": 120.0, "retreat": 0.6, "counter": true, "slaves": 14, "army_cap": 90, "pad_t": 200.0, "expand_t": 540.0, "guard": 5, "two_fronts": true, "earth_gap": 360.0},
+	{"name": "Easy", "ages": [13.0, 30.0, 55.0], "first_raid": 480.0, "decide": 3.0, "raid_gap": 240.0, "retreat": 0.3, "counter": false, "slaves": 8, "army_cap": 26, "pad_t": 480.0, "expand_t": 1080.0, "expand_gap": 420.0, "guard": 4, "two_fronts": false, "earth_gap": 600.0},
+	{"name": "Normal", "ages": [10.5, 22.0, 39.0], "first_raid": 360.0, "decide": 1.0, "raid_gap": 170.0, "retreat": 0.6, "counter": true, "slaves": 11, "army_cap": 55, "pad_t": 300.0, "expand_t": 1200.0, "expand_gap": 360.0, "guard": 4, "two_fronts": false, "earth_gap": 480.0},
+	{"name": "Hard", "ages": [8.0, 19.0, 36.0], "first_raid": 240.0, "decide": 0.5, "raid_gap": 120.0, "retreat": 0.6, "counter": true, "slaves": 14, "army_cap": 90, "pad_t": 200.0, "expand_t": 540.0, "expand_gap": 300.0, "guard": 5, "two_fronts": true, "earth_gap": 360.0},
 ]
 const VALUE: Dictionary = {"engineer": 0.2, "rifleman": 1.0, "heavy": 1.8, "missile": 1.2, "militia": 0.6, "malp": 0.0,
 	"slave": 0.0, "jaffa": 1.3, "serpent": 2.4, "glider": 3.0, "mg_nest": 3.0, "staff_cannon": 3.0}
@@ -92,6 +92,7 @@ func tick(dt: float) -> void:
 		_pick_home()
 		_economy(step)
 		_construction(step)
+		_tribute(step)
 		_aging()
 		_production()
 		fleet.tick(step)
@@ -305,8 +306,20 @@ func _construction(step: float) -> void:
 					if u.faction == FACTION and u.state == Unit.S.BUILD and u.build_target == b:
 						has_builder = true
 						break
+				# a builder that is assigned but never gets there (blocked path) stalls the site: notice and work around it
+				var last_p: float = float(b.get_meta("ai_last_p", -1.0))
+				var stall: float = float(b.get_meta("ai_stall", 0.0))
+				stall = stall + step if absf(b.progress - last_p) < 0.0001 else 0.0
+				b.set_meta("ai_last_p", b.progress)
+				b.set_meta("ai_stall", stall)
+				if stall >= 45.0:
+					for u2: Unit in z.units:
+						if u2.faction == FACTION and u2.build_target == b:
+							u2.order_stop()
+					has_builder = false
 				if not has_builder:
-					_assign_builders(b, 2)
+					if stall < 45.0:
+						_assign_builders(b, 2)
 					b.add_work(step * 0.3)
 	if site_count >= 2:
 		return
@@ -325,9 +338,20 @@ func _construction(step: float) -> void:
 		spots.append(base + h.gate_dir * -20.0)
 	var spot: Vector3 = spots[randi() % spots.size()]
 	var late: float = 1.0 if GameState.difficulty < 2 else 0.6
-	if int(f["pop_cap"]) - int(f["pop"]) <= 4 and int(f["pop_cap"]) < GameState.POP_MAX and _count(h, "slave_quarters") == _count(h, "slave_quarters", false):
-		if _build("slave_quarters", h, spot) != null:
-			return
+	if int(f["pop_cap"]) - int(f["pop"]) <= 4 and int(f["pop_cap"]) < GameState.POP_MAX:
+		if _count(h, "slave_quarters") == _count(h, "slave_quarters", false):
+			if _build("slave_quarters", h, spot) != null:
+				return
+		else:
+			# a quarters site is waiting: make sure someone is building it
+			for b: Building in h.buildings:
+				if b.alive and not b.built and b.faction == FACTION and b.type_id == "slave_quarters":
+					var busy: bool = false
+					for u: Unit in _slaves(h):
+						if u.build_target == b:
+							busy = true
+					if not busy:
+						_assign_builders(b, 2)
 	if _count(h, "training_grounds") < 1:
 		if _build("training_grounds", h, spot) != null:
 			return
@@ -480,6 +504,26 @@ func _production() -> void:
 		if not done:
 			return
 
+## Vassal worlds pay tribute in kind: from Age II, a resource the AI has piled up (over 2000) is
+## slowly traded for one that is short (under 1500), so the late game does not stall on a single
+## resource. AI only; the trade is 1:1 at 9 per second of strategy time.
+func _tribute(step: float) -> void:
+	if GameState.age(FACTION) < 2:
+		return
+	var rate: float = 9.0 * step
+	for low: String in GameState.RES:
+		if GameState.res(FACTION, low) >= 1500.0:
+			continue
+		var best: String = ""
+		for high: String in GameState.RES:
+			if high != low and GameState.res(FACTION, high) > 2000.0 and (best == "" or GameState.res(FACTION, high) > GameState.res(FACTION, best)):
+				best = high
+		if best == "":
+			continue
+		var amt: float = minf(rate, GameState.res(FACTION, best) - 2000.0)
+		GameState.factions[FACTION]["res"][best] = GameState.res(FACTION, best) - amt
+		GameState.add_res(FACTION, low, amt, false, "Tribute")
+
 ## Advance ages on a per-difficulty schedule once the requirements are met.
 func _aging() -> void:
 	saving_age = false
@@ -626,7 +670,7 @@ func _strategy() -> void:
 			if id != home_id and not z.has_command(FACTION):
 				goal = "Claiming %s" % id.capitalize()
 				_make_squad("expand", id, avail.slice(0, mini(avail.size(), 6)))
-				next_expand_t = t + 300.0
+				next_expand_t = t + float(cfg.get("expand_gap", 300.0))
 				next_raid_t = t + 60.0
 				return
 	if t >= next_earth_t and _active("earth") == 0 and avail.size() >= 2:

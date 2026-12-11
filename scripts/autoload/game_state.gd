@@ -105,7 +105,7 @@ func roll_income() -> void:
 	while income_hist.size() > 60:
 		income_hist.pop_front()
 
-## Income over the last minute: {source: {kind: amount}} (amounts per minute).
+## Income over the last minute (or since the start, if shorter): {source: {kind: amount}}.
 func income_per_min(faction: String) -> Dictionary:
 	var out: Dictionary = {}
 	for sec: Dictionary in income_hist:
@@ -115,11 +115,6 @@ func income_per_min(faction: String) -> Dictionary:
 			for k: String in fd[src]:
 				od[k] = float(od.get(k, 0.0)) + float(fd[src][k])
 			out[src] = od
-	if income_hist.size() > 0 and income_hist.size() < 60:
-		var scale: float = 60.0 / float(income_hist.size())
-		for src2: String in out:
-			for k2: String in out[src2]:
-				out[src2][k2] = float(out[src2][k2]) * scale
 	return out
 
 func stat_add(faction: String, key: String, n: int = 1) -> void:

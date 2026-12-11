@@ -56,11 +56,11 @@
     },
     {
       "name": "Al'kesh Squadrons",
-      "cost": {"supplies": 1400, "materials": 1100, "naquadah": 300}, "time": 90,
+      "cost": {"supplies": 1300, "materials": 800, "naquadah": 700}, "time": 90,
       "reqs": [
-        {"type": "any", "text": "Control 3 planets, or hold Age II for 15 minutes", "of": [
+        {"type": "any", "text": "Control 3 planets, or hold Age II for 11 minutes", "of": [
           {"type": "planets", "n": 3},
-          {"type": "age_time", "t": 900}
+          {"type": "age_time", "t": 660}
         ]}
       ],
       "quote": "Bombers darken the sky over every world that dares to resist.",

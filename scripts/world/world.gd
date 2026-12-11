@@ -39,6 +39,7 @@ var weather: Weather = null
 var load_data: Dictionary = {}   # set before add_child to rebuild a saved game
 var transits: Array = []        # [unit, dest zone id, seconds left]: SGC <-> Area 51 transport
 const TRANSPORT_TIME: float = 30.0
+const KINSEY_TIME: float = 300.0   # seconds the Goa'uld must hold every world before the program is shut down
 
 func _ready() -> void:
 	headless = GameState.headless
@@ -286,8 +287,8 @@ func _second() -> void:
 	if all_g:
 		loss_timer += 1.0
 		if int(loss_timer) == 1:
-			EventBus.alert.emit("Apophis holds every world! Senator Kinsey moves to shut the program down in 3 minutes.", "danger", "earth", Vector3.ZERO)
-		if loss_timer >= 180.0:
+			EventBus.alert.emit("Apophis holds every world! Senator Kinsey moves to shut the program down in 5 minutes.", "danger", "earth", Vector3.ZERO)
+		if loss_timer >= KINSEY_TIME:
 			GameState.end_game(false, "The Goa'uld held every world for too long. Senator Kinsey has the Stargate program shut down.")
 	else:
 		loss_timer = 0.0

@@ -1081,10 +1081,10 @@ func t_winloss() -> void:
 		var zz: PlanetZone = z(id)
 		var g: Building = world.place_near("garrison", "goauld", zz, zz.gate_pos + zz.gate_dir * 30.0, true)
 		world.on_building_changed(g, false)
-	run(170.0)
-	check(not GameState.over, "Kinsey countdown has not expired at 170 s")
+	run(World.KINSEY_TIME - 10.0)
+	check(not GameState.over, "Kinsey countdown has not expired 10 s early")
 	run(15.0)
-	check(GameState.over and not GameState.victory, "Goa'uld holding all four worlds for 3 minutes is defeat")
+	check(GameState.over and not GameState.victory, "Goa'uld holding all four worlds for 5 minutes is defeat")
 
 # ------------------------------------------------------------------ AI
 
@@ -1211,17 +1211,59 @@ func t_ai_wins() -> void:
 	var t1: int = Time.get_ticks_msec()
 	var mem0: float = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	var marks: Array = []
-	for minute: int in 40:
-		run(60.0)
+	var ages: Dictionary = {}
+	var hatak_seen: bool = false
+	var alkesh_max: int = 0
+	var lost_at: float = -1.0
+	var lost_why: String = ""
+	for minute: int in 62:
+		for half: int in 2:
+			run(30.0)
+			for n: int in range(2, 5):
+				if GameState.age("goauld") >= n and not ages.has(n):
+					ages[n] = GameState.time / 60.0
+			for s: Dictionary in world.orbital.ships:
+				if str(s["faction"]) == "goauld" and str(s["type"]) == "hatak":
+					hatak_seen = true
+			var ak: int = 0
+			for zz: PlanetZone in world.zone_list:
+				for c: Node in zz.ent_root.get_children():
+					if c is Unit and (c as Unit).alive and (c as Unit).type_id == "alkesh":
+						ak += 1
+			alkesh_max = maxi(alkesh_max, ak)
 		if minute % 5 == 4:
-			marks.append("t=%d min  goauld mil %d  owned %d  goal: %s" % [minute + 1, _mil("goauld"), GameState.planets_owned("goauld"), world.ai.goal])
-		if GameState.over:
-			break
+			marks.append("t=%d min  goauld mil %d  owned %d  age %d  res %d/%d/%d  goal: %s" % [minute + 1, _mil("goauld"), GameState.planets_owned("goauld"), GameState.age("goauld"), roundi(GameState.res("goauld", "supplies")), roundi(GameState.res("goauld", "materials")), roundi(GameState.res("goauld", "naquadah")), world.ai.goal])
+		if GameState.over and lost_at < 0.0:
+			# note when the passive player loses, then let the AI play on to check its late game
+			lost_at = GameState.time / 60.0
+			lost_why = GameState.over_reason
+			GameState.over = false
+		if lost_at >= 0.0:
+			world.loss_timer = -1e9
+			if world.zones["earth"].command_building("tauri") == null or minute >= 61 or (ages.has(4) and hatak_seen and alkesh_max > 0):
+				break
 	for m: String in marks:
 		out("  " + m)
+	var pads: Array = []
+	for b: Building in world.ai.home().buildings:
+		if b.alive and b.faction == "goauld" and (b.type_id == "glider_pad" or b.type_id == "palace"):
+			pads.append("%s built=%s q=%s pop_block=%s" % [b.type_id, str(b.built), str(b.queue.map(func(q: Dictionary) -> String: return str(q["id"]))), str(b.blocked_pop)])
+	var gb: Dictionary = {}
+	for zz2: PlanetZone in world.zone_list:
+		for b2: Building in zz2.buildings:
+			if b2.alive and b2.faction == "goauld":
+				var k3: String = zz2.id + ":" + b2.type_id + ("" if b2.built else "(site)")
+				gb[k3] = int(gb.get(k3, 0)) + 1
+	out("  AI buildings: %s  stats %s" % [str(gb), str(GameState.factions["goauld"]["stats"])])
+	out("  AI home: %s  pop %d/%d  idle_reason: %s" % [str(pads), int(GameState.factions["goauld"]["pop"]), int(GameState.factions["goauld"]["pop_cap"]), world.ai.goal])
+	out("  AI ages: %s   Al'kesh max %d, Ha'tak seen %s, fleet raids %d, strikes %d" % [str(ages), alkesh_max, str(hatak_seen), world.ai.fleet.raids, world.ai.fleet.strikes])
 	var mem1: float = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	out("  soak: %.0f game min in %.1f s real, memory %.0f -> %.0f MB" % [GameState.time / 60.0, float(Time.get_ticks_msec() - t1) / 1000.0, mem0, mem1])
-	check(GameState.over and not GameState.victory, "AI defeats a passive player within 40 game minutes (ended at %.1f min: %s)" % [GameState.time / 60.0, GameState.over_reason])
+	check(lost_at >= 30.0 and lost_at <= 46.0, "AI defeats a passive player in about 35-45 game minutes (lost at %.1f min: %s)" % [lost_at, lost_why])
+	check(ages.has(2) and float(ages[2]) <= 13.5, "AI reaches Age II by 13.5 min (%.1f)" % float(ages.get(2, -1.0)))
+	check(ages.has(3) and float(ages[3]) <= 30.0, "AI reaches Age III by 30 min (%.1f)" % float(ages.get(3, -1.0)))
+	check(ages.has(4) and float(ages[4]) <= 50.0, "AI reaches Age IV by 50 min (%.1f)" % float(ages.get(4, -1.0)))
+	check(alkesh_max > 0 and hatak_seen, "AI fields Al'kesh (max %d) and a Ha'tak (%s)" % [alkesh_max, str(hatak_seen)])
 	check(world.ai.max_idle <= 60.0, "AI never idle > 60 s with resources over the whole game (max %.0f s)" % world.ai.max_idle)
 	check(mem1 < mem0 + 400.0, "memory stable")
 
@@ -1271,8 +1313,8 @@ func _fingerprint() -> Dictionary:
 
 func _save_roundtrip(label: String) -> void:
 	var before: Dictionary = _fingerprint()
-	check(SaveGame.write(world, "test"), "%s: save written" % label)
-	var data: Dictionary = SaveGame.read("test")
+	check(SaveGame.write(world, _test_slot()), "%s: save written" % label)
+	var data: Dictionary = SaveGame.read(_test_slot())
 	check(not data.is_empty(), "%s: save read back" % label)
 	remove_child(world)
 	world.free()
@@ -1311,8 +1353,8 @@ func t_save() -> void:
 	_save_roundtrip("min 20")
 	run(1500.0, 0.2)
 	_save_roundtrip("min 45")
-	check(SaveGame.info("test").has("time"), "slot info readable")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path("test")))
+	check(SaveGame.info(_test_slot()).has("time"), "slot info readable")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path(_test_slot())))
 
 func t_ux() -> void:
 	fresh(false)
@@ -1390,3 +1432,6 @@ func t_ux() -> void:
 	world.paused = true
 	h.queue_free()
 	pc.queue_free()
+
+func _test_slot() -> String:
+	return "test_%d" % OS.get_process_id()

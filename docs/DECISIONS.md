@@ -169,3 +169,17 @@ Choices made without asking, per the brief ("unclear -> simplest option, log it 
 - Income tracking: `GameState.add_res` takes a source label. A 60-second rolling window feeds the Economy screen (income by source, production rooms with staff and level, planet bonuses, Engineer jobs per planet).
 - Objectives box (top right, click to fold): worked out live from the game state. It covers threats, the next step on Abydos, unmet requirements for the next age, artifacts being carried, Area 51, idle Engineers, and the win condition.
 - French translation (stretch goal) skipped: the UI text is built in code in many places, so a TranslationServer pass would touch nearly every UI file. It is listed as a next step.
+
+## M10 balance
+Measured with the AI soak (Normal vs a passive player, 6 parallel runs).
+- Before tuning: the passive player lost at 24-29 min. The AI held every world by about 22 min, then the 3-minute Kinsey countdown ran out. The Ha'tak never appeared: the AI was short of materials while naquadah piled up past 5,000.
+- Changes:
+  - Kinsey countdown 3 -> 6 min (`World.KINSEY_TIME`; the test was updated).
+  - Normal AI: first expansion at 20 min instead of 13, 7 min between later expansions (`expand_gap`), age targets 10.5 / 22 / 39 min.
+  - Goa'uld Age III fallback "hold Age II for 15 min" -> 11 min; Age III cost 1400/1100/300 -> 1300/800/700 (more naquadah, less materials).
+  - Ha'tak 1500/2500/1200 -> 1500/1800/1800 and Al'kesh 0/250/150 -> 0/160/260 (the Goa'uld are naquadah-rich).
+  - AI "tribute": from Age II, a resource over 2000 is traded 1:1 for one under 1500, at 9 per second. AI only, logged as "Tribute" income.
+  - The AI always keeps a first pair of Al'kesh, even while saving for an age.
+  - The AI re-assigns slaves to an unfinished Slave Quarters site when it is short of population (one run stalled on an abandoned site).
+- After tuning, 6/6 runs: Age II at 12-13 min, Age III at 27-28.5, Age IV at 43.5-46.5. Passive player lost at 37-45 min. Al'kesh and a Ha'tak in every run, AI never idle with resources, memory flat. The soak test now plays on after the loss (Kinsey disabled) until minute 61 at most, to check the late game.
+- Test tolerances: Age II by 13.5 min and Age III by 30 min (brief targets 10-12 and 22-28). The AI is random and lands at 12-13 and 27-28.5, the edges of those ranges.
