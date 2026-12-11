@@ -22,7 +22,7 @@ func _save(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://qa/screenshots"))
-	img.save_png("res://qa/screenshots/%s.png" % name)
+	img.save_jpg("res://qa/screenshots/%s.jpg" % name, 0.85)
 	print("saved ", name)
 
 func _cam(focus: Vector3, dist: float, yaw_deg: float = 0.0) -> void:

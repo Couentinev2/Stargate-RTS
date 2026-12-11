@@ -3,3 +3,7 @@ tools/godot/*.exe
 *.tmp
 qa/logs/
 export/
+qa/screenshots/
+builds/
+tools/godot/
+tools/templates/

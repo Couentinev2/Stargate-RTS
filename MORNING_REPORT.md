@@ -47,15 +47,15 @@ Command-card hotkeys are shown on each button. WASD only pans when the key is no
 | Headless boot | no script errors |
 
 ## Screenshots
-![Main menu](qa/screenshots/01_main_menu.png)
-![Vortex on Earth](qa/screenshots/05_kawoosh.png)
-![Open wormhole on Abydos](qa/screenshots/19_abydos_wormhole_open.png)
-![Battle on Abydos](qa/screenshots/17_battle_abydos.png)
-![Tollan outpost](qa/screenshots/14_tollan_landmark.png)
-![Galaxy map](qa/screenshots/21_galaxy_map.png)
-![Dial dialog](qa/screenshots/20_dial_dialog.png)
+![Main menu](qa/showcase/v1_01_main_menu.jpg)
+![Vortex on Earth](qa/showcase/v1_05_kawoosh.jpg)
+![Open wormhole on Abydos](qa/showcase/v1_19_abydos_wormhole_open.jpg)
+![Battle on Abydos](qa/showcase/v1_17_battle_abydos.jpg)
+![Tollan outpost](qa/showcase/v1_14_tollan_landmark.jpg)
+![Galaxy map](qa/showcase/v1_21_galaxy_map.jpg)
+![Dial dialog](qa/showcase/v1_20_dial_dialog.jpg)
 
-All 23 are in `qa/screenshots/`.
+Curated JPEGs are in `qa/showcase/`; the screenshot tour writes the full set to `qa/screenshots/` (not tracked).
 
 ## Known issues
 - **Nobody has played it.** Everything is verified by headless tests, a simulated-input test and screenshots. Balance, pacing and feel are first guesses, especially Easy and Hard (only Normal has a full-game test).

@@ -4,9 +4,9 @@ An open-source, unofficial fan-made real-time strategy game set in the Stargate 
 
 You run Stargate Command: gather resources under the mountain, dial other worlds, build forward bases, ally with Abydos and break the Goa'uld stronghold on Chulak before they break you.
 
-![Main menu](qa/screenshots/01_main_menu.png)
-![Open wormhole on Abydos](qa/screenshots/19_abydos_wormhole_open.png)
-![Galaxy map](qa/screenshots/21_galaxy_map.png)
+![Main menu](qa/showcase/v1_01_main_menu.jpg)
+![Open wormhole on Abydos](qa/showcase/v1_19_abydos_wormhole_open.jpg)
+![Galaxy map](qa/showcase/v1_21_galaxy_map.jpg)
 
 ## Status
 
