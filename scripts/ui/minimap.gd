@@ -137,6 +137,18 @@ class Overlay extends Control:
 			if not u.alive or not (u.faction == "tauri" or z.is_visible_at(u.position)):
 				continue
 			draw_circle(mm.to_map(z, u.position), 2.0, _col(u.faction))
+		# artifacts: gold diamonds once the spot has been explored (always while we carry one)
+		for a: Artifact in z.artifacts:
+			if not a.alive:
+				continue
+			var mine: bool = a.carrier != null and is_instance_valid(a.carrier) and a.carrier.faction == "tauri"
+			if not mine and not z.is_explored_at(a.position):
+				continue
+			var ap: Vector2 = mm.to_map(z, a.position)
+			var col: Color = Color(0.6, 0.6, 0.6) if a.wreck else a.color().lightened(0.2)
+			var pulse: float = 3.2 + sin(float(Time.get_ticks_msec()) * 0.006) * 0.8
+			draw_colored_polygon(PackedVector2Array([ap + Vector2(0, -pulse), ap + Vector2(pulse, 0), ap + Vector2(0, pulse), ap + Vector2(-pulse, 0)]), col)
+			draw_polyline(PackedVector2Array([ap + Vector2(0, -pulse - 1), ap + Vector2(pulse + 1, 0), ap + Vector2(0, pulse + 1), ap + Vector2(-pulse - 1, 0), ap + Vector2(0, -pulse - 1)]), Color(0, 0, 0, 0.7), 1.0)
 		# gate
 		var g: Vector2 = mm.to_map(z, z.gate_pos)
 		var gate: Stargate = z.gate

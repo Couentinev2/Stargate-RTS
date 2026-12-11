@@ -318,3 +318,46 @@ static func scatter_props(z: PlanetZone, ctx: Dictionary, biome: String) -> void
 			"storm": gm.set_shader_parameter("color", Color(0.22, 0.4, 0.34))
 			"desert": gm.set_shader_parameter("color", Color(0.62, 0.55, 0.3))
 		_mm(z, _tuft_mesh(), gm, tufts, 130.0)
+
+# ------------------------------------------------------------------ artifact sites
+
+## Props around a fixed artifact site. Kept outside a 2.5 m ring so the item stays reachable.
+static func artifact_site(z: PlanetZone, p: Vector3, kind: String) -> void:
+	if GameState.headless:
+		return
+	var n: Node3D = _node(z, z.ground(p.x, p.z), float(absi(hash(z.id + kind)) % 628) * 0.01)
+	var gold: Material = Kit.mat("g_gold", Color(0.95, 0.7, 0.24), 0.26, 1.0)
+	var stone: Material = Kit.tmat("site_stone", "sandstone", Color(0.8, 0.72, 0.6), 0.2)
+	var dark: Material = Kit.mat("site_dark", Color(0.14, 0.12, 0.1), 0.9)
+	match kind:
+		"cache":
+			for i: int in 5:
+				var a: float = TAU * float(i) / 5.0
+				Kit.box(n, Vector3(1.1, 0.8, 0.8), Vector3(cos(a) * 3.4, 0.4, sin(a) * 3.4), Kit.mat("site_chest", Color(0.35, 0.28, 0.2), 0.6, 0.3), Vector3(0, rad_to_deg(a), 0))
+				Kit.box(n, Vector3(1.15, 0.12, 0.85), Vector3(cos(a) * 3.4, 0.82, sin(a) * 3.4), gold, Vector3(0, rad_to_deg(a), 0))
+			Kit.cyl(n, 2.4, 0.12, Vector3(0, 0.05, 0), Kit.tmat("site_floor", "volcanic_rock", Color(0.5, 0.46, 0.42), 0.3), 16)
+			Kit.torus(n, 2.3, 2.5, Vector3(0, 0.12, 0), gold, Vector3.ZERO, 32)
+		"ruins":
+			for i: int in 6:
+				var a2: float = TAU * float(i) / 6.0
+				var h: float = 1.0 + float((i * 7) % 4) * 0.9
+				Kit.cyl(n, 0.45, h, Vector3(cos(a2) * 4.0, h * 0.5, sin(a2) * 4.0), stone, 8)
+				if i % 2 == 0:
+					Kit.box(n, Vector3(1.4, 0.4, 0.9), Vector3(cos(a2) * 5.0, 0.2, sin(a2) * 5.0 + 0.6), stone, Vector3(0, 30.0 * float(i), 12))
+			Kit.box(n, Vector3(2.0, 0.5, 1.2), Vector3(0, 0.25, 0), stone)
+		"crash":
+			Kit.cyl(n, 4.5, 0.06, Vector3(0, 0.03, 0), Kit.mat("site_scorch", Color(0.06, 0.05, 0.05), 1.0), 18)
+			var hull: Material = Kit.mat("glider_hull", Color(0.58, 0.5, 0.36), 0.45, 0.8)
+			Kit.box(n, Vector3(5.0, 0.15, 1.4), Vector3(3.4, 0.4, -1.0), hull, Vector3(0, 30, 18))
+			Kit.box(n, Vector3(1.8, 0.7, 2.6), Vector3(-3.2, 0.3, 1.4), hull, Vector3(12, -20, -8))
+			Kit.sphere(n, 0.6, Vector3(-3.0, 0.6, 2.4), dark, Vector3(1, 0.6, 1))
+		"teltak":
+			var hull2: Material = Kit.mat("teltak_hull", Color(0.62, 0.54, 0.4), 0.4, 0.85)
+			Kit.cyl(n, 0.06, 0.06, Vector3.ZERO, dark, 4)
+			Kit.cyl(n, 6.0, 0.06, Vector3(0, 0.03, 0), Kit.mat("site_scorch", Color(0.06, 0.05, 0.05), 1.0), 18)
+			Kit.box(n, Vector3(4.0, 2.4, 9.0), Vector3(5.5, 1.0, 0), hull2, Vector3(4, 8, -10))
+			Kit.pyramid(n, 4.0, 1.6, 3.0, Vector3(5.6, 1.1, 5.6), hull2, 0.3, 0.2)
+			Kit.box(n, Vector3(3.0, 0.3, 5.0), Vector3(-4.6, 0.2, 2.0), hull2, Vector3(0, -30, 10))
+			for i: int in 3:
+				Kit.box(n, Vector3(0.12, 1.6, 0.12), Vector3(5.0 + float(i) * 0.4, 2.6, -3.0), gold, Vector3(20, 0, 10))
+	Kit.no_shadow(n)

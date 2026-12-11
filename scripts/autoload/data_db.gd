@@ -6,6 +6,7 @@ var buildings: Dictionary = {}
 var planets: Dictionary = {}
 var planet_order: Array = []
 var research: Dictionary = {}
+var artifacts: Dictionary = {}
 var upgrades: Dictionary = {}
 var lore: Dictionary = {}
 
@@ -33,6 +34,7 @@ func reload() -> void:
 	research = _load("res://data/research.json")
 	upgrades = _load("res://data/upgrades.json")
 	lore = _load("res://data/lore.json")
+	artifacts = _load("res://data/artifacts.json")
 	for id: String in units:
 		units[id]["id"] = id
 	for id: String in buildings:

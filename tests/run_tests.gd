@@ -69,7 +69,7 @@ func spawn(type: String, faction: String, zone_id: String, p: Vector3) -> Unit:
 func count(zone_id: String, faction: String, type: String = "") -> int:
 	var n: int = 0
 	for u: Unit in z(zone_id).units:
-		if u.alive and u.faction == faction and (type == "" or u.type_id == type):
+		if u.alive and u.faction == faction and (type == "" or u.type_id == type) and not u.is_guard:
 			n += 1
 	return n
 
@@ -79,7 +79,7 @@ func _run_all() -> void:
 		["gate", t_gate], ["iris", t_iris], ["kawoosh", t_kawoosh], ["discovery", t_discovery],
 		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
 		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
-		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["ai_wins", t_ai_wins],
+		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ai_wins", t_ai_wins],
 	]
 	var t0: int = Time.get_ticks_msec()
 	for t: Array in tests:
@@ -198,6 +198,123 @@ func t_planet_bonus() -> void:
 	GameState.set_planet_owner("heliopolis", "tauri")
 	check(is_equal_approx(GameState.research_speed("tauri"), 1.25), "Heliopolis: research 25% faster")
 	check(GameState.bonus_lines("tauri").size() >= 2, "bonuses listed for the tooltip")
+
+func _art(t: String, planet: String = "") -> Artifact:
+	for a: Artifact in world.artifacts:
+		if a.alive and a.type == t and (planet == "" or a.zone.id == planet):
+			return a
+	return null
+
+func t_artifacts() -> void:
+	fresh(false)
+	GameState.factions["tauri"]["res"] = {"supplies": 5000.0, "materials": 5000.0, "naquadah": 5000.0}
+	# every artifact an age needs has a fixed, guaranteed source
+	var fixed: Dictionary = {}
+	for site: Dictionary in DataDB.artifacts["sites"]:
+		fixed[str(site["artifact"])] = true
+	for t: String in ["staff_weapon", "zat", "glider_wreckage", "hyperdrive_core", "cartouche_rubbing", "naq_sample", "healing_device", "repository_tablet"]:
+		check(fixed.has(t) and _art(t) != null, "guaranteed source for %s" % t)
+	var guarded: int = 0
+	for u: Unit in world.all_units("goauld"):
+		if u.is_guard:
+			guarded += 1
+	check(guarded >= 15, "artifact sites are guarded (%d guards)" % guarded)
+	# pickup and slowdown
+	var ab: PlanetZone = z("abydos")
+	var rub: Artifact = _art("cartouche_rubbing")
+	var r: Unit = spawn("rifleman", "tauri", "abydos", rub.position + Vector3(6, 0, 0))
+	r.order_pickup(rub)
+	run_until(func() -> bool: return rub.carrier == r, 10.0)
+	check(rub.carrier == r and r.carrying == rub, "infantry picks up an artifact")
+	check(is_equal_approx(r.speed_mult, 0.7), "carrier is 30% slower")
+	r.order_stop()
+	# can't attack while carrying
+	var j: Unit = spawn("jaffa", "goauld", "abydos", r.position + Vector3(8, 0, 0))
+	j.stance = Unit.STANCE_HOLD_FIRE
+	var jhp: float = j.hp
+	r.order_attack(j)
+	run(3.0)
+	check(j.hp >= jhp - 0.01 and r.state != Unit.S.ATTACK, "carrier cannot attack")
+	j.die(null)
+	# drop on death
+	var dpos: Vector3 = r.position
+	r.take_damage(9999.0, null)
+	run(0.2)
+	check(rub.carrier == null and rub.on_ground() and rub.position.distance_to(dpos) < 1.0, "carrier killed: artifact dropped on the spot")
+	# delivery: through the gate to Earth, to the Research Lab
+	var lab: Building = world.place_near("research_lab", "tauri", z("earth"), Vector3(12, 0, 12), true)
+	var r2: Unit = spawn("rifleman", "tauri", "abydos", rub.position + Vector3(3, 0, 2))
+	r2.order_pickup(rub)
+	var ok: bool = run_until(func() -> bool: return GameState.artifact_known("cartouche_rubbing"), 240.0)
+	check(ok, "artifact carried through the gate and delivered to the Research Lab")
+	check(r2.zone.id == "earth" and r2.carrying == null and r2.speed_mult == 1.0, "carrier on Earth, empty-handed, full speed again")
+	check(not is_instance_valid(rub) or not rub.alive, "delivered artifact removed from the world")
+	# duplicate converts to resources
+	var n0: float = GameState.res("tauri", "naquadah")
+	var dup: Artifact = world.spawn_artifact("cartouche_rubbing", z("earth"), lab.position + Vector3(0, 0, lab.radius + 3.0))
+	var r3: Unit = spawn("rifleman", "tauri", "earth", dup.position + Vector3(1, 0, 0))
+	r3.order_pickup(dup)
+	run_until(func() -> bool: return int(GameState.artifacts.get("cartouche_rubbing", 0)) >= 2, 30.0)
+	check(int(GameState.artifacts.get("cartouche_rubbing", 0)) == 2 and GameState.res("tauri", "naquadah") - n0 >= 39.0, "duplicate converted (+%d Naquadah)" % int(GameState.res("tauri", "naquadah") - n0))
+	# research unlocked by an artifact
+	var sw: Artifact = _art("staff_weapon")
+	var r4: Unit = spawn("rifleman", "tauri", "earth", lab.position + Vector3(0, 0, lab.radius + 3.0))
+	sw.get_parent().remove_child(sw)
+	z("earth").ent_root.add_child(sw)
+	sw._enter(z("earth"))
+	sw.position = r4.position + Vector3(1, 0, 0)
+	check(lab.queue_tech("research", "plasma_analysis") != "", "Plasma Weapon Analysis locked without the staff weapon")
+	r4.order_pickup(sw)
+	run_until(func() -> bool: return GameState.flags.has("artifact_staff_weapon"), 30.0)
+	check(lab.queue_tech("research", "plasma_analysis").begins_with("Requires Age III"), "staff weapon delivered: research needs Age III")
+	GameState.factions["tauri"]["age"] = 3
+	check(lab.queue_tech("research", "plasma_analysis") == "", "Plasma Weapon Analysis queued")
+	run(95.0)
+	check(GameState.building_locked("tauri", "plasma_turret") == "", "Plasma Turret unlocked")
+	# AI: guards go for a carrier, and bring a dropped site artifact home
+	var tl: PlanetZone = z("tollan")
+	var zat: Artifact = _art("zat", "tollan")
+	var home: Vector3 = zat.home_pos
+	var thief: Unit = spawn("rifleman", "tauri", "tollan", home + Vector3(2, 0, 0))
+	thief.stance = Unit.STANCE_HOLD_FIRE
+	zat.attach(thief)
+	thief.max_hp = 99999.0
+	thief.hp = 99999.0
+	run(1.5)
+	var hunting: int = 0
+	for g: Unit in tl.units_near(home, 30.0):
+		if g.faction == "goauld" and g.target == thief:
+			hunting += 1
+	check(hunting >= 2, "Goa'uld guards go after the carrier (%d)" % hunting)
+	zat.drop(home + Vector3(14, 0, 6))
+	thief.die(null)
+	var back: bool = run_until(func() -> bool: return zat.at_home() and zat.carrier == null, 60.0)
+	check(back, "Goa'uld return a dropped artifact to its site")
+	# glider wreck salvage
+	var gl: Unit = spawn("glider", "goauld", "abydos", ab.gate_pos + ab.gate_dir * 40.0)
+	var shooter: Unit = spawn("missile", "tauri", "abydos", ab.gate_pos + ab.gate_dir * 30.0)
+	gl.take_damage(9999.0, shooter)
+	run(0.2)
+	var wr: Artifact = null
+	for a: Artifact in world.artifacts:
+		if a.alive and a.wreck:
+			wr = a
+	check(wr != null, "a downed Death Glider leaves a wreck")
+	if wr != null:
+		var eng: Unit = spawn("engineer", "tauri", "abydos", wr.position + Vector3(4, 0, 0))
+		eng.order_salvage(wr)
+		run(26.0)
+		check(not wr.wreck and wr.carrier == eng, "Engineers salvage the wreck (20 s) and pick up the Wreckage")
+	# zat stun
+	GameState.flags["research_zat_sidearms"] = true
+	var sr: Unit = spawn("rifleman", "tauri", "heliopolis", z("heliopolis").gate_pos + Vector3(30, 0, 30))
+	var tgt: Unit = spawn("jaffa", "goauld", "heliopolis", sr.position + Vector3(10, 0, 0))
+	tgt.stance = Unit.STANCE_HOLD_FIRE
+	tgt.max_hp = 9999.0
+	tgt.hp = 9999.0
+	sr.order_attack(tgt)
+	var stunned: bool = run_until(func() -> bool: return tgt.stun_t > 0.0, 6.0, 0.05)
+	check(stunned, "Zat Sidearms: rifle hits stun")
 
 func t_movement() -> void:
 	fresh(false)
@@ -570,7 +687,7 @@ func t_winloss() -> void:
 func _mil(faction: String) -> int:
 	var n: int = 0
 	for u: Unit in world.all_units(faction):
-		if not u.worker:
+		if not u.worker and not u.is_guard:
 			n += 1
 	return n
 

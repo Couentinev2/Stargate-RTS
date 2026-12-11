@@ -19,6 +19,7 @@ var victory: bool = false
 var over_reason: String = ""
 var headless: bool = false
 var res_mult: Dictionary = {"tauri": 1.0, "goauld": 1.0}
+var artifacts: Dictionary = {}   # artifact type -> times delivered to Earth
 
 func _ready() -> void:
 	headless = DisplayServer.get_name() == "headless"
@@ -31,6 +32,7 @@ func reset(diff: int) -> void:
 	victory = false
 	over_reason = ""
 	flags = {}
+	artifacts = {}
 	res_mult = {"tauri": 1.0, "goauld": [0.8, 1.0, 1.3][clampi(diff, 0, 2)]}
 	factions = {
 		"tauri": _new_faction(300, 300, 0),
@@ -47,7 +49,7 @@ func _new_faction(s: int, m: int, n: int) -> Dictionary:
 		"pop": 0, "pop_cap": 0,
 		"upgrades": {},
 		"age": 1,
-		"stats": {"trained": 0, "lost": 0, "kills": 0, "gathered": 0.0, "buildings_lost": 0},
+		"stats": {"trained": 0, "lost": 0, "kills": 0, "gathered": 0.0, "buildings_lost": 0, "artifacts": 0},
 	}
 
 func res(faction: String, kind: String) -> float:
@@ -100,8 +102,19 @@ func bonus_faction(planet: String) -> String:
 	return ""
 
 ## Multiplier on research and age-advance speed from held planets.
+## Research and age costs after Alien Languages (20% cheaper).
+func research_cost(faction: String, cost: Dictionary) -> Dictionary:
+	if faction != "tauri" or not flags.has("research_alien_languages"):
+		return cost
+	var out: Dictionary = {}
+	for k: String in cost:
+		out[k] = int(round(float(cost[k]) * 0.8))
+	return out
+
 func research_speed(faction: String) -> float:
 	var m: float = 1.0
+	if faction == "tauri" and flags.has("research_alien_languages"):
+		m += 0.2
 	for id: String in planets:
 		if bonus_faction(id) == faction:
 			m += float(DataDB.planets[id].get("bonus", {}).get("research_speed", 0.0))
@@ -118,6 +131,17 @@ func bonus_lines(faction: String) -> PackedStringArray:
 			if int(pd.get("funding_per_min", 0)) > 0 and faction == "tauri":
 				out.append("%s: +%d Supplies / min (funding)" % [str(pd["name"]), int(pd["funding_per_min"])])
 	return out
+
+func artifact_known(t: String) -> bool:
+	return int(artifacts.get(t, 0)) > 0
+
+## Distinct artifact types delivered to Earth.
+func artifact_types_delivered() -> int:
+	var n: int = 0
+	for t: String in artifacts:
+		if int(artifacts[t]) > 0:
+			n += 1
+	return n
 
 func age(faction: String) -> int:
 	return int(factions[faction].get("age", 1)) if factions.has(faction) else 1

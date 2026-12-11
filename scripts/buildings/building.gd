@@ -144,8 +144,10 @@ func queue_tech(kind: String, id: String) -> String:
 			return "Already researched"
 		var req: String = str(d.get("requires", ""))
 		if req != "" and not GameState.flags.has(req):
-			return "Requirement not met"
-		if GameState.stage(str(d["reveals"])) >= GameState.STAGE_KNOWN:
+			return str(d.get("requires_text", "Requirement not met"))
+		if GameState.age(faction) < int(d.get("age", 1)):
+			return "Requires Age %s" % GameState.AGE_ROMAN[int(d.get("age", 1))]
+		if d.has("reveals") and GameState.stage(str(d["reveals"])) >= GameState.STAGE_KNOWN:
 			return "Address already known"
 		for q: Dictionary in queue:
 			if str(q["kind"]) == "research":
@@ -153,13 +155,14 @@ func queue_tech(kind: String, id: String) -> String:
 	else:
 		if GameState.has_upgrade(faction, id) or GameState.flags.has("upgrading_%s_%s" % [faction, id]):
 			return "Already developed"
-	if not GameState.spend(faction, d["cost"]):
+	var cost: Dictionary = GameState.research_cost(faction, d["cost"]) if kind == "research" else d["cost"]
+	if not GameState.spend(faction, cost):
 		return "Not enough resources"
 	if kind == "research":
 		GameState.flags["researching_" + id] = true
 	else:
 		GameState.flags["upgrading_%s_%s" % [faction, id]] = true
-	queue.append({"kind": kind, "id": id, "time": float(d["time"]), "t": 0.0, "cost": d["cost"]})
+	queue.append({"kind": kind, "id": id, "time": float(d["time"]), "t": 0.0, "cost": cost})
 	return ""
 
 ## Queue the next production level. Returns "" or the reason it failed.
@@ -311,7 +314,10 @@ func _complete(q: Dictionary) -> void:
 			var rd: Dictionary = DataDB.research[str(q["id"])]
 			GameState.flags.erase("researching_" + str(q["id"]))
 			GameState.flags["research_" + str(q["id"])] = true
-			GameState.discover(str(rd["reveals"]), GameState.STAGE_KNOWN, "Research complete.")
+			if rd.has("reveals"):
+				GameState.discover(str(rd["reveals"]), GameState.STAGE_KNOWN, "Research complete.")
+			else:
+				GameState.world.apply_research(str(q["id"]))
 			EventBus.research_done.emit(str(q["id"]))
 		"upgrade":
 			GameState.flags.erase("upgrading_%s_%s" % [faction, str(q["id"])])

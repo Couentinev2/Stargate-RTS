@@ -128,7 +128,7 @@ func _update_knowledge() -> void:
 			observers = 1
 		else:
 			for u: Unit in z.units:
-				if u.faction == FACTION and u.alive and not u.in_transit:
+				if u.faction == FACTION and u.alive and not u.in_transit and not u.is_guard:
 					observers += 1
 					if observers <= 14:
 						for e: Entity in z.enemies_near(u.position, u.sight + 6.0, FACTION):
@@ -378,7 +378,7 @@ func military() -> Array:
 	var out: Array = []
 	for z: PlanetZone in world.zone_list:
 		for u: Unit in z.units:
-			if u.faction == FACTION and u.alive and not u.worker:
+			if u.faction == FACTION and u.alive and not u.worker and not u.is_guard:
 				out.append(u)
 	return out
 
@@ -464,7 +464,7 @@ func _production() -> void:
 func _pool() -> Array:
 	var out: Array = []
 	for u: Unit in home().units:
-		if u.faction == FACTION and u.alive and not u.worker and u.squad == null and not u.in_transit and u.state != Unit.S.GATE:
+		if u.faction == FACTION and u.alive and not u.worker and u.squad == null and not u.in_transit and u.state != Unit.S.GATE and not u.is_guard and u.carrying == null:
 			out.append(u)
 	return out
 

@@ -88,6 +88,9 @@ func _status(u: Unit) -> String:
 		Unit.S.GATHER: return "Gathering %s" % u.gather_kind.capitalize()
 		Unit.S.RETURN: return "Hauling %d %s" % [int(u.carry_amt), u.carry_kind.capitalize()]
 		Unit.S.BUILD: return "Constructing"
+		Unit.S.PICKUP: return "Picking up the %s" % u.art_target.display_name() if u.art_target != null and is_instance_valid(u.art_target) else "Picking up an artifact"
+		Unit.S.DELIVER: return "Carrying the %s to %s" % [u.carrying.display_name(), "the Research Lab" if u.faction == "tauri" else "its site"] if u.carrying != null else "Delivering"
+		Unit.S.SALVAGE: return "Salvaging the wreck (%d%%)" % int(100.0 * u.art_target.salvage_done / Artifact.SALVAGE_TIME) if u.art_target != null and is_instance_valid(u.art_target) else "Salvaging"
 		Unit.S.STAFF: return "Working at the %s" % str(u.staff_at.def["name"]) if u.staff_at != null and is_instance_valid(u.staff_at) else "Working"
 		Unit.S.GATE: return "Heading for the Stargate (%s)" % str(DataDB.planets[u.gate_dest]["name"]) if DataDB.planets.has(u.gate_dest) else "Heading for the Stargate"
 	return "Holding position" if u.hold else "Idle"
@@ -102,7 +105,12 @@ func _draw_unit(u: Unit) -> void:
 		_text(Vector2(104, 80), "Damage %d    Range %d    Reload %.1fs    Armor: %s" % [int(u.dmg), int(u.atk_range), u.cooldown, u.armor.capitalize()], 16)
 	else:
 		_text(Vector2(104, 80), "Unarmed    Armor: %s    Speed %.1f" % [u.armor.capitalize(), u.speed], 16)
-	_text(Vector2(104, 104), _status(u), 17, UiTheme.BLUE)
+	var st: String = _status(u)
+	if u.carrying != null and u.state != Unit.S.DELIVER:
+		st += "   [carrying the %s]" % u.carrying.display_name()
+	if u.stun_t > 0.0:
+		st = "Stunned"
+	_text(Vector2(104, 104), st, 17, UiTheme.BLUE)
 	draw_multiline_string(UiTheme.font_regular(), Vector2(8, 128), str(u.def.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, size.x - 16, 15, 2, UiTheme.DIM)
 
 func _draw_building(b: Building) -> void:

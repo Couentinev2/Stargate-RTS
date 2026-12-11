@@ -24,6 +24,7 @@ var subtitle_t: float = 0.0
 var overlay: Control
 var dial: DialDialog
 var galaxy: GalaxyMap
+var archive: ArchivePanel
 var menus: GameMenus
 var debug_label: Label
 var research_bar: ProgressBar
@@ -55,6 +56,9 @@ func setup(w: World, c: PlayerController) -> void:
 	galaxy = GalaxyMap.new()
 	root.add_child(galaxy)
 	galaxy.setup(self)
+	archive = ArchivePanel.new()
+	root.add_child(archive)
+	archive.setup(self)
 	menus = GameMenus.new()
 	root.add_child(menus)
 	menus.setup(self)
@@ -66,7 +70,7 @@ func setup(w: World, c: PlayerController) -> void:
 			galaxy.flash_planet(id))
 
 func modal_open() -> bool:
-	return dial.visible or galaxy.visible or menus.any_open()
+	return dial.visible or galaxy.visible or archive.visible or menus.any_open()
 
 # ------------------------------------------------------------------ construction
 
@@ -148,6 +152,15 @@ func _build_top_bar() -> void:
 	gb.focus_mode = Control.FOCUS_NONE
 	gb.pressed.connect(func() -> void: toggle_galaxy())
 	hb.add_child(gb)
+	var ab: Button = Button.new()
+	ab.text = "ARCHIVE [F6]"
+	ab.icon = Kit.icon("archive")
+	ab.expand_icon = true
+	ab.custom_minimum_size = Vector2(150, 0)
+	ab.focus_mode = Control.FOCUS_NONE
+	ab.tooltip_text = "Alien artifacts found and still to find."
+	ab.pressed.connect(func() -> void: toggle_archive())
+	hb.add_child(ab)
 	var mb: Button = Button.new()
 	mb.text = "MENU"
 	mb.focus_mode = Control.FOCUS_NONE
@@ -267,6 +280,13 @@ func _on_subtitle(text: String, duration: float) -> void:
 func open_dial_dialog(title: String, cb: Callable) -> void:
 	dial.open(title, cb)
 
+func toggle_archive() -> void:
+	if menus.any_open():
+		return
+	galaxy.close()
+	dial.close()
+	archive.toggle()
+
 func toggle_galaxy() -> void:
 	if menus.any_open():
 		return
@@ -274,6 +294,7 @@ func toggle_galaxy() -> void:
 		galaxy.close()
 	else:
 		dial.close()
+		archive.close()
 		galaxy.open()
 
 func _cmd_pressed(i: int) -> void:
@@ -290,10 +311,15 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if ke.keycode == KEY_TAB or (ke.keycode == KEY_M and not controller.cam.blocked_keys.has(KEY_M)):
 			toggle_galaxy()
 			get_viewport().set_input_as_handled()
+		elif ke.keycode == KEY_F6:
+			toggle_archive()
+			get_viewport().set_input_as_handled()
 		elif ke.keycode == KEY_F9:
 			debug_label.visible = not debug_label.visible
 		elif ke.keycode == KEY_ESCAPE:
-			if galaxy.visible:
+			if archive.visible:
+				archive.close()
+			elif galaxy.visible:
 				galaxy.close()
 			elif dial.visible:
 				dial.close()

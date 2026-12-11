@@ -27,7 +27,8 @@ var gate: Node3D = null
 var gate_pos: Vector3 = Vector3.ZERO
 var gate_dir: Vector3 = Vector3(0, 0, 1)
 var poi: Dictionary = {}
-var sealed_rects: Array = []   # Earth sectors still behind blast doors
+var sealed_rects: Array = []
+var artifacts: Array = []      # Artifact nodes on this planet (on the ground or carried)   # Earth sectors still behind blast doors
 var env_preset: Dictionary = {}
 var decor: Node3D
 var ent_root: Node3D
@@ -465,6 +466,8 @@ func _apply_hit(h: Array) -> void:
 	var pos: Vector3 = target.position
 	if target.alive:
 		target.take_damage(float(h[4]), attacker)
+		if (h[6] as Dictionary).has("stun") and target.alive and not target.is_building:
+			target.stun(float(h[6]["stun"]))
 	var splash: float = float(h[5])
 	if splash > 0.0:
 		for e: Entity in enemies_near(pos, splash, str(h[2]), false):

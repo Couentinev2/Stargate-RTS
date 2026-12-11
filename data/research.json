@@ -1,14 +1,136 @@
 {
   "dialing_logs": {
-    "name": "Analyze Goa'uld Dialing Logs", "icon": "research", "hotkey": "G",
-    "cost": {"supplies": 300, "materials": 200, "naquadah": 0}, "time": 120,
-    "requires": "", "reveals": "chulak",
+    "name": "Analyze Goa'uld Dialing Logs",
+    "icon": "research",
+    "hotkey": "G",
+    "cost": {
+      "supplies": 300,
+      "materials": 200,
+      "naquadah": 0
+    },
+    "time": 120,
+    "requires": "",
+    "reveals": "chulak",
     "desc": "Sift recovered Goa'uld gate records for the address of Apophis's stronghold. Reveals Chulak."
   },
   "translate_cartouche": {
-    "name": "Translate the Cartouche", "icon": "research", "hotkey": "T",
-    "cost": {"supplies": 200, "materials": 100, "naquadah": 25}, "time": 90,
-    "requires": "cartouche", "reveals": "heliopolis",
-    "desc": "Decode the remaining cartouche panels from Abydos. Reveals Heliopolis. Needs a unit to have reached the cartouche."
+    "name": "Translate the Cartouche",
+    "icon": "research",
+    "hotkey": "T",
+    "cost": {
+      "supplies": 200,
+      "materials": 100,
+      "naquadah": 25
+    },
+    "time": 90,
+    "requires": "cartouche",
+    "reveals": "heliopolis",
+    "desc": "Decode the remaining cartouche panels from Abydos. Reveals Heliopolis. Needs a unit to have reached the cartouche.",
+    "requires_text": "Requires a unit to reach the Abydos cartouche"
+  },
+  "plasma_analysis": {
+    "name": "Plasma Weapon Analysis",
+    "icon": "research",
+    "hotkey": "P",
+    "cost": {
+      "supplies": 300,
+      "materials": 200,
+      "naquadah": 100
+    },
+    "time": 90,
+    "requires": "artifact_staff_weapon",
+    "requires_text": "Deliver a Staff Weapon",
+    "age": 3,
+    "desc": "Take a staff weapon apart and rebuild its plasma chamber as a fixed gun. Unlocks the Plasma Turret."
+  },
+  "zat_sidearms": {
+    "name": "Zat Sidearms",
+    "icon": "research",
+    "hotkey": "Z",
+    "cost": {
+      "supplies": 300,
+      "materials": 150,
+      "naquadah": 100
+    },
+    "time": 90,
+    "requires": "artifact_zat",
+    "requires_text": "Deliver a Zat'nik'tel",
+    "age": 3,
+    "desc": "Issue captured and copied zats to the teams. Rifleman and Engineer hits stun the target for a moment."
+  },
+  "field_medicine": {
+    "name": "Field Medicine",
+    "icon": "research",
+    "hotkey": "F",
+    "cost": {
+      "supplies": 250,
+      "materials": 100,
+      "naquadah": 50
+    },
+    "time": 75,
+    "requires": "artifact_healing_device",
+    "requires_text": "Deliver a Goa'uld Healing Device",
+    "age": 1,
+    "desc": "What the medical staff learned from the healing device. Tau'ri infantry recover 1.5 HP/s out of combat."
+  },
+  "naq_generator": {
+    "name": "Naquadah Generator",
+    "icon": "research",
+    "hotkey": "N",
+    "cost": {
+      "supplies": 200,
+      "materials": 300,
+      "naquadah": 100
+    },
+    "time": 90,
+    "requires": "artifact_naq_sample",
+    "requires_text": "Deliver a Naquadah Sample",
+    "age": 2,
+    "desc": "Build a working naquadah reactor from the refined sample. Unlocks the Generator Room (Age III)."
+  },
+  "alien_languages": {
+    "name": "Alien Languages",
+    "icon": "research",
+    "hotkey": "A",
+    "cost": {
+      "supplies": 300,
+      "materials": 100,
+      "naquadah": 50
+    },
+    "time": 90,
+    "requires": "artifact_repository_tablet",
+    "requires_text": "Deliver the Heliopolis tablet",
+    "age": 1,
+    "desc": "The four-race alphabet as a key to every other script. Research and age advances 20% cheaper and faster."
+  },
+  "x302_program": {
+    "name": "X-302 Program",
+    "icon": "research",
+    "hotkey": "X",
+    "cost": {
+      "supplies": 800,
+      "materials": 600,
+      "naquadah": 300
+    },
+    "time": 150,
+    "requires": "artifact_glider_wreckage",
+    "requires_text": "Deliver Death Glider Wreckage",
+    "age": 4,
+    "desc": "Marry glider parts to an Earth airframe. Needed for the X-302 at the Hangar."
+  },
+  "prometheus_project": {
+    "name": "Prometheus Project",
+    "icon": "research",
+    "hotkey": "O",
+    "cost": {
+      "supplies": 1200,
+      "materials": 1000,
+      "naquadah": 500
+    },
+    "time": 180,
+    "requires": "artifact_hyperdrive_core",
+    "requires_text": "Deliver a Goa'uld Hyperdrive Core",
+    "age": 4,
+    "desc": "Earth's first hyperspace-capable warship. Needed for the Prometheus at the Shipyard."
   }
 }

@@ -41,6 +41,8 @@ func _run() -> void:
 		await _units_test()
 	elif single == "economy":
 		await _economy_test()
+	elif single == "artifacts":
+		await _artifact_test()
 	elif single != "":
 		await _dev()
 	else:
@@ -140,6 +142,48 @@ func _economy_test() -> void:
 	_cam(Vector3(64, 0, 0), 60.0, 90.0)
 	await _wait(20)
 	await _save("dev_econ_sector_b")
+
+func _artifact_test() -> void:
+	w = main.world
+	w.enable_ai = false
+	await _wait(10)
+	for z: PlanetZone in w.zone_list:
+		z.reveal_all = true
+	var tl: PlanetZone = w.zones["tollan"]
+	var core: Artifact = null
+	for a: Artifact in w.artifacts:
+		if a.type == "hyperdrive_core":
+			core = a
+	w.set_active_zone("tollan")
+	_cam(core.position, 26.0, 30.0)
+	await _wait(40)
+	await _save("dev_art_teltak_site")
+	var ab: PlanetZone = w.zones["abydos"]
+	var rub: Artifact = null
+	for a: Artifact in w.artifacts:
+		if a.type == "cartouche_rubbing":
+			rub = a
+	w.set_active_zone("abydos")
+	_cam(rub.position, 60.0, 0.0)
+	await _wait(40)
+	await _save("dev_art_beam_far")
+	var team: Array = []
+	for i: int in 4:
+		team.append(w.spawn_unit("rifleman", "tauri", ab, rub.position + Vector3(4.0 + float(i) * 1.5, 0, 3.0)))
+	(team[0] as Unit).order_pickup(rub)
+	await _secs(3.0)
+	for u: Unit in team:
+		u.order_stop()
+	_cam(rub.position, 16.0, 20.0)
+	await _wait(20)
+	await _save("dev_art_carried")
+	GameState.artifacts["cartouche_rubbing"] = 1
+	GameState.artifacts["staff_weapon"] = 2
+	GameState.flags["artifact_staff_weapon"] = true
+	main.world.hud.toggle_archive()
+	await _wait(20)
+	await _save("dev_art_archive")
+	main.world.hud.toggle_archive()
 
 func _tour() -> void:
 	# 1. main menu

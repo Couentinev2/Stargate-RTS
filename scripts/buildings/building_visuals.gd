@@ -6,7 +6,7 @@ const HEIGHTS: Dictionary = {
 	"sgc_command": 6.5, "fob": 7.0, "quarters": 3.6, "supply_depot": 4.2, "field_kitchen": 3.6, "barracks": 5.0, "armory": 5.0,
 	"research_lab": 5.5, "mg_nest": 2.4, "palace": 20.0, "garrison": 9.0, "slave_quarters": 4.0, "storehouse": 5.0,
 	"slave_fields": 1.6, "training_grounds": 6.5, "glider_pad": 4.5, "staff_cannon": 5.0, "nagada_gate": 1.0,
-	"requisitions": 4.0, "fabrication": 4.6, "infirmary": 4.0, "naq_generator": 5.0,
+	"plasma_turret": 3.6, "requisitions": 4.0, "fabrication": 4.6, "infirmary": 4.0, "naq_generator": 5.0,
 }
 
 static func height_of(type: String) -> float:
@@ -304,6 +304,20 @@ static func build(type: String, faction: String, size: Vector2i) -> Node3D:
 			Kit.sphere(t2, 0.4, Vector3(0, 0.4, 0), _gdark(), Vector3(1, 1, 1.4))
 			Kit.cyl(t2, 0.14, 2.0, Vector3(0, 0.45, 1.1), _gold(), 8, 0.7, Vector3(90, 0, 0))
 			Kit.sphere(t2, 0.22, Vector3(0, 0.45, 2.15), _plasma(), Vector3(1, 1, 1.6))
+		"plasma_turret":
+			Kit.cyl(n, 1.8, 0.3, Vector3(0, 0.1, 0), _conc(), 12)
+			_sandbags(n, 3.4, 3.4, 0.55)
+			Kit.cyl(n, 0.7, 1.9, Vector3(0, 1.2, 0), _steel(), 10)
+			var pt: Node3D = Node3D.new()
+			pt.name = "turret"
+			pt.position = Vector3(0, 2.3, 0)
+			n.add_child(pt)
+			Kit.box(pt, Vector3(1.4, 0.8, 1.6), Vector3(0, 0.3, 0), _olive_dk())
+			Kit.box(pt, Vector3(1.5, 0.12, 1.2), Vector3(0, 0.75, -0.2), _yellow())
+			Kit.cyl(pt, 0.16, 2.2, Vector3(0, 0.35, 1.3), _gold(), 8, 0.75, Vector3(90, 0, 0))
+			Kit.torus(pt, 0.16, 0.26, Vector3(0, 0.35, 0.9), _steel(), Vector3(90, 0, 0), 16)
+			Kit.sphere(pt, 0.2, Vector3(0, 0.35, 2.45), _plasma(), Vector3(1, 1, 1.5))
+			Kit.box(pt, Vector3(0.5, 0.5, 0.6), Vector3(0.75, 0.2, -0.4), _dark())
 		"requisitions":
 			Kit.box(n, Vector3(w - 0.3, 0.25, d - 0.3), Vector3(0, 0.05, 0), _slab())
 			Kit.box(n, Vector3(w - 0.8, 3.0, d - 2.2), Vector3(0, 1.6, -0.8), _conc())

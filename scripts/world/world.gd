@@ -2,6 +2,8 @@ class_name World
 extends Node3D
 ## The whole simulated galaxy: five PlanetZones, the gate network, economy trickles, discovery, ownership and win/loss.
 
+var artifacts: Array = []
+var _art_t: float = 0.0
 var zones: Dictionary = {}
 var zone_list: Array = []
 var active_zone: PlanetZone = null
@@ -54,6 +56,7 @@ func _ready() -> void:
 		recompute_pop(f)
 	for z: PlanetZone in zone_list:
 		update_ownership(z, true)
+	_spawn_artifact_sites()
 	cam = RtsCamera.new()
 	add_child(cam)
 	cam.setup(self)
@@ -207,6 +210,13 @@ func sim_tick(dt: float) -> void:
 	if _poi_t >= 0.5:
 		_poi_t = 0.0
 		_check_pois()
+	for a: Artifact in artifacts.duplicate():
+		if a.alive:
+			a.tick(dt)
+	_art_t += dt
+	if _art_t >= 1.0:
+		_art_t = 0.0
+		_artifact_ai()
 
 func _second() -> void:
 	# Pentagon funding and planetary trickles
@@ -429,6 +439,9 @@ func recompute_pop(faction: String) -> void:
 	EventBus.resources_changed.emit(faction)
 
 func on_unit_died(u: Unit, attacker: Entity) -> void:
+	if u.carrying != null and is_instance_valid(u.carrying):
+		u.carrying.drop(u.position)
+	_salvage_drop(u, attacker)
 	if GameState.factions.has(u.faction):
 		GameState.factions[u.faction]["pop"] = int(GameState.factions[u.faction]["pop"]) - u.pop
 		GameState.stat_add(u.faction, "lost")
@@ -545,6 +558,125 @@ func earth_boost(faction: String) -> float:
 		if b.alive and b.built and b.faction == faction and b.def.has("boost"):
 			return float(b.def["boost"])
 	return 0.0
+
+## Effects of finished tech research (address research just reveals planets).
+func apply_research(id: String) -> void:
+	var rd: Dictionary = DataDB.research[id]
+	EventBus.alert.emit("Research complete: %s" % str(rd["name"]), "discovery", "earth", Vector3.ZERO)
+	Audio.play_ui("complete", 0.8)
+	match id:
+		"field_medicine":
+			for u: Unit in all_units("tauri"):
+				if not u.flying and not u.probe:
+					u.regen = maxf(u.regen, 1.5)
+
+# ------------------------------------------------------------------ artifacts
+
+func spawn_artifact(t: String, z: PlanetZone, p: Vector3, site: Dictionary = {}, wreck: bool = false) -> Artifact:
+	var a: Artifact = Artifact.new()
+	a.setup(z, t, p, site, wreck)
+	artifacts.append(a)
+	return a
+
+func _spawn_artifact_sites() -> void:
+	for site: Dictionary in DataDB.artifacts["sites"]:
+		var z: PlanetZone = zones[str(site["planet"])]
+		var off: Array = site["off"]
+		var p: Vector3 = z.nearest_free_pos(z.poi[str(site["poi"])] + Vector3(float(off[0]), 0, float(off[2])))
+		Decor.artifact_site(z, p, str(site["kind"]))
+		spawn_artifact(str(site["artifact"]), z, p, site)
+		var guards: Array = site["guard"]
+		for i: int in guards.size():
+			var a: float = TAU * float(i) / float(maxi(1, guards.size())) + 0.4
+			var g: Unit = spawn_unit(str(guards[i]), "goauld", z, z.nearest_free_pos(p + Vector3(cos(a) * 4.5, 0, sin(a) * 4.5)))
+			g.is_guard = true
+			g.guard_pos = p
+			# site guards are scenery for the economy: they take no population
+			GameState.factions["goauld"]["pop"] = int(GameState.factions["goauld"]["pop"]) - g.pop
+			g.pop = 0
+			g.stance = Unit.STANCE_DEFENSIVE
+			g.anchor = g.position
+			g.heading = a + PI * 0.5
+
+func find_delivery_building(_from: Vector3) -> Building:
+	var z: PlanetZone = zones["earth"]
+	var best: Building = null
+	var bd: float = 1e9
+	for b: Building in z.buildings:
+		if b.alive and b.built and b.faction == "tauri" and b.def.get("research", false):
+			var d: float = b.position.distance_to(_from)
+			if d < bd:
+				bd = d
+				best = b
+	return best
+
+## The carrier reached the Research Lab: record the artifact, unlock what it unlocks.
+func deliver_artifact(u: Unit) -> void:
+	var a: Artifact = u.carrying
+	if a == null:
+		return
+	var t: String = a.type
+	var first: bool = not GameState.artifact_known(t)
+	GameState.artifacts[t] = int(GameState.artifacts.get(t, 0)) + 1
+	var nm: String = str(a.def["name"])
+	if first:
+		GameState.flags["artifact_" + t] = true
+		EventBus.alert.emit("Artifact secured! %s. %s" % [nm, str(a.def["effect"])], "discovery", "earth", u.position)
+		Audio.play_ui("discovery")
+		EventBus.artifact_delivered.emit(t, true)
+	else:
+		var dup: Dictionary = a.def.get("dup", {})
+		for k: String in dup:
+			GameState.add_res("tauri", k, float(dup[k]), false)
+		EventBus.alert.emit("Another %s. The science team breaks it down: +%s" % [nm, DataDB.cost_text(dup)], "info", "earth", u.position)
+		Audio.play_ui("complete", 0.6)
+		EventBus.artifact_delivered.emit(t, false)
+	GameState.stat_add("tauri", "artifacts")
+	a.remove()
+
+func _salvage_drop(u: Unit, attacker: Entity) -> void:
+	if u.faction != "goauld" or u.zone == null:
+		return
+	if u.type_id == "glider" and attacker != null and is_instance_valid(attacker) and attacker.faction == "tauri":
+		spawn_artifact("glider_wreckage", u.zone, u.zone.nearest_free_pos(u.position), {}, true)
+		EventBus.alert.emit("Death Glider down! Send Engineers to salvage the wreck before it burns out (3 min).", "info", u.zone.id, u.position)
+		return
+	if attacker == null or not is_instance_valid(attacker) or attacker.faction != "tauri":
+		return
+	for t: String in DataDB.artifacts["types"]:
+		var sv: Dictionary = DataDB.artifacts["types"][t].get("salvage", {})
+		if sv.has(u.type_id) and randf() < float(sv[u.type_id]):
+			# one loose salvage of a type at a time
+			for a: Artifact in artifacts:
+				if a.type == t and a.site.is_empty() and a.carrier == null and a.alive:
+					return
+			spawn_artifact(t, u.zone, u.position)
+			EventBus.alert.emit("%s dropped on %s! Pick it up." % [str(DataDB.artifacts["types"][t]["name"]), str(u.zone.def["name"])], "discovery", u.zone.id, u.position)
+			return
+
+## Goa'uld react to artifacts: chase carriers near a site, bring dropped site artifacts home.
+func _artifact_ai() -> void:
+	for a: Artifact in artifacts:
+		if not a.alive or a.wreck:
+			continue
+		var z: PlanetZone = a.zone
+		if a.carrier != null and is_instance_valid(a.carrier) and a.carrier.faction == "tauri" and not a.carrier.in_transit:
+			# carriers are a priority: nearby Goa'uld soldiers break off and go for them
+			for g: Unit in z.units_near(a.carrier.position, 45.0):
+				if g.faction == "goauld" and g.alive and g.dmg > 0.0 and not g.worker and g.carrying == null and g.state != Unit.S.GATE:
+					if g.target != a.carrier and (g.state == Unit.S.IDLE or g.is_guard or (g.state == Unit.S.ATTACK and not g.forced_target)):
+						g.order_attack(a.carrier)
+		elif a.on_ground() and not a.site.is_empty() and not a.at_home():
+			var best: Unit = null
+			var bd: float = 30.0
+			for g2: Unit in z.units_near(a.position, 30.0):
+				if g2.faction == "goauld" and g2.can_carry() and g2.carrying == null and (g2.state == Unit.S.IDLE or g2.is_guard) and g2.squad == null:
+					var d: float = g2.flat_dist(a.position)
+					if d < bd:
+						bd = d
+						best = g2
+			if best != null and best.art_target != a:
+				best.order_pickup(a)
 
 func all_units(faction: String) -> Array:
 	var out: Array = []

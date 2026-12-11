@@ -73,3 +73,15 @@ Choices made without asking, per the brief ("unclear -> simplest option, log it 
 - Planet bonuses are data (`bonus`, `bonus_text` in planets.json) and go to whoever controls the world, Goa'uld included: Abydos +40 Naq/min (was +30 in v1, raised per the Phase 2 brief), P3R-636 +30 Mat/min, Heliopolis +25% research and age-advance speed. Shown on the galaxy map and in the resource tooltip in the top bar.
 - Bug found and fixed while testing: when a destination was unreachable, a path still ended exactly at the destination, so units walked into walls. Partial paths now end where the grid path ends.
 - AI: the Goa'uld AI does not use Earth production (Tau'ri only). It benefits from planet bonuses on worlds it holds.
+
+## Phase 2 M3 - Artifacts
+
+- Eight artifact types in `data/artifacts.json`. Every type an age needs (staff weapon, zat, glider wreckage, hyperdrive core) has at least one fixed, guarded site, so ages never depend on drop luck. Combat salvage (staff 10% from Jaffa, zat 20% from Serpent Guards) and glider wrecks are extra sources.
+- Fixed sites are placed at existing POIs plus an offset rather than new terrain features; props (cache / ruins / crash / Tel'tak) are decor only.
+- Only infantry (rifleman, heavy, missile, engineer) carry; one artifact per unit; carriers are 30% slower and cannot attack. Kept simple: dropping is instant, pick-up takes contact only.
+- Delivery target is any finished Tau'ri Research Lab on Earth (simplest reading of "carry it home"). Carriers path to the gate and dial Earth on their own.
+- Duplicates convert to resources per type ("dup" in data) instead of stacking bonuses.
+- Site guards take no population and are excluded from the AI army count, scouting and raids; they only defend their site, chase nearby carriers and bring dropped site artifacts home. Without this the AI's army cap filled with guards and the raid test regressed.
+- Removed the second Abydos staff-weapon cache: guards close to the Abydos naquadah field stalled the early naquadah gather test and made Abydos too hostile for the first offworld trip.
+- Tech research without "reveals" is a tech project: hidden on the command card until its artifact is delivered, then age-gated. Alien Languages makes research 20% cheaper and faster.
+- Archive opens with F6 or the top-bar button (Tab stays the galaxy map).

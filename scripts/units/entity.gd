@@ -47,6 +47,9 @@ func flat_dist(p: Vector3) -> float:
 func edge_dist(p: Vector3) -> float:
 	return maxf(0.0, flat_dist(p) - radius)
 
+func stun(_t: float) -> void:
+	pass
+
 func take_damage(amount: float, attacker: Entity) -> void:
 	if not alive or amount <= 0.0 or not attackable:
 		return

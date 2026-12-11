@@ -2,7 +2,7 @@ class_name Unit
 extends Entity
 ## A mobile unit: lightweight state machine driven by PlanetZone.tick().
 
-enum S { IDLE, MOVE, ATTACK, GATHER, RETURN, BUILD, GATE, DEAD, STAFF }
+enum S { IDLE, MOVE, ATTACK, GATHER, RETURN, BUILD, GATE, DEAD, STAFF, PICKUP, DELIVER, SALVAGE }
 const STANCE_AGGRESSIVE: int = 0
 const STANCE_DEFENSIVE: int = 1
 const STANCE_HOLD_FIRE: int = 2
@@ -43,6 +43,12 @@ var gather_pos: Vector3 = Vector3.ZERO
 var gather_t: float = 0.0
 var build_target: Node3D = null
 var staff_at: Node3D = null    # production building this Engineer works in
+var carrying: Node3D = null    # Artifact being carried
+var art_target: Node3D = null  # Artifact to pick up or wreck to salvage
+var deliver_to: Vector3 = Vector3.ZERO
+var stun_t: float = 0.0
+var is_guard: bool = false     # Goa'uld artifact-site guard (kept out of AI squads)
+var guard_pos: Vector3 = Vector3.ZERO
 var resume_order: Dictionary = {}
 var flee_t: float = 0.0
 
@@ -104,6 +110,8 @@ func setup(z: PlanetZone, type: String, fac: String, p: Vector3) -> void:
 	worker = bool(def.get("worker", false))
 	probe = bool(def.get("probe", false))
 	regen = float(def.get("regen", 0.0))
+	if fac == "tauri" and GameState.flags.has("research_field_medicine") and not bool(def.get("flying", false)) and not bool(def.get("probe", false)):
+		regen = maxf(regen, 1.5)
 	pop = int(def["pop"])
 	radius = 1.6 if flying else 0.55
 	height = 2.4
@@ -176,6 +184,23 @@ func order_staff(b: Node3D, queue: bool = false) -> void:
 	if worker:
 		give({"type": "staff", "b": b}, queue)
 
+func can_carry() -> bool:
+	return alive and not flying and not probe and (faction == "tauri" or (faction == "goauld" and not worker))
+
+func order_pickup(a: Node3D, queue: bool = false) -> void:
+	give({"type": "pickup", "a": a}, queue)
+
+func order_deliver(queue: bool = false) -> void:
+	give({"type": "deliver"}, queue)
+
+func order_salvage(a: Node3D, queue: bool = false) -> void:
+	if worker:
+		give({"type": "salvage", "a": a}, queue)
+
+func stun(t: float) -> void:
+	if alive and not flying and not is_building:
+		stun_t = maxf(stun_t, t)
+
 func order_gate(dest: String, queue: bool = false) -> void:
 	give({"type": "gate", "dest": dest}, queue)
 
@@ -208,7 +233,7 @@ func _start(o: Dictionary) -> void:
 			_set_path(o["pos"])
 		"attack":
 			var t: Entity = o["target"]
-			if t == null or not is_instance_valid(t) or not t.alive or dmg <= 0.0 or not Entity.can_hurt(mods, t):
+			if t == null or not is_instance_valid(t) or not t.alive or dmg <= 0.0 or not Entity.can_hurt(mods, t) or carrying != null:
 				_next()
 				return
 			target = t
@@ -241,6 +266,42 @@ func _start(o: Dictionary) -> void:
 			build_target = b
 			state = S.BUILD
 			_set_path(_approach_point(b))
+		"pickup":
+			var pa: Node3D = o["a"]
+			if pa == null or not is_instance_valid(pa) or not pa.can_pick(self):
+				_next()
+				return
+			art_target = pa
+			state = S.PICKUP
+			_set_path(pa.position)
+		"salvage":
+			var wa: Node3D = o["a"]
+			if wa == null or not is_instance_valid(wa) or not wa.alive:
+				_next()
+				return
+			art_target = wa
+			state = S.SALVAGE
+			_set_path(_approach_point(wa))
+		"deliver":
+			if carrying == null or not is_instance_valid(carrying):
+				_next()
+				return
+			if faction != "tauri":
+				deliver_to = carrying.home_pos if carrying.home_zone == zone.id else position
+				state = S.DELIVER
+				_set_path(deliver_to)
+			elif zone.id != "earth":
+				orders.push_front({"type": "deliver"})
+				_start({"type": "gate", "dest": "earth"})
+			else:
+				var lab: Node3D = GameState.world.find_delivery_building(position)
+				if lab == null:
+					EventBus.alert.emit("No Research Lab on Earth to take the %s. Build one." % carrying.display_name(), "error", zone.id, position)
+					_next()
+					return
+				build_target = lab
+				state = S.DELIVER
+				_set_path(_approach_point(lab))
 		"staff":
 			var sb: Node3D = o["b"]
 			if sb == null or not is_instance_valid(sb) or not sb.alive or not sb.add_staff(self):
@@ -390,6 +451,15 @@ func tick(dt: float) -> void:
 	if in_transit:
 		return
 	cd_timer -= dt
+	if stun_t > 0.0:
+		stun_t -= dt
+		_spd = 0.0
+		moving = false
+		_separate(dt)
+		position.y = zone.height_at(position.x, position.z) + alt
+		if vis != null and zone.active:
+			vis.animate(dt, false, false)
+		return
 	if regen > 0.0 and hp < max_hp and GameState.time - last_hit_time > 6.0:
 		hp = minf(max_hp, hp + regen * dt)
 		if _bar != null and _bar.visible:
@@ -404,6 +474,9 @@ func tick(dt: float) -> void:
 		S.BUILD: _tick_build(dt)
 		S.GATE: _tick_gate(dt)
 		S.STAFF: _tick_staff(dt)
+		S.PICKUP: _tick_pickup(dt)
+		S.DELIVER: _tick_deliver(dt)
+		S.SALVAGE: _tick_salvage(dt)
 	if not alive or in_transit:
 		return
 	_separate(dt)
@@ -467,6 +540,8 @@ func _valid_target(t: Entity) -> bool:
 	return t != null and is_instance_valid(t) and t.alive and t.zone == zone and t.attackable
 
 func _auto_acquire(dt: float) -> bool:
+	if carrying != null:
+		return false
 	if dmg <= 0.0 or stance == STANCE_HOLD_FIRE:
 		return false
 	_acq_t -= dt
@@ -608,7 +683,11 @@ func _fire(t: Entity) -> void:
 		delay = from.distance_to(to) / 48.0
 	elif projectile == "missile":
 		delay = from.distance_to(to) / 34.0
-	zone.schedule_hit(delay, self, t, amount, splash, mods, dmg)
+	var hit_mods: Dictionary = mods
+	if faction == "tauri" and (type_id == "rifleman" or type_id == "engineer") and GameState.flags.has("research_zat_sidearms"):
+		hit_mods = mods.duplicate()
+		hit_mods["stun"] = 0.7
+	zone.schedule_hit(delay, self, t, amount, splash, hit_mods, dmg)
 	if vis != null and zone.active:
 		vis.fire()
 		FX.shot(zone, weapon, from, to, delay)
@@ -753,6 +832,72 @@ func _tick_build(dt: float) -> void:
 	if vis != null and zone.active:
 		vis.work(dt)
 
+func _tick_pickup(dt: float) -> void:
+	var a: Node3D = art_target
+	if a == null or not is_instance_valid(a) or not a.can_pick(self):
+		art_target = null
+		_next()
+		return
+	if flat_dist(a.position) > 1.6:
+		if _follow(dt):
+			_set_path(a.position)
+		_check_stuck(dt)
+		return
+	art_target = null
+	if a.attach(self):
+		if orders.is_empty():
+			_start({"type": "deliver"})
+			return
+	_next()
+
+func _tick_deliver(dt: float) -> void:
+	if carrying == null or not is_instance_valid(carrying):
+		_next()
+		return
+	if faction != "tauri":
+		if flat_dist(deliver_to) > 1.5:
+			if _follow(dt):
+				if flat_dist(deliver_to) > 3.0:
+					_set_path(deliver_to)
+				else:
+					carrying.drop(deliver_to)
+					_next()
+			_check_stuck(dt)
+			return
+		carrying.drop(deliver_to)
+		_next()
+		return
+	if build_target == null or not is_instance_valid(build_target) or not build_target.alive:
+		_start({"type": "deliver"})
+		return
+	if build_target.edge_dist(position) > 2.6:
+		if _follow(dt):
+			_set_path(_approach_point(build_target))
+		_check_stuck(dt)
+		return
+	GameState.world.deliver_artifact(self)
+	_next()
+
+func _tick_salvage(dt: float) -> void:
+	var a: Node3D = art_target
+	if a == null or not is_instance_valid(a) or not a.alive:
+		art_target = null
+		_next()
+		return
+	if not a.wreck:
+		_start({"type": "pickup", "a": a})
+		return
+	if flat_dist(a.position) > a.radius + 2.2:
+		if _follow(dt):
+			_set_path(_approach_point(a))
+		_check_stuck(dt)
+		return
+	heading = rotate_toward(heading, atan2(a.position.x - position.x, a.position.z - position.z), 8.0 * dt)
+	if vis != null and zone.active:
+		vis.work(dt)
+	if a.add_salvage(dt):
+		_start({"type": "pickup", "a": a})
+
 func _tick_staff(dt: float) -> void:
 	if staff_at == null or not is_instance_valid(staff_at) or not staff_at.alive:
 		staff_at = null
@@ -838,7 +983,7 @@ func _on_damaged(attacker: Entity) -> void:
 				resume_order = saved
 		flee_t = 8.0
 		return
-	if dmg <= 0.0 or stance == STANCE_HOLD_FIRE:
+	if dmg <= 0.0 or stance == STANCE_HOLD_FIRE or carrying != null:
 		return
 	if (state == S.IDLE or (state == S.MOVE and attack_moving) or (state == S.ATTACK and not forced_target and target != null and target.is_building)) and Entity.can_hurt(mods, attacker) and attacker.zone == zone:
 		if state == S.MOVE:

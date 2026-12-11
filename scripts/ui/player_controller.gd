@@ -4,7 +4,7 @@ extends Node
 
 const FACTION: String = "tauri"
 
-const BUILD_MENU: Array = ["fob", "quarters", "supply_depot", "field_kitchen", "barracks", "armory", "research_lab", "mg_nest", "requisitions", "fabrication", "infirmary", "naq_generator"]
+const BUILD_MENU: Array = ["fob", "quarters", "supply_depot", "field_kitchen", "barracks", "armory", "research_lab", "mg_nest", "plasma_turret", "requisitions", "fabrication", "infirmary", "naq_generator"]
 var world: World
 var cam: RtsCamera
 var selection: Array = []
@@ -141,6 +141,11 @@ func pick(screen: Vector2) -> Node3D:
 	if best != null:
 		return best
 	var g: Vector3 = cam.ground_at(screen)
+	for a: Artifact in z.artifacts:
+		if a.alive and a.carrier == null and a.visible and z.is_explored_at(a.position):
+			var asp: Vector2 = cam.to_screen(a.position + Vector3(0, 0.9, 0))
+			if asp.distance_to(screen) < 26.0 or Vector2(g.x - a.position.x, g.z - a.position.z).length() < a.radius + 1.2:
+				return a
 	for b: Building in z.buildings:
 		if not b.alive or not b.visible:
 			continue
@@ -422,6 +427,38 @@ func _context_order(screen: Vector2, shift: bool) -> void:
 						u.order_gate(dest, shift)
 				Audio.play_ui("order", 0.4))
 		return
+	if t is Artifact:
+		var art: Artifact = t
+		if art.wreck:
+			var sal: bool = false
+			for u: Unit in us:
+				if u.worker:
+					u.order_salvage(art, shift)
+					sal = true
+			if sal:
+				_ping(art.position, Color(1.0, 0.85, 0.3))
+				Audio.play_ui("order", 0.4)
+				return
+		elif art.carrier == null:
+			# the closest free infantryman picks it up, the rest escort
+			var best_u: Unit = null
+			var bd: float = 1e9
+			for u: Unit in us:
+				if u.can_carry() and u.carrying == null and u.flat_dist(art.position) < bd:
+					bd = u.flat_dist(art.position)
+					best_u = u
+			if best_u != null:
+				best_u.order_pickup(art, shift)
+				var rest: Array = us.duplicate()
+				rest.erase(best_u)
+				if not rest.is_empty():
+					var keep_sel: Array = selection.duplicate()
+					selection = rest
+					_order_move(art.position, shift, true)
+					selection = keep_sel
+				_ping(art.position, art.color())
+				Audio.play_ui("order", 0.4)
+				return
 	if t is ResourceNode:
 		var any: bool = false
 		for u: Unit in us:
@@ -436,8 +473,13 @@ func _context_order(screen: Vector2, shift: bool) -> void:
 		var b2: Building = t
 		if b2.faction == FACTION or b2.dropoff_allied:
 			var did: bool = false
+			if b2.def.get("research", false) and b2.faction == FACTION:
+				for u: Unit in us:
+					if u.carrying != null:
+						u.order_deliver(shift)
+						did = true
 			for u: Unit in us:
-				if u.worker:
+				if u.worker and u.carrying == null:
 					if b2.faction == FACTION and (not b2.built or b2.hp < b2.max_hp):
 						u.order_build(b2, shift)
 						did = true
@@ -633,6 +675,16 @@ func get_commands() -> Array:
 		out.append(_cmd("st_h", "Hold Fire", "stance_holdfire", "C", "Stance: never open fire. For scouting.", func() -> void: set_stance(Unit.STANCE_HOLD_FIRE), true, u0.stance == Unit.STANCE_HOLD_FIRE))
 		if not own_workers().is_empty():
 			out.append(_cmd("build", "Build", "build", "B", "Open the construction menu.", func() -> void: menu = "build"))
+		var carriers: Array = us.filter(func(cu: Unit) -> bool: return cu.carrying != null)
+		if not carriers.is_empty():
+			out.append(_cmd("deliver", "Deliver Artifact", "artifact", "V", "Take the artifact through the Stargate to Earth and hand it to the Research Lab.", func() -> void:
+				for cu: Unit in own_units():
+					if cu.carrying != null:
+						cu.order_deliver()))
+			out.append(_cmd("drop", "Drop Artifact", "delete", "N", "Put the artifact down here. Carriers move 30% slower and cannot fight.", func() -> void:
+				for cu: Unit in own_units():
+					if cu.carrying != null:
+						cu.carrying.drop()))
 		out.append(_cmd("gate", "To Stargate", "dial", "G", "Send the selected units through the Stargate: pick a destination and they will dial, wait clear of the vortex, and step through.", func() -> void:
 			var snap: Array = own_units()
 			world.hud.open_dial_dialog("Send %d unit%s through the Stargate to..." % [snap.size(), "" if snap.size() == 1 else "s"], func(dest: String) -> void:
@@ -661,16 +713,21 @@ func get_commands() -> Array:
 				for id: String in DataDB.research:
 					var rd: Dictionary = DataDB.research[id]
 					var req: String = str(rd.get("requires", ""))
-					var known: bool = GameState.stage(str(rd["reveals"])) >= GameState.STAGE_KNOWN
-					var ok2: bool = not known and (req == "" or GameState.flags.has(req)) and not GameState.flags.has("researching_" + id)
+					var known: bool = GameState.stage(str(rd["reveals"])) >= GameState.STAGE_KNOWN if rd.has("reveals") else GameState.flags.has("research_" + id)
+					var age_ok: bool = GameState.age(FACTION) >= int(rd.get("age", 1))
+					# tech projects stay hidden until their artifact (or other requirement) is in hand
+					if not rd.has("reveals") and req != "" and not GameState.flags.has(req):
+						continue
+					var ok2: bool = not known and age_ok and (req == "" or GameState.flags.has(req)) and not GameState.flags.has("researching_" + id)
 					var note: String = ""
-					if known: note = "\n(Address already known)"
-					elif req != "" and not GameState.flags.has(req): note = "\n(Requires a unit to reach the Abydos cartouche)"
+					if known: note = "\n(Address already known)" if rd.has("reveals") else "\n(Done)"
+					elif req != "" and not GameState.flags.has(req): note = "\n(%s)" % str(rd.get("requires_text", "Requirement not met"))
+					elif not age_ok: note = "\n(Requires Age %s)" % GameState.AGE_ROMAN[int(rd.get("age", 1))]
 					out.append(_cmd("r_" + id, str(rd["name"]), str(rd["icon"]), str(rd["hotkey"]), "%s\nTime: %d s%s" % [str(rd["desc"]), int(rd["time"]), note], func() -> void:
 						var err: String = b.queue_tech("research", id)
 						if err != "":
 							EventBus.alert.emit(err, "error", "", Vector3.ZERO)
-							Audio.play_ui("error"), ok2, false, rd["cost"]))
+							Audio.play_ui("error"), ok2, false, GameState.research_cost(FACTION, rd["cost"])))
 			if b.def.has("levels") and b.level < (b.def["levels"] as Array).size():
 				var nxt: Dictionary = b.def["levels"][b.level]
 				var lv_ok: bool = GameState.age(FACTION) >= int(nxt.get("age", 1))

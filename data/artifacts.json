@@ -1,0 +1,71 @@
+{
+  "types": {
+    "cartouche_rubbing": {
+      "name": "Cartouche Rubbing", "model": "tablet", "color": [0.95, 0.78, 0.42],
+      "desc": "A charcoal rubbing of the Abydos cartouche wall: rows of gate symbols left by the Goa'uld.",
+      "hint": "Somewhere in the cartouche chamber on Abydos.",
+      "research": "", "effect": "Counts toward Age II. The cartouche itself unlocks Translate the Cartouche.",
+      "dup": {"naquadah": 40}
+    },
+    "staff_weapon": {
+      "name": "Staff Weapon", "model": "staff", "color": [1.0, 0.6, 0.2],
+      "desc": "A Jaffa staff weapon, intact. Naquadah-fuelled plasma in a ceremonial body.",
+      "hint": "Jaffa sometimes drop theirs (about 1 in 10). Goa'uld weapon caches hold more.",
+      "research": "plasma_analysis", "effect": "Research: Plasma Weapon Analysis (plasma turret).",
+      "dup": {"materials": 150}, "salvage": {"jaffa": 0.10}
+    },
+    "zat": {
+      "name": "Zat'nik'tel", "model": "zat", "color": [0.55, 0.85, 1.0],
+      "desc": "A folding Goa'uld sidearm. One shot stuns, a second kills.",
+      "hint": "Serpent Guards carry them (about 1 in 5 drops). Also stored in weapon caches.",
+      "research": "zat_sidearms", "effect": "Research: Zat Sidearms (Rifleman and Engineer shots briefly stun).",
+      "dup": {"materials": 150}, "salvage": {"serpent": 0.20}
+    },
+    "healing_device": {
+      "name": "Goa'uld Healing Device", "model": "hand", "color": [1.0, 0.82, 0.35],
+      "desc": "A gold hand device that knits tissue. Only works for someone with naquadah in their blood.",
+      "hint": "Kept in the temple ruins of Chulak.",
+      "research": "field_medicine", "effect": "Research: Field Medicine (infantry heal out of combat).",
+      "dup": {"naquadah": 80}
+    },
+    "naq_sample": {
+      "name": "Naquadah Sample", "model": "crystal", "color": [0.35, 1.0, 0.62],
+      "desc": "Refined weapons-grade naquadah. Enough to start building a generator.",
+      "hint": "Taken from the naquadah mines of Abydos.",
+      "research": "naq_generator", "effect": "Research: Naquadah Generator (Generator Room on Earth).",
+      "dup": {"naquadah": 120}
+    },
+    "repository_tablet": {
+      "name": "Heliopolis Repository Tablet", "model": "tablet", "color": [0.7, 0.8, 1.0],
+      "desc": "A tablet from the meeting place of four great races, written in a shared alphabet.",
+      "hint": "In the ruins of Heliopolis.",
+      "research": "alien_languages", "effect": "Research: Alien Languages (research and ages 20% cheaper and faster).",
+      "dup": {"materials": 200}
+    },
+    "glider_wreckage": {
+      "name": "Death Glider Wreckage", "model": "wreck", "color": [1.0, 0.75, 0.3],
+      "desc": "Engines, inertial dampers and hull plating cut from a downed Death Glider.",
+      "hint": "Shoot down a Death Glider and have Engineers salvage the wreck. One glider crashed long ago on Heliopolis.",
+      "research": "x302_program", "effect": "Research: X-302 Program (Age IV).",
+      "dup": {"naquadah": 100}
+    },
+    "hyperdrive_core": {
+      "name": "Goa'uld Hyperdrive Core", "model": "core", "color": [0.6, 0.7, 1.0],
+      "desc": "The faster-than-light drive of a Tel'tak cargo ship, still humming.",
+      "hint": "A Tel'tak crashed on P3R-636 and is guarded. Downed Al'kesh carry one too.",
+      "research": "prometheus_project", "effect": "Research: Prometheus Project (Age IV).",
+      "dup": {"naquadah": 200}
+    }
+  },
+  "sites": [
+    {"artifact": "cartouche_rubbing", "planet": "abydos", "poi": "cartouche", "off": [6, 0, 5], "kind": "ruins", "guard": []},
+    {"artifact": "naq_sample", "planet": "abydos", "poi": "naq3", "off": [10, 0, 8], "kind": "cache", "guard": ["jaffa", "slave"]},
+    {"artifact": "healing_device", "planet": "chulak", "poi": "village", "off": [18, 0, -14], "kind": "ruins", "guard": ["jaffa", "jaffa", "serpent"]},
+    {"artifact": "staff_weapon", "planet": "chulak", "poi": "base3", "off": [-14, 0, 14], "kind": "cache", "guard": ["jaffa", "jaffa"]},
+    {"artifact": "zat", "planet": "tollan", "poi": "outpost", "off": [-14, 0, -12], "kind": "cache", "guard": ["serpent", "jaffa", "jaffa"]},
+    {"artifact": "hyperdrive_core", "planet": "tollan", "poi": "city", "off": [10, 0, 14], "kind": "teltak", "guard": ["serpent", "serpent", "jaffa", "jaffa"]},
+    {"artifact": "repository_tablet", "planet": "heliopolis", "poi": "ruins", "off": [8, 0, -6], "kind": "ruins", "guard": []},
+    {"artifact": "zat", "planet": "heliopolis", "poi": "naq2", "off": [12, 0, -8], "kind": "cache", "guard": ["serpent", "jaffa"]},
+    {"artifact": "glider_wreckage", "planet": "heliopolis", "poi": "naq3", "off": [14, 0, -4], "kind": "crash", "guard": ["jaffa", "jaffa"]}
+  ]
+}

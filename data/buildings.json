@@ -601,5 +601,42 @@
     "requires_text": "Needs the Naquadah Generator research (deliver a Naquadah Sample)",
     "boost": 0.25,
     "desc": "Reverse-engineered naquadah reactor. +25% output for every Earth production building; powers the Area 51 Shipyard. Earth only."
+  },
+  "plasma_turret": {
+    "name": "Plasma Turret",
+    "faction": "tauri",
+    "icon": "turret",
+    "hotkey": "T",
+    "cost": {
+      "supplies": 0,
+      "materials": 200,
+      "naquadah": 75
+    },
+    "hp": 650,
+    "size": [
+      2,
+      2
+    ],
+    "build_time": 30,
+    "sight": 26,
+    "age": 3,
+    "requires": "research_plasma_analysis",
+    "requires_text": "Needs Plasma Weapon Analysis research",
+    "attack": {
+      "damage": 30,
+      "range": 24,
+      "cooldown": 1.4,
+      "weapon": "staff",
+      "projectile": "bolt",
+      "splash": 1.5,
+      "mods": {
+        "light": 1.0,
+        "medium": 1.0,
+        "heavy": 1.1,
+        "air": 0.8,
+        "building": 0.6
+      }
+    },
+    "desc": "A reverse-engineered staff cannon on an Earth mount. Heavy plasma bolts, 24 m range."
   }
 }
