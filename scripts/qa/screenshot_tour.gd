@@ -57,6 +57,8 @@ func _run() -> void:
 		await _weather_test()
 	elif single == "ux":
 		await _ux_test()
+	elif single == "mines":
+		await _mines_test()
 	elif single == "video":
 		await _video()
 	elif single != "":
@@ -976,3 +978,45 @@ func _video() -> void:
 	# 13. victory
 	GameState.end_game(true, "The Palace of Apophis lies in ruins and his garrisons are broken.")
 	await _secs(4.5)
+
+
+## M11 economy: Tau'ri mine with staff on Abydos, a Goa'uld mine on Chulak, the ∞ HUD and the economy screen. `-- --shot=mines`
+func _mines_test() -> void:
+	w = main.world
+	w.enable_ai = false
+	await _wait(10)
+	var ab: PlanetZone = w.zones["abydos"]
+	ab.reveal_all = true
+	var mine: Building = w.place_near("naq_mine", "tauri", ab, ab.poi["naq1"], true)
+	w.place_near("fob", "tauri", ab, ab.poi["naq1"] + Vector3(22, 0, 8), true)
+	for i: int in 2:
+		var u: Unit = w.spawn_unit("engineer", "tauri", ab, mine.position + Vector3(4.0 + float(i) * 1.5, 0, 4.0))
+		u.order_staff(mine)
+	for i2: int in 4:
+		w.spawn_unit("rifleman", "tauri", ab, mine.position + Vector3(-6.0 + float(i2) * 1.8, 0, 7.0))
+	w.set_active_zone("abydos")
+	_cam(mine.position + Vector3(0, 0, 3), 22.0, 25.0)
+	await _secs(4.0)
+	w.controller.select([mine])
+	await _wait(5)
+	await _save("dev_mine_tauri")
+	_cam(mine.position + Vector3(0, 0, 6), 55.0, 0.0)
+	await _wait(20)
+	await _save("dev_mine_tauri_far")
+	w.controller.clear_selection()
+	var ch: PlanetZone = w.zones["chulak"]
+	ch.reveal_all = true
+	var gm: Building = null
+	for b: Building in ch.buildings:
+		if b.type_id == "goauld_mine":
+			gm = b
+	w.set_active_zone("chulak")
+	_cam(gm.position + Vector3(0, 0, 3), 22.0, -20.0)
+	await _secs(2.0)
+	await _save("dev_mine_goauld")
+	w.set_active_zone("earth")
+	await _secs(62.0)
+	w.hud.toggle_screen("economy")
+	await _wait(10)
+	await _save("dev_mine_economy")
+	w.hud.toggle_screen("economy")
