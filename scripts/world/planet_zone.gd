@@ -359,7 +359,10 @@ func units_near(p: Vector3, r: float) -> Array:
 		for xx: int in range(x0, x1 + 1):
 			var k: int = xx + zz * 512
 			if _hash.has(k):
-				for u: Node3D in _hash[k]:
+				for u0: Variant in _hash[k]:
+					if not is_instance_valid(u0):
+						continue
+					var u: Node3D = u0
 					if u.alive:
 						var dx: float = u.position.x - p.x
 						var dz: float = u.position.z - p.z
@@ -467,8 +470,10 @@ func schedule_hit(delay: float, attacker: Entity, target: Entity, amount: float,
 		hits.append(h)
 
 func _apply_hit(h: Array) -> void:
+	if not is_instance_valid(h[3]):
+		return
 	var target: Entity = h[3]
-	if not is_instance_valid(target) or target.zone != self:
+	if target.zone != self:
 		return
 	var attacker: Entity = h[1] if is_instance_valid(h[1]) else null
 	var pos: Vector3 = target.position

@@ -19,6 +19,7 @@ var clock_label: Label
 var idle_btn: Button
 var minimap: Minimap
 var sel_panel: SelectionPanel
+var group_bar: GroupBar
 var cmd_buttons: Array = []
 var cmds: Array = []
 var alerts_box: VBoxContainer
@@ -238,6 +239,12 @@ func _build_bottom() -> void:
 	sel_panel = SelectionPanel.new()
 	spn.add_child(sel_panel)
 	sel_panel.setup(world, controller)
+	# group bar: ARMY, saved groups, + GROUP (mouse control for groups)
+	group_bar = GroupBar.new()
+	group_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	group_bar.offset_left = -330; group_bar.offset_right = 330; group_bar.offset_top = -236; group_bar.offset_bottom = -202
+	root.add_child(group_bar)
+	group_bar.setup(controller)
 	# command card
 	var cp: PanelContainer = PanelContainer.new()
 	cp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)

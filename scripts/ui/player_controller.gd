@@ -26,6 +26,7 @@ var hover: Node3D = null
 var _last_click_t: int = 0
 var _last_click_type: String = ""
 var _last_group: int = -1
+var _lmb_down: bool = false
 var _last_group_t: int = 0
 var _idle_i: int = 0
 var marker: MeshInstance3D
@@ -95,6 +96,70 @@ func clear_selection() -> void:
 	selected_gate = false
 	sel_ship = {}
 	menu = ""
+
+## Every combat unit of ours on this planet (not Engineers, MALPs or units in transit). Ctrl+A, or the ARMY button.
+func select_army(add: bool = false) -> void:
+	var army: Array = []
+	for u: Unit in zone().units:
+		if u.alive and u.faction == FACTION and not u.worker and not u.probe and not u.in_transit:
+			army.append(u)
+	select(army, add)
+	Audio.play_ui("click", 0.5)
+
+## Store the current selection as control group n (Ctrl+number, or the group bar).
+func set_group(n: int) -> void:
+	var units: Array = []
+	for e: Entity in selection:
+		if is_instance_valid(e) and e.alive:
+			units.append(e)
+	if units.is_empty():
+		groups.erase(n)
+		return
+	groups[n] = units
+	EventBus.alert.emit("Group %d: %d selected" % [n, units.size()], "info", "", Vector3.ZERO)
+	EventBus.selection_changed.emit()
+
+## First free group number (1-9, then 0), or -1 when all ten are in use.
+func free_group() -> int:
+	for n: int in [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]:
+		if group_alive(n).is_empty():
+			return n
+	return -1
+
+func group_alive(n: int) -> Array:
+	var alive: Array = []
+	for e: Variant in groups.get(n, []):
+		if is_instance_valid(e) and (e as Entity).alive:
+			alive.append(e)
+	return alive
+
+## Recall group n: select its members on this planet; a second press within 0.4 s (or a group elsewhere) moves the camera to it.
+func select_group(n: int, add: bool = false) -> void:
+	var alive: Array = group_alive(n)
+	if alive.is_empty():
+		groups.erase(n)
+		return
+	groups[n] = alive
+	var now: int = Time.get_ticks_msec()
+	var first: Entity = alive[0]
+	var here_n: int = 0
+	for e0: Entity in alive:
+		if e0.zone == world.active_zone:
+			here_n += 1
+	if (_last_group == n and now - _last_group_t < 400) or here_n == 0:
+		var lead: Entity = first
+		for e1: Entity in alive:
+			if e1.zone == world.active_zone:
+				lead = e1
+				break
+		world.jump_to(lead.zone.id, lead.position)
+	_last_group = n
+	_last_group_t = now
+	var here: Array = []
+	for e: Entity in alive:
+		if e.zone == world.active_zone and not (e is Unit and (e as Unit).in_transit):
+			here.append(e)
+	select(here, add)
 
 func select(list: Array, add: bool = false) -> void:
 	if not add:
@@ -230,7 +295,12 @@ func _mouse_button(mb: InputEventMouseButton) -> void:
 				return
 			drag_start = mb.position
 			dragging = false
+			_lmb_down = true
 		else:
+			# a release whose press went to the UI is not a click on the world
+			if not _lmb_down:
+				return
+			_lmb_down = false
 			if mode != "normal":
 				return
 			if dragging:
@@ -313,30 +383,16 @@ func _key(ke: InputEventKey) -> void:
 		EventBus.alert.emit("Camera follow " + ("on" if cam.follow != null else "off"), "info", "", Vector3.ZERO)
 		get_viewport().set_input_as_handled()
 		return
+	if k == KEY_A and ke.ctrl_pressed:
+		select_army(ke.shift_pressed)
+		get_viewport().set_input_as_handled()
+		return
 	if k >= KEY_0 and k <= KEY_9:
 		var n: int = k - KEY_0
 		if ke.ctrl_pressed:
-			groups[n] = selection.duplicate()
-			EventBus.alert.emit("Control group %d set" % n, "info", "", Vector3.ZERO)
-		elif groups.has(n):
-			var alive: Array = []
-			for e: Entity in groups[n]:
-				if is_instance_valid(e) and e.alive:
-					alive.append(e)
-			groups[n] = alive
-			if alive.is_empty():
-				return
-			var now: int = Time.get_ticks_msec()
-			var first: Entity = alive[0]
-			if (_last_group == n and now - _last_group_t < 400) or first.zone != world.active_zone:
-				world.jump_to(first.zone.id, first.position)
-			_last_group = n
-			_last_group_t = now
-			var here: Array = []
-			for e: Entity in alive:
-				if e.zone == world.active_zone and not (e is Unit and (e as Unit).in_transit):
-					here.append(e)
-			select(here)
+			set_group(n)
+		else:
+			select_group(n, ke.shift_pressed)
 		return
 	if k >= KEY_F1 and k <= KEY_F5:
 		var id: String = str(DataDB.planet_order[k - KEY_F1])

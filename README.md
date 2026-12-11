@@ -25,6 +25,7 @@ The engine binary is not stored in this repository.
 |---|---|
 | Pan / zoom / rotate | WASD or arrows or screen edge / mouse wheel / Q and E |
 | Select | left-click, drag a box, Shift adds, double-click selects a type |
+| Groups | ARMY button or Ctrl+A: every combat unit on the planet. + GROUP button or Ctrl+1-9 saves the selection; click the group number (or press 1-9) to select it, double-click to look at it, right-click to replace it |
 | Orders | right-click: move, attack, gather, build, enter an open gate |
 | A / S / H | attack-move / stop / hold |
 | B | build menu (Engineers) |

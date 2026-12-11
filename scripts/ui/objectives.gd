@@ -96,6 +96,8 @@ func _refresh() -> void:
 	head.text = ("OBJECTIVES  [+]" if folded else "OBJECTIVES  [-]")
 	list.visible = not folded
 	if folded:
+		size = Vector2.ZERO
+		reset_size()
 		return
 	var lines: PackedStringArray = []
 	for o: String in current(hud.world):

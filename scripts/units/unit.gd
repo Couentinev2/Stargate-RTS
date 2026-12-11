@@ -610,8 +610,12 @@ func _check_stuck(dt: float) -> void:
 		_last_pos = position
 		_stuck_t = 0.0
 
-func _valid_target(t: Entity) -> bool:
-	return t != null and is_instance_valid(t) and t.alive and t.zone == zone and t.attackable
+func _valid_target(t: Variant) -> bool:
+	# untyped on purpose: a typed parameter errors when handed a freed object
+	if t == null or not is_instance_valid(t):
+		return false
+	var e: Entity = t
+	return e.alive and e.zone == zone and e.attackable
 
 func _auto_acquire(dt: float) -> bool:
 	if carrying != null:

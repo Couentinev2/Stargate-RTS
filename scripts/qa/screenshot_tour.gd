@@ -57,6 +57,8 @@ func _run() -> void:
 		await _weather_test()
 	elif single == "ux":
 		await _ux_test()
+	elif single == "video":
+		await _video()
 	elif single != "":
 		await _dev()
 	else:
@@ -537,11 +539,12 @@ func _move(pos: Vector2) -> void:
 	ev.global_position = pos
 	get_viewport().push_input(ev, true)
 
-func _keytap(code: int) -> void:
+func _keytap(code: int, ctrl: bool = false) -> void:
 	for down: bool in [true, false]:
 		var ev: InputEventKey = InputEventKey.new()
 		ev.keycode = code
 		ev.physical_keycode = code
+		ev.ctrl_pressed = ctrl
 		ev.pressed = down
 		get_viewport().push_input(ev, true)
 		await _wait(2)
@@ -696,6 +699,54 @@ func _input_test() -> void:
 	_report(SaveGame.exists("slot3"), "Save Game > Slot 3 writes a save")
 	h.menus.toggle_pause()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path("slot3")))
+	# groups by mouse: ARMY, + GROUP, then click the group's number
+	w.set_active_zone("earth")
+	for i7: int in 5:
+		w.spawn_unit("heavy" if i7 % 2 == 1 else "rifleman", "tauri", e, e.poi["command"] + Vector3(float(i7) * 2.0 - 4.0, 0, 12))
+	_cam(e.poi["command"] + Vector3(0, 0, 12), 34.0)
+	await _wait(5)
+	c.clear_selection()
+	await _keytap(KEY_A, true)
+	await _wait(4)
+	var army_n: int = c.selection.size()
+	var mixed: Dictionary = {}
+	for u5: Variant in c.selection:
+		mixed[(u5 as Unit).type_id] = true
+	_report(army_n >= 2 and not (c.selection[0] as Unit).worker, "Ctrl+A selects the army on this planet (%d units, %d types)" % [army_n, mixed.size()])
+	await _wait(4)
+	var plus: Button = null
+	var army_b: Button = null
+	for b7: Node in h.group_bar.get_children():
+		if b7 is Button and (b7 as Button).text == "+ GROUP":
+			plus = b7
+		if b7 is Button and (b7 as Button).text == "ARMY":
+			army_b = b7
+	_report(plus != null and army_b != null, "group bar shows ARMY and + GROUP")
+	if plus != null:
+		var pc: Vector2 = plus.get_global_rect().get_center()
+		_move(pc)
+		_click(pc, MOUSE_BUTTON_LEFT, true)
+		await _wait(2)
+		_click(pc, MOUSE_BUTTON_LEFT, false)
+		await _wait(4)
+	_report(c.group_alive(1).size() == army_n, "clicking + GROUP saves the selection as group 1 (%d)" % c.group_alive(1).size())
+	c.clear_selection()
+	EventBus.selection_changed.emit()
+	await _wait(4)
+	var g1: Button = null
+	for b8: Node in h.group_bar.get_children():
+		if b8 is Button and (b8 as Button).text.begins_with("1 ") and not b8.is_queued_for_deletion():
+			g1 = b8
+	var found_g1: bool = g1 != null
+	if found_g1:
+		var gc: Vector2 = g1.get_global_rect().get_center()
+		_move(gc)
+		_click(gc, MOUSE_BUTTON_LEFT, true)
+		await _wait(2)
+		_click(gc, MOUSE_BUTTON_LEFT, false)
+		await _wait(4)
+	_report(found_g1 and c.selection.size() == army_n, "clicking the group's number selects it again (%d)" % c.selection.size())
+	await _save("input_group_bar")
 
 ## M9 screens: objectives box, tech tree (both sides), economy overview, save menu, game speed, then a save/load round trip in the real game.
 func _ux_test() -> void:
@@ -733,3 +784,195 @@ func _ux_test() -> void:
 	print("ux loaded: time %.1f, units %d" % [GameState.time, w.zones["earth"].units.size()])
 	await _save("dev_ux_loaded")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path("slot3")))
+
+
+# ------------------------------------------------------------------ gameplay video (run with --write-movie)
+
+## Smooth camera move over `secs`; `each` runs every frame with the frame delta (used to speed up construction).
+func _glide(focus: Vector3, dist: float, yaw_deg: float, secs: float, each: Callable = Callable()) -> void:
+	var c: RtsCamera = w.cam
+	var f0: Vector3 = c.focus
+	var d0: float = c.dist
+	var y0: float = c.yaw
+	var y1: float = deg_to_rad(yaw_deg)
+	var t: float = 0.0
+	while t < secs:
+		var dt: float = get_process_delta_time()
+		t += dt
+		var k: float = smoothstep(0.0, 1.0, clampf(t / secs, 0.0, 1.0))
+		c.focus = f0.lerp(Vector3(focus.x, 0, focus.z), k)
+		c.dist = lerpf(d0, dist, k)
+		c.yaw = lerp_angle(y0, y1, k)
+		c._t_focus = c.focus
+		c._t_dist = c.dist
+		c._t_yaw = c.yaw
+		if each.is_valid():
+			each.call(dt)
+		await get_tree().process_frame
+
+func _video() -> void:
+	# 1. title screen
+	main.call("show_main_menu")
+	await _secs(4.0)
+	main.call("start_game", 1, true)
+	await _wait(5)
+	w = main.world
+	w.enable_ai = false
+	Settings.cinematic = false
+	w.hud.objectives.modulate.a = 0.0   # keep the frame clean for the video
+	for z: PlanetZone in w.zone_list:
+		z.reveal_all = true
+	for id: String in ["abydos", "chulak", "tollan", "heliopolis"]:
+		GameState.discover(id, GameState.STAGE_EXPLORED)
+	GameState.factions["tauri"]["res"] = {"supplies": 4000.0, "materials": 3500.0, "naquadah": 1200.0}
+	var e: PlanetZone = w.zones["earth"]
+	var sgc: Building = e.command_building("tauri")
+	# 2. build a base under the mountain
+	var engs: Array = []
+	for u: Unit in e.units:
+		if u.worker:
+			engs.append(u)
+	var sites: Array = []
+	for spec: Array in [["barracks", Vector3(-14, 0, 10)], ["research_lab", Vector3(12, 0, 10)], ["quarters", Vector3(-2, 0, 20)]]:
+		var b: Building = w.place_near(str(spec[0]), "tauri", e, sgc.position + (spec[1] as Vector3), false)
+		if b != null:
+			sites.append(b)
+	for i: int in engs.size():
+		if not sites.is_empty():
+			(engs[i] as Unit).order_build(sites[i % sites.size()])
+	var hurry: Callable = func(dt: float) -> void:
+		for b2: Building in sites:
+			if is_instance_valid(b2) and not b2.built:
+				b2.add_work(dt * 2.5)
+	w.controller.select(engs)
+	_cam(sgc.position + Vector3(-4, 0, 14), 58.0, -25.0)
+	await _glide(sgc.position + Vector3(-2, 0, 12), 34.0, 10.0, 7.0, hurry)
+	await _glide(sgc.position + Vector3(4, 0, 12), 30.0, 30.0, 5.0, hurry)
+	for b3: Building in sites:
+		if is_instance_valid(b3) and not b3.built:
+			b3.add_work(9999.0)
+	w.controller.clear_selection()
+	# 3. the four ages of Stargate Command
+	for n: int in [2, 3, 4]:
+		GameState.set_age("tauri", n)
+		_cam(sgc.position + Vector3(0, 0, 8), 40.0 - float(n) * 2.0, 10.0 + float(n) * 12.0)
+		await _glide(sgc.position + Vector3(0, 0, 10), 34.0 - float(n) * 2.0, 25.0 + float(n) * 12.0, 4.5)
+	# 4. dial Abydos and send a team through
+	var team: Array = []
+	var gp: Vector3 = e.gate_pos + e.gate_dir * 10.0
+	var right: Vector3 = Vector3(e.gate_dir.z, 0, -e.gate_dir.x)
+	for i: int in 12:
+		var t: String = "heavy" if i % 4 == 3 else "rifleman"
+		team.append(w.spawn_unit(t, "tauri", e, gp + right * (float(i % 4) - 1.5) * 1.8 + e.gate_dir * float(i / 4) * 1.8))
+	for i: int in 3:
+		team.append(w.spawn_unit("engineer", "tauri", e, gp + right * (float(i) - 1.0) * 1.8 + e.gate_dir * 7.0))
+	_cam(e.gate_pos + e.gate_dir * 22.0, 40.0, 20.0)
+	await _wait(2)
+	w.dial("earth", "abydos", "tauri")
+	var eg: Stargate = e.gate
+	var tg: float = 0.0
+	var watch: Callable = func(dt: float) -> void:
+		tg += dt
+	await _glide(e.gate_pos + e.gate_dir * 8.0, 22.0, -10.0, 4.0, watch)
+	while eg.state != Stargate.ST_KAWOOSH and eg.state != Stargate.ST_OPEN_OUT:
+		await _wait(1)
+	await _secs(3.0)
+	for u2: Unit in team:
+		u2.order_gate("abydos")
+	await _glide(e.gate_pos + e.gate_dir * 12.0, 30.0, 15.0, 4.5)
+	# 5. arrive on Abydos
+	var ab: PlanetZone = w.zones["abydos"]
+	w.set_active_zone("abydos")
+	_cam(ab.gate_pos + ab.gate_dir * 10.0, 34.0, 0.0)
+	await _glide(ab.gate_pos + ab.gate_dir * 16.0, 46.0, 25.0, 5.0)
+	# 6. build a forward base
+	var ab_engs: Array = []
+	for u3: Unit in ab.units:
+		if u3.faction == "tauri" and u3.worker:
+			ab_engs.append(u3)
+	var fob_sites: Array = []
+	for spec2: Array in [["fob", ab.gate_pos + ab.gate_dir * 24.0 + Vector3(-18, 0, 0)], ["barracks", ab.gate_pos + ab.gate_dir * 28.0 + Vector3(18, 0, 0)], ["mg_nest", ab.gate_pos + ab.gate_dir * 15.0 + Vector3(-9, 0, 0)], ["mg_nest", ab.gate_pos + ab.gate_dir * 15.0 + Vector3(9, 0, 0)]]:
+		var b4: Building = w.place_near(str(spec2[0]), "tauri", ab, spec2[1], false)
+		if b4 != null:
+			fob_sites.append(b4)
+	for i: int in ab_engs.size():
+		(ab_engs[i] as Unit).order_build(fob_sites[i % fob_sites.size()])
+	for u4: Unit in ab.units:
+		if u4.faction == "tauri" and not u4.worker:
+			u4.order_move(ab.gate_pos + ab.gate_dir * 20.0 + Vector3(randf_range(-6, 6), 0, randf_range(-3, 3)))
+	var hurry2: Callable = func(dt: float) -> void:
+		for b5: Building in fob_sites:
+			if is_instance_valid(b5) and not b5.built:
+				b5.add_work(dt * 3.0)
+	await _glide(ab.gate_pos + ab.gate_dir * 22.0, 42.0, -20.0, 7.0, hurry2)
+	await _glide(ab.gate_pos + ab.gate_dir * 20.0, 56.0, 10.0, 5.0, hurry2)
+	for b6: Building in fob_sites:
+		if is_instance_valid(b6) and not b6.built:
+			b6.add_work(9999.0)
+	# 7. battle in the dunes
+	var bc: Vector3 = ab.gate_pos + ab.gate_dir * 70.0
+	world_battle(ab, bc)
+	_cam(bc + Vector3(0, 0, -4), 52.0, 30.0)
+	await _glide(bc, 40.0, 5.0, 6.0)
+	await _glide(bc + Vector3(2, 0, 0), 24.0, -30.0, 6.0)
+	await _glide(bc, 34.0, -60.0, 4.0)
+	# 8. the Goa'uld answer from orbit
+	var base: Vector3 = ab.gate_pos + Vector3(0, 0, 50)
+	for i5: int in 8:
+		w.spawn_unit("jaffa", "goauld", ab, base + Vector3(-10.0 + float(i5 % 4) * 2.0, 0, 16.0 + float(i5 / 4) * 2.0))
+	for i6: int in 6:
+		w.spawn_unit("rifleman", "tauri", ab, base + Vector3(float(i6 % 3) * 1.6 - 30.0, 0, 10.0 + float(i6 / 3) * 1.6))
+	var p: Dictionary = w.orbital.spawn_ship("prometheus", "tauri", "abydos")
+	var h: Dictionary = w.orbital.spawn_ship("hatak", "goauld", "abydos")
+	for i: int in 3:
+		w.spawn_unit("x302", "tauri", ab, base + Vector3(float(i) * 5.0, 0, 0))
+		w.spawn_unit("alkesh", "goauld", ab, base + Vector3(float(i) * 7.0 - 20.0, 0, -22))
+	_cam(base + Vector3(0, 0, -6), 70.0, 0.0)
+	await _glide(base + Vector3(0, 0, -30), 95.0, 180.0, 6.0)
+	h["troops"] = []
+	_cam(base + Vector3(-10, 0, 10), 70.0, 0.0)
+	w.orbital.bombard(h, base + Vector3(-10, 0, 18))
+	await _glide(base + Vector3(-10, 0, 12), 60.0, 20.0, 5.0)
+	_cam(base + Vector3(-28, 0, 6), 34.0, 0.0)
+	w.orbital.ring_up(p, base + Vector3(-28, 0, 11))
+	await _glide(base + Vector3(-28, 0, 8), 30.0, 25.0, 3.5)
+	_cam(base, 80.0, 0.0)
+	w.orbital.ships.erase(h)
+	w.orbital.refresh_views()
+	await _wait(3)
+	w.orbital.hyperspace(p, "earth")
+	await _glide(base + Vector3(0, 0, 6), 86.0, 10.0, 3.5)
+	# 9. Chulak, Apophis's palace and his mothership
+	var ch: PlanetZone = w.zones["chulak"]
+	GameState.set_age("goauld", 4)
+	w.orbital.spawn_ship("hatak", "goauld", "chulak")
+	w.set_active_zone("chulak")
+	var pal: Building = ch.command_building("goauld")
+	_cam(pal.position + Vector3(0, 0, 10), 80.0, -20.0)
+	await _glide(pal.position + Vector3(0, 0, 4), 58.0, 25.0, 6.0)
+	# 10. Area 51
+	var a51: PlanetZone = w.zones["area51"]
+	w.place_near("research_complex", "tauri", a51, a51.poi["complex"], true)
+	w.place_near("hangar", "tauri", a51, Vector3(-20, 0, 40), true)
+	w.place_near("shipyard", "tauri", a51, a51.poi["yard"], true)
+	w.set_active_zone("area51")
+	_cam(Vector3(-20, 0, 0), 100.0, -10.0)
+	await _glide(a51.poi["yard"] + Vector3(-10, 0, 0), 55.0, 30.0, 5.0)
+	# 11. other worlds and their weather
+	for spec3: Array in [["heliopolis", 0.0], ["tollan", 40.0]]:
+		var zz: PlanetZone = w.zones[str(spec3[0])]
+		w.set_active_zone(zz.id)
+		_cam(zz.gate_pos + Vector3(0, 0, 26), 52.0, float(spec3[1]))
+		await _glide(zz.gate_pos + Vector3(0, 0, 18), 40.0, float(spec3[1]) + 25.0, 4.0)
+	# 12. screens
+	w.set_active_zone("earth")
+	_cam(sgc.position + Vector3(0, 0, 8), 34.0, 25.0)
+	w.hud.toggle_screen("tech")
+	await _secs(3.0)
+	w.hud.toggle_screen("tech")
+	w.hud.toggle_galaxy()
+	await _secs(3.0)
+	w.hud.toggle_galaxy()
+	# 13. victory
+	GameState.end_game(true, "The Palace of Apophis lies in ruins and his garrisons are broken.")
+	await _secs(4.5)
