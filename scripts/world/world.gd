@@ -170,7 +170,7 @@ func apply_graphics() -> void:
 		var e: Environment = z.env_preset["env"]
 		e.ssao_enabled = g >= 1
 		e.ssil_enabled = g >= 2
-		e.volumetric_fog_enabled = g >= 2
+		e.volumetric_fog_enabled = g >= 2 and z.biome != "bunker"
 		e.sdfgi_enabled = g >= 3 and z.biome != "bunker"
 		e.glow_enabled = true
 	sun.shadow_enabled = g > 0 and active_zone != null and bool(active_zone.env_preset["shadow"])

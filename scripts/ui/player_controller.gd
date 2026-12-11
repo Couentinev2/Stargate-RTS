@@ -28,6 +28,11 @@ var _idle_i: int = 0
 var marker: MeshInstance3D
 var _marker_t: float = 0.0
 var ui_block: bool = false         # true while a modal dialog is open
+var qa_mouse: bool = false         # QA: use the last simulated mouse event instead of the OS cursor
+var _mouse: Vector2 = Vector2.ZERO
+
+func mouse_pos() -> Vector2:
+	return _mouse if qa_mouse else get_viewport().get_mouse_position()
 
 func setup(w: World) -> void:
 	world = w
@@ -158,9 +163,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if world.paused or GameState.over or ui_block or cam.in_cinematic():
 		return
 	if ev is InputEventMouseButton:
+		_mouse = (ev as InputEventMouseButton).position
 		_mouse_button(ev)
 	elif ev is InputEventMouseMotion:
-		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and mode == "normal":
+		_mouse = (ev as InputEventMouseMotion).position
+		if (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or ((ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0) and mode == "normal":
 			var mm: InputEventMouseMotion = ev
 			if not dragging and mm.position.distance_to(drag_start) > 8.0:
 				dragging = true
@@ -499,7 +506,7 @@ func _update_ghost() -> void:
 	if ghost == null:
 		return
 	var z: PlanetZone = zone()
-	var g: Vector3 = cam.ground_at(get_viewport().get_mouse_position())
+	var g: Vector3 = cam.ground_at(mouse_pos())
 	var c: Vector2i = z.cell_of(g)
 	var sz: Vector2i = _place_size()
 	var bd: Dictionary = DataDB.buildings[place_type]
@@ -528,7 +535,7 @@ func _confirm_place(shift: bool) -> void:
 		cancel_mode()
 		return
 	var z: PlanetZone = zone()
-	var c: Vector2i = z.cell_of(cam.ground_at(get_viewport().get_mouse_position()))
+	var c: Vector2i = z.cell_of(cam.ground_at(mouse_pos()))
 	var b: Building = Building.new()
 	z.ent_root.add_child(b)
 	b.rot = place_rot

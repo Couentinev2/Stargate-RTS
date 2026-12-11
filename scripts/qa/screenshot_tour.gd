@@ -1,17 +1,22 @@
 extends Node
-## Dev / QA screenshot helper. `--shot=<zone>` grabs one planet; `--screenshot-tour` does the full tour (added in M7).
+## QA screenshot helper. `-- --screenshot-tour` runs the full tour into qa/screenshots/, `-- --shot=<zone|all>` grabs dev shots.
 
 var main: Node
 var single: String = ""
+var w: World
 
 func begin(m: Node, shot: String) -> void:
 	main = m
 	single = shot
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_run.call_deferred()
 
 func _wait(frames: int) -> void:
 	for i: int in frames:
 		await get_tree().process_frame
+
+func _secs(s: float) -> void:
+	await get_tree().create_timer(s, true, false, true).timeout
 
 func _save(name: String) -> void:
 	await RenderingServer.frame_post_draw
@@ -20,8 +25,27 @@ func _save(name: String) -> void:
 	img.save_png("res://qa/screenshots/%s.png" % name)
 	print("saved ", name)
 
+func _cam(focus: Vector3, dist: float, yaw_deg: float = 0.0) -> void:
+	var c: RtsCamera = w.cam
+	c._t_focus = Vector3(focus.x, 0, focus.z)
+	c._t_dist = dist
+	c._t_yaw = deg_to_rad(yaw_deg)
+	c.focus = c._t_focus
+	c.dist = dist
+	c.yaw = c._t_yaw
+
 func _run() -> void:
-	var w: World = main.world
+	if single == "input":
+		await _input_test()
+	elif single != "":
+		await _dev()
+	else:
+		await _tour()
+	get_tree().quit()
+
+func _dev() -> void:
+	w = main.world
+	w.enable_ai = false
 	await _wait(10)
 	var list: Array = DataDB.planet_order if single == "all" else [single]
 	for id: String in list:
@@ -30,8 +54,274 @@ func _run() -> void:
 		w.set_active_zone(id)
 		await _wait(70)
 		await _save("dev_%s" % id)
-		w.cam._t_dist = 26.0
-		w.cam._t_focus = w.active_zone.gate_pos + Vector3(0, 0, 6)
+		_cam(w.active_zone.gate_pos + Vector3(0, 0, 6), 26.0)
 		await _wait(50)
 		await _save("dev_%s_close" % id)
-	get_tree().quit()
+
+func _tour() -> void:
+	# 1. main menu
+	main.call("show_main_menu")
+	await _secs(2.5)
+	await _save("01_main_menu")
+	main.call("start_game", 1, true)
+	await _wait(5)
+	w = main.world
+	w.enable_ai = false
+	Settings.cinematic = false
+	for id: String in ["chulak", "tollan", "heliopolis"]:
+		GameState.discover(id, GameState.STAGE_EXPLORED)
+	GameState.discover("abydos", GameState.STAGE_EXPLORED)
+	GameState.factions["tauri"]["res"] = {"supplies": 1450.0, "materials": 1220.0, "naquadah": 340.0}
+	await _wait(20)
+	# 2. HUD with a selection on Earth
+	var c: PlayerController = w.controller
+	var e: PlanetZone = w.zones["earth"]
+	var team: Array = []
+	for u: Unit in e.units:
+		team.append(u)
+	c.select(team)
+	await _secs(1.2)
+	await _save("02_hud_selection_earth")
+	var engs: Array = []
+	for u: Unit in e.units:
+		if u.worker:
+			engs.append(u)
+	c.select([engs[0]])
+	c.menu = "build"
+	await _secs(0.6)
+	await _save("03_hud_build_menu")
+	c.menu = ""
+	c.clear_selection()
+	c.selected_gate = true
+	w.dial("earth", "abydos", "tauri")
+	await _secs(3.6)
+	_cam(e.gate_pos + Vector3(0, 0, 5), 24.0)
+	await _secs(0.5)
+	await _save("04_earth_gate_dialing")
+	c.selected_gate = false
+	await _secs(2.0)
+	# kawoosh: grab a few frames across the burst and keep them all
+	var eg: Stargate = e.gate
+	while eg.state != Stargate.ST_KAWOOSH and eg.state != Stargate.ST_OPEN_OUT:
+		await _wait(1)
+	await _secs(0.3)
+	await _save("05_kawoosh")
+	await _secs(1.6)
+	for u: Unit in team:
+		if not u.worker:
+			u.order_gate("abydos")
+	await _secs(2.2)
+	await _save("06_event_horizon_earth")
+	await _secs(6.0)
+	w.close_wormhole("earth")
+	# 3. planets, two angles each
+	var n: int = 7
+	for id: String in DataDB.planet_order:
+		for z: PlanetZone in w.zone_list:
+			z.reveal_all = true
+		w.set_active_zone(id)
+		var z: PlanetZone = w.active_zone
+		_cam(z.gate_pos + z.gate_dir * 12.0, 46.0 if id != "earth" else 40.0)
+		await _secs(1.6)
+		await _save("%02d_%s_gate" % [n, id])
+		n += 1
+		var poi: Vector3 = z.gate_pos
+		var dist: float = 70.0
+		var yaw: float = 35.0
+		match id:
+			"earth": poi = z.poi["command"] + Vector3(-8, 0, 6); dist = 34.0; yaw = -30.0
+			"abydos": poi = z.poi["nagada"]; dist = 80.0
+			"chulak": poi = z.poi["palace"] + Vector3(0, 0, 10); dist = 70.0; yaw = 25.0
+			"tollan": poi = z.poi["outpost"]; dist = 66.0; yaw = -40.0
+			"heliopolis": poi = z.poi["ruins"]; dist = 60.0; yaw = 140.0
+		_cam(poi, dist, yaw)
+		await _secs(1.6)
+		await _save("%02d_%s_landmark" % [n, id])
+		n += 1
+	# 4. a big battle on Abydos
+	w.set_active_zone("abydos")
+	var ab: PlanetZone = w.active_zone
+	var bc: Vector3 = ab.gate_pos + ab.gate_dir * 46.0
+	world_battle(ab, bc)
+	_cam(bc, 44.0, 20.0)
+	await _secs(3.2)
+	await _save("17_battle_abydos")
+	_cam(bc, 26.0, -25.0)
+	await _secs(2.0)
+	await _save("18_battle_close")
+	# 5. a base with an open gate on Abydos
+	w.place_near("fob", "tauri", ab, ab.gate_pos + ab.gate_dir * 26.0 + Vector3(-22, 0, 0), true)
+	w.place_near("barracks", "tauri", ab, ab.gate_pos + ab.gate_dir * 30.0 + Vector3(22, 0, 0), true)
+	w.place_near("mg_nest", "tauri", ab, ab.gate_pos + ab.gate_dir * 16.0 + Vector3(-10, 0, 0), true)
+	w.place_near("mg_nest", "tauri", ab, ab.gate_pos + ab.gate_dir * 16.0 + Vector3(10, 0, 0), true)
+	w.dial("abydos", "earth", "tauri")
+	await _secs(8.5)
+	_cam(ab.gate_pos + ab.gate_dir * 10.0, 30.0, 0.0)
+	await _secs(1.0)
+	await _save("19_abydos_wormhole_open")
+	# 6. dial dialog and galaxy map
+	w.hud.open_dial_dialog("Dial the Stargate to...", func(_d: String) -> void: pass)
+	await _secs(0.8)
+	await _save("20_dial_dialog")
+	w.hud.dial.close()
+	w.hud.toggle_galaxy()
+	await _secs(1.5)
+	await _save("21_galaxy_map")
+	w.hud.toggle_galaxy()
+	w.hud.menus.toggle_pause()
+	await _secs(0.6)
+	await _save("22_pause_menu")
+	w.hud.menus.toggle_pause()
+	GameState.end_game(true, "The Palace of Apophis lies in ruins and his garrisons are broken.")
+	await _secs(0.8)
+	await _save("23_victory_screen")
+
+func world_battle(z: PlanetZone, c: Vector3) -> void:
+	for i: int in 16:
+		w.spawn_unit("rifleman", "tauri", z, c + Vector3(float(i % 8) * 2.2 - 8.0, 0, -9.0 - float(i / 8) * 2.2))
+	for i: int in 5:
+		w.spawn_unit("heavy", "tauri", z, c + Vector3(float(i) * 3.0 - 6.0, 0, -14.0))
+	for i: int in 4:
+		w.spawn_unit("missile", "tauri", z, c + Vector3(float(i) * 3.0 - 4.5, 0, -17.0))
+	for i: int in 16:
+		w.spawn_unit("jaffa", "goauld", z, c + Vector3(float(i % 8) * 2.2 - 8.0, 0, 9.0 + float(i / 8) * 2.2))
+	for i: int in 5:
+		w.spawn_unit("serpent", "goauld", z, c + Vector3(float(i) * 3.0 - 6.0, 0, 6.5))
+	for i: int in 3:
+		w.spawn_unit("glider", "goauld", z, c + Vector3(float(i) * 8.0 - 8.0, 0, 26.0))
+
+# ------------------------------------------------------------------ simulated mouse / keyboard smoke test
+
+func _click(pos: Vector2, button: int, pressed: bool) -> void:
+	var ev: InputEventMouseButton = InputEventMouseButton.new()
+	ev.button_index = button
+	ev.pressed = pressed
+	ev.position = pos
+	ev.global_position = pos
+	get_viewport().push_input(ev, true)
+
+func _move(pos: Vector2) -> void:
+	get_viewport().warp_mouse(pos)
+	var ev: InputEventMouseMotion = InputEventMouseMotion.new()
+	ev.position = pos
+	ev.global_position = pos
+	get_viewport().push_input(ev, true)
+
+func _keytap(code: int) -> void:
+	for down: bool in [true, false]:
+		var ev: InputEventKey = InputEventKey.new()
+		ev.keycode = code
+		ev.physical_keycode = code
+		ev.pressed = down
+		get_viewport().push_input(ev, true)
+		await _wait(2)
+
+func _report(ok: bool, what: String) -> void:
+	print("INPUT %s  %s" % ["ok  " if ok else "FAIL", what])
+
+func _input_test() -> void:
+	w = main.world
+	w.enable_ai = false
+	Settings.cinematic = false
+	await _wait(30)
+	var c: PlayerController = w.controller
+	c.qa_mouse = true
+	EventBus.alert.connect(func(t: String, k: String, _z: String, _p: Vector3) -> void: print("  alert[%s]: %s" % [k, t]))
+	var e: PlanetZone = w.zones["earth"]
+	var eng: Unit = null
+	var rifle: Unit = null
+	for u: Unit in e.units:
+		if u.worker and eng == null:
+			eng = u
+		if not u.worker and rifle == null:
+			rifle = u
+	_cam(eng.position, 30.0)
+	await _wait(20)
+	# click-select
+	var sp: Vector2 = w.cam.to_screen(eng.position + Vector3(0, 1.0, 0))
+	_move(sp)
+	_click(sp, MOUSE_BUTTON_LEFT, true)
+	await _wait(2)
+	_click(sp, MOUSE_BUTTON_LEFT, false)
+	await _wait(5)
+	_report(c.selection.size() == 1 and c.selection[0] == eng, "left-click selects a unit (%d selected)" % c.selection.size())
+	# right-click move
+	var dest: Vector3 = eng.position + Vector3(-6, 0, 3)
+	var dp: Vector2 = w.cam.to_screen(e.snap(dest))
+	_move(dp)
+	_click(dp, MOUSE_BUTTON_RIGHT, true)
+	await _wait(3)
+	_click(dp, MOUSE_BUTTON_RIGHT, false)
+	await _wait(10)
+	_report(eng.state == Unit.S.MOVE, "right-click issues a move order")
+	await _secs(2.5)
+	_report(eng.flat_dist(dest) < 3.0, "unit walks to the clicked point (%.1f m away)" % eng.flat_dist(dest))
+	# hotkey build menu + placement
+	await _keytap(KEY_B)
+	await _wait(5)
+	_report(c.menu == "build", "B opens the build menu")
+	await _keytap(KEY_Q)
+	await _wait(5)
+	var placing: bool = c.mode == "place"
+	if not placing:
+		c.begin_place("quarters")
+		await _wait(3)
+	_report(placing, "build-menu hotkey starts placement (%s)" % c.place_type)
+	var site: Vector2i = w.find_site(c.place_type, "tauri", e, Vector3(-10, 0, 16), true)
+	_cam(e.footprint_center(site, c._place_size()) + Vector3(0, 0, 6), 30.0)
+	await _wait(12)
+	var pp: Vector2 = w.cam.to_screen(e.footprint_center(site, c._place_size()))
+	_move(pp)
+	await _wait(6)
+	var before: int = e.buildings.size()
+	var hov: Control = get_viewport().gui_get_hovered_control()
+	print("  hovered at ", pp, ": ", hov, " ", hov.get_path() if hov != null else "")
+	await _save("input_placement_ghost")
+	_click(pp, MOUSE_BUTTON_LEFT, true)
+	await _wait(2)
+	_click(pp, MOUSE_BUTTON_LEFT, false)
+	await _wait(6)
+	print("  mode=%s ghost_ok=%s buildings %d -> %d" % [c.mode, str(c.ghost_ok), before, e.buildings.size()])
+	_report(e.buildings.size() == before + 1, "left-click places the building site")
+	_report(eng.state == Unit.S.BUILD, "selected Engineer goes to build it")
+	# box select
+	c.clear_selection()
+	_cam(rifle.position, 34.0)
+	await _wait(20)
+	var a: Vector2 = Vector2(200, 160)
+	var b: Vector2 = get_viewport().get_visible_rect().size - Vector2(200, 260)
+	_move(a)
+	_click(a, MOUSE_BUTTON_LEFT, true)
+	await _wait(2)
+	var mm: InputEventMouseMotion = InputEventMouseMotion.new()
+	mm.position = b
+	mm.global_position = b
+	mm.button_mask = MOUSE_BUTTON_MASK_LEFT
+	get_viewport().push_input(mm, true)
+	await _wait(3)
+	await _save("input_box_select")
+	_click(b, MOUSE_BUTTON_LEFT, false)
+	await _wait(5)
+	_report(c.selection.size() >= 4, "drag-box selects several units (%d)" % c.selection.size())
+	# gate travel through the dial dialog
+	await _keytap(KEY_G)
+	await _wait(8)
+	_report(w.hud.dial.visible, "G opens the dial dialog")
+	await _save("input_dial_dialog")
+	w.hud.dial._choose("abydos")
+	await _secs(1.0)
+	var going: int = 0
+	for u: Variant in c.selection:
+		if is_instance_valid(u) and (u as Unit).state == Unit.S.GATE:
+			going += 1
+	_report(going >= 1, "choosing a destination sends the selection to the gate (%d)" % going)
+	await _keytap(KEY_TAB)
+	await _wait(8)
+	_report(w.hud.galaxy.visible, "Tab opens the galaxy map")
+	await _keytap(KEY_TAB)
+	await _wait(5)
+	await _keytap(KEY_ESCAPE)
+	await _wait(5)
+	await _keytap(KEY_ESCAPE)
+	await _wait(5)
+	_report(w.hud.menus.pause_panel.visible and w.paused, "Esc (with nothing selected) opens the pause menu")

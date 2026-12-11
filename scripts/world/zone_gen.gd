@@ -8,7 +8,7 @@ const BIOMES: Dictionary = {
 	"forest": {"layers": ["grass", "forest_floor", "rock_grey", "dirt_path"],
 		"tints": [Color(0.78, 0.92, 0.6), Color(0.8, 0.75, 0.62), Color(0.9, 0.9, 0.88), Color(0.85, 0.75, 0.62)], "uv": [0.11, 0.1, 0.07, 0.12]},
 	"volcanic": {"layers": ["ash_ground", "volcanic_rock", "rock_wet_dark", "dirt_path"],
-		"tints": [Color(0.8, 0.72, 0.7), Color(1.2, 1.05, 1.0), Color(2.0, 1.3, 1.0), Color(0.7, 0.56, 0.5)], "uv": [0.1, 0.07, 0.08, 0.12]},
+		"tints": [Color(0.95, 1.0, 1.1), Color(1.5, 1.45, 1.5), Color(2.2, 1.8, 1.7), Color(0.8, 0.82, 0.9)], "uv": [0.1, 0.07, 0.08, 0.12]},
 	"storm": {"layers": ["rock_grey", "rock_wet_dark", "snow", "grass"],
 		"tints": [Color(0.6, 0.68, 0.74), Color(1.9, 2.1, 2.3), Color(0.9, 0.95, 1.0), Color(0.5, 0.72, 0.6)], "uv": [0.07, 0.08, 0.1, 0.11]},
 	"bunker": {"layers": ["concrete_floor", "concrete_wall", "rock_cave", "metal_plates"],
@@ -489,7 +489,7 @@ static func make_env(biome: String) -> Dictionary:
 			e.fog_density = 0.001
 			e.fog_sky_affect = 0.3
 			e.volumetric_fog_enabled = true
-			e.volumetric_fog_density = 0.0035
+			e.volumetric_fog_density = 0.002
 			e.volumetric_fog_albedo = Color(0.95, 0.82, 0.62)
 			e.volumetric_fog_length = 220.0
 			e.adjustment_saturation = 1.12
@@ -504,71 +504,72 @@ static func make_env(biome: String) -> Dictionary:
 			sm.ground_bottom_color = Color(0.2, 0.28, 0.2)
 			e.ambient_light_energy = 0.8
 			e.fog_light_color = Color(0.72, 0.82, 0.84)
-			e.fog_density = 0.0011
+			e.fog_density = 0.0005
 			e.volumetric_fog_enabled = true
-			e.volumetric_fog_density = 0.0045
+			e.volumetric_fog_density = 0.0016
 			e.volumetric_fog_albedo = Color(0.82, 0.9, 0.9)
 			e.volumetric_fog_length = 200.0
-			e.adjustment_saturation = 1.1
-			p["sun_rot"] = Vector3(-34, -50, 0)
-			p["sun_color"] = Color(1.0, 0.93, 0.78)
-			p["sun_energy"] = 1.8
+			e.adjustment_saturation = 1.18
+			e.adjustment_contrast = 1.1
+			p["sun_rot"] = Vector3(-38, -50, 0)
+			p["sun_color"] = Color(1.0, 0.94, 0.8)
+			p["sun_energy"] = 2.1
 		"volcanic":
 			sm.sky_top_color = Color(0.1, 0.07, 0.07)
 			sm.sky_horizon_color = Color(0.5, 0.22, 0.1)
 			sm.ground_horizon_color = Color(0.45, 0.18, 0.08)
 			sm.ground_bottom_color = Color(0.1, 0.04, 0.03)
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			e.ambient_light_color = Color(0.62, 0.46, 0.42)
-			e.ambient_light_energy = 1.0
-			e.fog_light_color = Color(0.42, 0.2, 0.12)
-			e.fog_density = 0.0012
+			e.ambient_light_color = Color(0.6, 0.6, 0.68)
+			e.ambient_light_energy = 1.5
+			e.fog_light_color = Color(0.36, 0.24, 0.2)
+			e.fog_density = 0.0008
 			e.volumetric_fog_enabled = true
-			e.volumetric_fog_density = 0.005
-			e.volumetric_fog_albedo = Color(0.5, 0.36, 0.3)
+			e.volumetric_fog_density = 0.002
+			e.volumetric_fog_albedo = Color(0.5, 0.42, 0.4)
 			e.volumetric_fog_emission = Color(0.25, 0.07, 0.02)
 			e.volumetric_fog_emission_energy = 0.06
 			e.volumetric_fog_length = 200.0
 			e.adjustment_contrast = 1.1
-			e.adjustment_saturation = 1.15
-			p["sun_rot"] = Vector3(-28, 120, 0)
-			p["sun_color"] = Color(1.0, 0.72, 0.5)
-			p["sun_energy"] = 2.3
+			e.adjustment_saturation = 1.0
+			p["sun_rot"] = Vector3(-32, 120, 0)
+			p["sun_color"] = Color(1.0, 0.86, 0.74)
+			p["sun_energy"] = 2.8
 		"storm":
 			sm.sky_top_color = Color(0.1, 0.14, 0.2)
 			sm.sky_horizon_color = Color(0.38, 0.48, 0.55)
 			sm.ground_horizon_color = Color(0.3, 0.4, 0.46)
 			sm.ground_bottom_color = Color(0.05, 0.08, 0.1)
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			e.ambient_light_color = Color(0.55, 0.64, 0.74)
-			e.ambient_light_energy = 1.0
-			e.fog_light_color = Color(0.4, 0.5, 0.56)
-			e.fog_density = 0.0013
+			e.ambient_light_color = Color(0.66, 0.72, 0.78)
+			e.ambient_light_energy = 1.15
+			e.fog_light_color = Color(0.45, 0.52, 0.56)
+			e.fog_density = 0.0008
 			e.volumetric_fog_enabled = true
-			e.volumetric_fog_density = 0.005
+			e.volumetric_fog_density = 0.0022
 			e.volumetric_fog_albedo = Color(0.6, 0.7, 0.78)
 			e.volumetric_fog_length = 200.0
 			e.adjustment_saturation = 0.95
 			e.adjustment_contrast = 1.08
 			p["sun_rot"] = Vector3(-55, -20, 0)
-			p["sun_color"] = Color(0.8, 0.9, 1.0)
-			p["sun_energy"] = 1.9
+			p["sun_color"] = Color(0.92, 0.96, 1.0)
+			p["sun_energy"] = 2.3
 		"bunker":
 			e.background_mode = Environment.BG_COLOR
 			e.background_color = Color(0.008, 0.009, 0.012)
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			e.ambient_light_color = Color(0.5, 0.56, 0.66)
-			e.ambient_light_energy = 1.0
+			e.ambient_light_color = Color(0.62, 0.64, 0.68)
+			e.ambient_light_energy = 0.9
 			e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-			e.fog_light_color = Color(0.2, 0.26, 0.34)
-			e.fog_density = 0.002
-			e.volumetric_fog_enabled = true
-			e.volumetric_fog_density = 0.008
+			e.fog_light_color = Color(0.1, 0.12, 0.15)
+			e.fog_density = 0.0003
+			e.volumetric_fog_enabled = false
+			e.volumetric_fog_density = 0.0
 			e.volumetric_fog_albedo = Color(0.7, 0.8, 0.9)
 			e.volumetric_fog_length = 120.0
 			e.adjustment_contrast = 1.06
 			p["sun_rot"] = Vector3(-70, 20, 0)
-			p["sun_color"] = Color(0.8, 0.88, 1.0)
-			p["sun_energy"] = 1.0
+			p["sun_color"] = Color(0.95, 0.97, 1.0)
+			p["sun_energy"] = 1.5
 			p["shadow"] = true
 	return p
