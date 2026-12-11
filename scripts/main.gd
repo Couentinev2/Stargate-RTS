@@ -53,7 +53,7 @@ func _spawn_world(difficulty: int) -> void:
 	add_child(world)
 
 func _full(c: Control) -> Control:
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return c
 
 func _stars() -> ColorRect:
@@ -84,7 +84,7 @@ func show_main_menu() -> void:
 	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_root.add_child(ring)
 	var col: VBoxContainer = VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	col.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	col.offset_left = 110; col.offset_right = 620; col.offset_top = 130; col.offset_bottom = -60
 	col.add_theme_constant_override("separation", 10)
 	menu_root.add_child(col)
@@ -127,7 +127,7 @@ func show_main_menu() -> void:
 		set_panel.visible = true)
 	GameMenus._btn(main_box, "QUIT", func() -> void: get_tree().quit())
 	var foot: Label = UiTheme.label("Fan project - not affiliated with or endorsed by the rights holders. Built with Godot. See CREDITS.md.", 14, UiTheme.DIM)
-	foot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	foot.offset_left = 112; foot.offset_top = -40; foot.offset_bottom = -16; foot.offset_right = 1200
 	menu_root.add_child(foot)
 	Audio.set_ambient("bunker")

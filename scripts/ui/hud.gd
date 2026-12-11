@@ -35,13 +35,13 @@ func setup(w: World, c: PlayerController) -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	root = Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UiTheme.theme()
 	add_child(root)
 	overlay = DragOverlay.new()
 	(overlay as DragOverlay).controller = c
-	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(overlay)
 	_build_top_bar()
@@ -80,7 +80,7 @@ func _icon_rect(icon: String, size: float, color: Color = Color.WHITE) -> Textur
 
 func _build_top_bar() -> void:
 	var bar: PanelContainer = PanelContainer.new()
-	bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	bar.custom_minimum_size = Vector2(0, 46)
 	var sb: StyleBoxFlat = UiTheme.box(UiTheme.NAVY, UiTheme.YELLOW, 0, 0, 6)
 	sb.border_width_bottom = 2
@@ -153,7 +153,7 @@ func _build_top_bar() -> void:
 func _build_bottom() -> void:
 	# minimap
 	var mp: PanelContainer = PanelContainer.new()
-	mp.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	mp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	mp.position = Vector2(10, -290)
 	mp.offset_left = 10; mp.offset_right = 290; mp.offset_top = -292; mp.offset_bottom = -10
 	root.add_child(mp)
@@ -163,7 +163,7 @@ func _build_bottom() -> void:
 	minimap.setup(world)
 	# selection panel
 	var spn: PanelContainer = PanelContainer.new()
-	spn.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	spn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	spn.offset_left = -330; spn.offset_right = 330; spn.offset_top = -196; spn.offset_bottom = -10
 	root.add_child(spn)
 	sel_panel = SelectionPanel.new()
@@ -171,7 +171,7 @@ func _build_bottom() -> void:
 	sel_panel.setup(world, controller)
 	# command card
 	var cp: PanelContainer = PanelContainer.new()
-	cp.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	cp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	cp.offset_left = -398; cp.offset_right = -10; cp.offset_top = -246; cp.offset_bottom = -10
 	root.add_child(cp)
 	var grid: GridContainer = GridContainer.new()
@@ -188,21 +188,21 @@ func _build_bottom() -> void:
 		grid.add_child(b)
 		cmd_buttons.append(b)
 	hint_label = UiTheme.label("", 16, UiTheme.YELLOW, UiTheme.font_bold())
-	hint_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	hint_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_label.offset_left = -400; hint_label.offset_right = 400; hint_label.offset_top = -232; hint_label.offset_bottom = -204
 	hint_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	hint_label.add_theme_constant_override("outline_size", 6)
 	root.add_child(hint_label)
 	subtitle = UiTheme.label("", 34, Color(0.95, 0.97, 1.0), UiTheme.font_stencil())
-	subtitle.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	subtitle.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.offset_left = -600; subtitle.offset_right = 600; subtitle.offset_top = 120; subtitle.offset_bottom = 170
 	subtitle.add_theme_color_override("font_outline_color", Color(0, 0.05, 0.12, 0.95))
 	subtitle.add_theme_constant_override("outline_size", 10)
 	root.add_child(subtitle)
 	debug_label = UiTheme.label("", 15, Color(0.7, 1.0, 0.7), UiTheme.font_regular())
-	debug_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	debug_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	debug_label.offset_left = -560; debug_label.offset_right = -12; debug_label.offset_top = 56; debug_label.offset_bottom = 700
 	debug_label.autowrap_mode = TextServer.AUTOWRAP_WORD
 	debug_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
@@ -212,7 +212,7 @@ func _build_bottom() -> void:
 
 func _build_alerts() -> void:
 	alerts_box = VBoxContainer.new()
-	alerts_box.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	alerts_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	alerts_box.position = Vector2(12, 58)
 	alerts_box.custom_minimum_size = Vector2(430, 0)
 	alerts_box.add_theme_constant_override("separation", 4)
@@ -394,7 +394,7 @@ class CmdButton extends Button:
 		icon_rect = TextureRect.new()
 		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		icon_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		icon_rect.offset_left = 10; icon_rect.offset_top = 12; icon_rect.offset_right = -10; icon_rect.offset_bottom = -8
 		icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(icon_rect)

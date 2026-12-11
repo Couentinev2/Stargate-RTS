@@ -11,11 +11,11 @@ var help_panel: PanelContainer
 
 func setup(h: Hud) -> void:
 	hud = h
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dim = ColorRect.new()
 	dim.color = Color(0, 0.01, 0.03, 0.62)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.visible = false
 	add_child(dim)
 	pause_panel = _centered(360)
@@ -70,7 +70,7 @@ static func _btn(parent: Node, text: String, fn: Callable) -> Button:
 
 func _centered(width: float) -> PanelContainer:
 	var cc: CenterContainer = CenterContainer.new()
-	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(cc)
 	var p: PanelContainer = PanelContainer.new()

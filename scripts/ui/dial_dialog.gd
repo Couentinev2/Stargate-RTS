@@ -14,15 +14,15 @@ var entered: Array = []
 func setup(h: Hud) -> void:
 	hud = h
 	visible = false
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim: ColorRect = ColorRect.new()
 	dim.color = Color(0, 0.01, 0.03, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	panel = PanelContainer.new()
@@ -101,7 +101,7 @@ func open(title_text: String, callback: Callable) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.disabled = not known
 		var hb: HBoxContainer = HBoxContainer.new()
-		hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		hb.offset_left = 12; hb.offset_right = -10
 		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_theme_constant_override("separation", 10)

@@ -31,7 +31,7 @@ func setup(w: World) -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	fog_rect = ColorRect.new()
-	fog_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fog_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fog_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sh: Shader = Shader.new()
 	sh.code = FOG_SHADER
@@ -42,7 +42,7 @@ func setup(w: World) -> void:
 	add_child(fog_rect)
 	var over: Control = Overlay.new()
 	(over as Overlay).mm = self
-	over.set_anchors_preset(Control.PRESET_FULL_RECT)
+	over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(over)
 	EventBus.ping.connect(func(zid: String, p: Vector3, c: Color) -> void: pings.append([zid, p, c, 2.5]))

@@ -1,0 +1,48 @@
+# Progress log
+
+Read `docs/BRIEF.md` first after any context reset, then this file.
+
+## Status: all milestones M0-M9 worked through. Game launches at the main menu and is playable start to finish.
+
+| Milestone | State | Notes |
+|---|---|---|
+| M0 setup | done | Godot 4.8 in `tools/godot/`, project, launchers, git |
+| M1 lore + design | done | `docs/LORE.md`, `docs/DESIGN.md`, `data/lore.json` |
+| M2 core RTS | done | terrain, camera, selection, orders, gather, build |
+| M3 combat, units, buildings | done | 8 units + MALP + militia, all buildings, armor mods, turrets |
+| M4 planets, gates, discovery | done | 5 planets, full gate sequence, iris, MALP, cartouche, ruins, research |
+| M5 AI | done | `scripts/ai/` director + squads, F9 overlay |
+| M6 flow + UI | done | menu, loading tip, briefing, HUD, minimap, dial dialog, galaxy map, pause, settings, end screen |
+| M7 visual polish | done (3 review passes) | see notes below |
+| M8 audio, alliance, upgrades | done | audio is synthesised; never listened to by a human |
+| M9 QA + report | done | `MORNING_REPORT.md` |
+
+## How to verify
+- `./check.sh` : import + headless boot, prints any script errors (none).
+- `tools/godot/Godot_v4.8-stable_win64_console.exe --headless --path . res://tests/run_tests.tscn` : 113 checks, exit 0. Log in `qa/logs/tests.txt`. Add `-- --quick` to skip the 40-minute soak, `-- --only=<name>` for one group.
+- `... --path . -- --screenshot-tour` : 23 screenshots into `qa/screenshots/`.
+- `... --path . -- --shot=input` : simulated mouse/keyboard smoke test (12 checks, prints `INPUT ok/FAIL`).
+- `... --path . res://tests/stress_battle.tscn` : 200 v 200, writes `qa/logs/stress.txt`.
+
+## Measured
+- Tests: 113 passed, 0 failed (about 18 s).
+- Soak: Normal AI vs a passive player, 23 game minutes to defeat, simulated in about 6 s, memory flat at 169 MB, AI never idle with resources to spend.
+- Stress 200 v 200: avg 84.6 FPS, 1% low 73.3, min 54.7 at 2560x1369, High preset (RTX 5070 Ti).
+- Input smoke test: 12 of 12.
+
+## Screenshot review notes (honest)
+**Pass 1** (first full tour)
+- Main menu, battle, gate vortex: good.
+- Earth: washed in blue volumetric haze, flat. Chulak: hazy, low contrast. Tollan: everything one orange hue. Heliopolis: too dark.
+- Fix: per-biome fog cut by half or more, bunker fog off, suns brighter, Tollan ground re-tinted to grey ash, Heliopolis ambient raised.
+
+**Pass 2** (dev shots after the retune)
+- Earth now crisp with readable concrete, hazard stripes and rock walls. Tollan went too dark brown.
+- Fix: Tollan ambient 1.5, sun 2.8, cooler ground tints. Result: grey ash with amber Goa'uld structures and teal crystals, the best-separated palette of the five.
+
+**Pass 3** (second full tour)
+- Found a real bug from the pictures: galaxy map, dial dialog, pause and end screens were zero-sized (anchors set after entering the tree), so the galaxy map drew only its title over the game. Fixed with `set_anchors_and_offsets_preset`; all four now render correctly.
+- Remaining nits, not fixed: a large wall shadow across the top-left of the Earth room; the void beyond map edges is visible at steep camera yaw; the vortex is a bright white cone rather than a textured splash; characters are blocky by design.
+
+## Known gaps
+See "Known issues" in `MORNING_REPORT.md`.

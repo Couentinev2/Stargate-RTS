@@ -45,10 +45,10 @@ var _t: float = 0.0
 func setup(h: Hud) -> void:
 	hud = h
 	visible = false
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg: ColorRect = ColorRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sh: Shader = Shader.new()
 	sh.code = STAR_SHADER
@@ -65,7 +65,7 @@ func setup(h: Hud) -> void:
 	hint.position = Vector2(42, 108)
 	add_child(hint)
 	var p: PanelContainer = PanelContainer.new()
-	p.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	p.offset_left = -440; p.offset_right = -30; p.offset_top = -230; p.offset_bottom = 230
 	add_child(p)
 	var vb: VBoxContainer = VBoxContainer.new()
