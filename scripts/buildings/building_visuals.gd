@@ -1,0 +1,334 @@
+class_name BuildingVisuals
+extends RefCounted
+## Procedural building models for both factions.
+
+const HEIGHTS: Dictionary = {
+	"sgc_command": 6.5, "fob": 7.0, "quarters": 3.6, "supply_depot": 4.2, "field_kitchen": 3.6, "barracks": 5.0, "armory": 5.0,
+	"research_lab": 5.5, "mg_nest": 2.4, "palace": 20.0, "garrison": 9.0, "slave_quarters": 4.0, "storehouse": 5.0,
+	"slave_fields": 1.6, "training_grounds": 6.5, "glider_pad": 4.5, "staff_cannon": 5.0, "nagada_gate": 1.0,
+}
+
+static func height_of(type: String) -> float:
+	return float(HEIGHTS.get(type, 4.0))
+
+static func _olive() -> Material: return Kit.mat("b_olive", Color(0.3, 0.35, 0.2), 0.85)
+static func _olive_dk() -> Material: return Kit.mat("b_olive_dk", Color(0.2, 0.24, 0.15), 0.85)
+static func _tan() -> Material: return Kit.mat("b_tan", Color(0.62, 0.53, 0.36), 0.9)
+static func _conc() -> Material: return Kit.tmat("b_conc", "concrete_wall", Color(0.72, 0.74, 0.76), 0.18)
+static func _slab() -> Material: return Kit.tmat("b_slab", "concrete_floor", Color(0.6, 0.62, 0.64), 0.2)
+static func _steel() -> Material: return Kit.tmat("b_steel", "metal_plates", Color(0.55, 0.6, 0.66), 0.25, 0.6, 0.6)
+static func _dark() -> Material: return Kit.mat("b_dark", Color(0.07, 0.08, 0.09), 0.6, 0.5)
+static func _blue() -> Material: return Kit.mat("b_blue", Color(0.14, 0.3, 0.62), 0.6)
+static func _window() -> Material: return Kit.mat("b_window", Color(0.9, 0.8, 0.5), 0.2, 0.0, Color(1.0, 0.85, 0.5), 2.2)
+static func _screen() -> Material: return Kit.mat("b_screen", Color(0.3, 0.6, 0.9), 0.2, 0.0, Color(0.3, 0.7, 1.0), 2.5)
+static func _sandbag() -> Material: return Kit.mat("b_sandbag", Color(0.58, 0.5, 0.34), 0.95)
+static func _wood() -> Material: return Kit.mat("b_wood", Color(0.4, 0.28, 0.15), 0.9)
+static func _crate() -> Material: return Kit.mat("b_crate", Color(0.34, 0.38, 0.22), 0.8)
+static func _yellow() -> Material: return Kit.mat("b_yellow", Color(0.95, 0.75, 0.1), 0.6)
+static func _gstone() -> Material: return Kit.tmat("g_stone", "sandstone", Color(0.86, 0.7, 0.5), 0.14)
+static func _gdark() -> Material: return Kit.tmat("g_dark", "volcanic_rock", Color(0.42, 0.4, 0.44), 0.2, 0.3, 0.6)
+static func _gold() -> Material: return Kit.mat("g_gold", Color(0.95, 0.7, 0.24), 0.26, 1.0)
+static func _plasma() -> Material: return Kit.mat("g_plasma", Color(1.0, 0.5, 0.1), 0.3, 0.0, Color(1.0, 0.45, 0.08), 3.5)
+static func _fire() -> Material: return Kit.mat("d_fire", Color(1.0, 0.5, 0.1), 0.5, 0.0, Color(1.0, 0.45, 0.1), 4.0)
+
+static func _sandbags(n: Node3D, w: float, d: float, y: float = 0.25) -> void:
+	var count_x: int = int(w / 0.9)
+	var count_z: int = int(d / 0.9)
+	for i: int in count_x:
+		var x: float = -w * 0.5 + (float(i) + 0.5) * w / float(count_x)
+		for z: float in [-d * 0.5, d * 0.5]:
+			if z > 0 and absf(x) < 0.9:
+				continue
+			Kit.sphere(n, 0.42, Vector3(x, y, z), _sandbag(), Vector3(1.1, 0.55, 0.7))
+			Kit.sphere(n, 0.42, Vector3(x + 0.3, y + 0.38, z), _sandbag(), Vector3(1.1, 0.55, 0.7))
+	for i: int in count_z:
+		var z2: float = -d * 0.5 + (float(i) + 0.5) * d / float(count_z)
+		for x2: float in [-w * 0.5, w * 0.5]:
+			Kit.sphere(n, 0.42, Vector3(x2, y, z2), _sandbag(), Vector3(0.7, 0.55, 1.1))
+			Kit.sphere(n, 0.42, Vector3(x2, y + 0.38, z2 + 0.3), _sandbag(), Vector3(0.7, 0.55, 1.1))
+
+static func _flag(n: Node3D, p: Vector3, h: float, col: Material) -> void:
+	Kit.cyl(n, 0.06, h, p + Vector3(0, h * 0.5, 0), _dark(), 6)
+	Kit.box(n, Vector3(1.3, 0.75, 0.04), p + Vector3(0.68, h - 0.45, 0), col)
+
+static func _antenna(n: Node3D, p: Vector3, h: float) -> void:
+	Kit.cyl(n, 0.05, h, p + Vector3(0, h * 0.5, 0), _dark(), 5)
+	Kit.cyl(n, 0.5, 0.12, p + Vector3(0, h * 0.8, 0.2), Kit.mat("b_dish", Color(0.8, 0.82, 0.84), 0.4, 0.6), 12, 0.3, Vector3(60, 0, 0))
+	Kit.sphere(n, 0.08, p + Vector3(0, h, 0), Kit.mat("b_redlight", Color(1, 0.1, 0.1), 0.3, 0.0, Color(1, 0.1, 0.05), 4.0))
+
+static func _crates(n: Node3D, p: Vector3) -> void:
+	Kit.box(n, Vector3(1.0, 0.8, 0.8), p + Vector3(0, 0.4, 0), _crate())
+	Kit.box(n, Vector3(0.8, 0.7, 0.8), p + Vector3(0.95, 0.35, 0.1), _wood(), Vector3(0, 12, 0))
+	Kit.box(n, Vector3(0.8, 0.6, 0.7), p + Vector3(0.3, 1.1, 0.0), _wood(), Vector3(0, -20, 0))
+
+static func _tent(n: Node3D, p: Vector3, w: float, len: float, m: Material) -> void:
+	var t: MeshInstance3D = Kit.cyl(n, w * 0.5, len, p + Vector3(0, 0.1, 0), m, 12, 1.0, Vector3(90, 0, 0))
+	t.scale.y = len
+	t.scale.z = w * 1.15
+	Kit.box(n, Vector3(w * 0.34, w * 0.42, 0.06), p + Vector3(0, w * 0.2, len * 0.5 + 0.01), _dark())
+
+static func _brazier(n: Node3D, p: Vector3) -> void:
+	Kit.cyl(n, 0.14, 1.5, p + Vector3(0, 0.75, 0), _gold(), 6)
+	Kit.cyl(n, 0.5, 0.36, p + Vector3(0, 1.65, 0), _gold(), 8, 1.5)
+	Kit.cyl(n, 0.36, 0.75, p + Vector3(0, 2.15, 0), _fire(), 6, 0.1)
+
+static func build(type: String, faction: String, size: Vector2i) -> Node3D:
+	var n: Node3D = Node3D.new()
+	n.name = "Visual"
+	var w: float = float(size.x) * 2.0
+	var d: float = float(size.y) * 2.0
+	match type:
+		"sgc_command":
+			Kit.box(n, Vector3(w, 0.4, d), Vector3(0, 0.1, 0), _slab())
+			Kit.box(n, Vector3(w - 0.6, 5.2, d - 1.2), Vector3(0, 2.8, -0.4), _conc())
+			Kit.box(n, Vector3(w - 0.2, 0.6, d - 0.6), Vector3(0, 5.6, -0.3), _olive_dk())
+			# big observation window facing the gate room
+			Kit.box(n, Vector3(w - 2.4, 1.7, 0.3), Vector3(0, 3.7, d * 0.5 - 0.95), _screen())
+			Kit.box(n, Vector3(w - 2.0, 0.3, 0.5), Vector3(0, 2.7, d * 0.5 - 0.9), _steel())
+			Kit.box(n, Vector3(w - 2.0, 0.3, 0.5), Vector3(0, 4.7, d * 0.5 - 0.9), _steel())
+			for i: int in 5:
+				Kit.box(n, Vector3(1.2, 0.7, 0.2), Vector3(-w * 0.5 + 2.2 + float(i) * 1.9, 1.5, d * 0.5 - 0.95), _window() if i % 2 == 0 else _screen())
+			Kit.box(n, Vector3(1.8, 3.0, 0.3), Vector3(-w * 0.5 + 1.6, 1.6, d * 0.5 - 0.95), _steel())
+			Kit.box(n, Vector3(w, 0.25, 0.25), Vector3(0, 0.4, d * 0.5 - 0.3), _yellow())
+			_antenna(n, Vector3(w * 0.3, 5.8, -d * 0.2), 3.2)
+			Kit.box(n, Vector3(2.2, 0.9, 1.4), Vector3(w * 0.5 - 1.6, 6.2, -d * 0.2), _olive_dk())
+			Kit.omni(n, Vector3(0, 3.5, d * 0.5 + 1.5), Color(0.45, 0.7, 1.0), 2.5, 10.0)
+		"fob":
+			Kit.box(n, Vector3(w - 0.4, 0.3, d - 0.4), Vector3(0, 0.05, 0), _slab())
+			Kit.box(n, Vector3(5.6, 3.2, 4.6), Vector3(-0.8, 1.8, -1.2), _olive())
+			var roof: MeshInstance3D = Kit.cyl(n, 3.4, 5.9, Vector3(-0.8, 3.4, -1.2), _olive_dk(), 3, 1.0, Vector3(0, 0, 90))
+			roof.rotation_degrees = Vector3(90, 90, 0)
+			roof.scale = Vector3(5.3, 6.2, 2.4)
+			Kit.box(n, Vector3(1.3, 2.2, 0.1), Vector3(-0.8, 1.3, 1.12), _dark())
+			Kit.box(n, Vector3(1.0, 0.6, 0.1), Vector3(-2.6, 2.2, 1.12), _window())
+			Kit.box(n, Vector3(1.0, 0.6, 0.1), Vector3(1.0, 2.2, 1.12), _window())
+			# watchtower
+			for sx: float in [-0.8, 0.8]:
+				for sz: float in [-0.8, 0.8]:
+					Kit.cyl(n, 0.09, 5.2, Vector3(3.4 + sx, 2.6, 2.6 + sz), _wood(), 5)
+			Kit.box(n, Vector3(2.4, 0.2, 2.4), Vector3(3.4, 5.2, 2.6), _wood())
+			Kit.box(n, Vector3(2.5, 0.9, 2.5), Vector3(3.4, 5.75, 2.6), _olive_dk())
+			Kit.box(n, Vector3(2.8, 0.15, 2.8), Vector3(3.4, 7.0, 2.6), _olive())
+			Kit.sphere(n, 0.18, Vector3(3.4, 6.5, 3.9), _window())
+			_sandbags(n, w - 0.8, d - 0.8)
+			_antenna(n, Vector3(-3.6, 0, 3.2), 6.5)
+			_flag(n, Vector3(-3.8, 0, -3.6), 6.0, _blue())
+			_crates(n, Vector3(1.2, 0.2, 3.2))
+			Kit.omni(n, Vector3(0, 3.5, 3.0), Color(1.0, 0.85, 0.6), 2.0, 12.0)
+		"quarters":
+			Kit.box(n, Vector3(w - 0.3, 0.25, d - 0.3), Vector3(0, 0.05, 0), _slab())
+			_tent(n, Vector3(-1.35, 0.1, 0), 2.5, d - 1.0, _olive())
+			_tent(n, Vector3(1.35, 0.1, 0), 2.5, d - 1.0, _olive_dk())
+			Kit.box(n, Vector3(0.5, 0.5, 0.5), Vector3(0, 0.4, d * 0.5 - 0.6), _crate())
+			Kit.sphere(n, 0.12, Vector3(0, 2.6, d * 0.5 - 0.4), _window())
+		"supply_depot":
+			Kit.box(n, Vector3(w - 0.3, 0.25, d - 0.3), Vector3(0, 0.05, 0), _slab())
+			for sx: float in [-w * 0.5 + 0.5, w * 0.5 - 0.5]:
+				for sz: float in [-d * 0.5 + 0.5, d * 0.5 - 0.5]:
+					Kit.cyl(n, 0.12, 3.6, Vector3(sx, 1.8, sz), _steel(), 6)
+			Kit.box(n, Vector3(w, 0.2, d), Vector3(0, 3.7, 0), _steel(), Vector3(6, 0, 0))
+			Kit.box(n, Vector3(w - 0.6, 2.4, 0.15), Vector3(0, 1.4, -d * 0.5 + 0.5), _olive())
+			_crates(n, Vector3(-1.4, 0.2, -0.8))
+			_crates(n, Vector3(0.6, 0.2, 0.8))
+			Kit.cyl(n, 0.4, 1.0, Vector3(1.8, 0.7, -1.4), _blue(), 10)
+			Kit.cyl(n, 0.4, 1.0, Vector3(1.0, 0.7, -1.7), _olive_dk(), 10)
+			Kit.box(n, Vector3(1.0, 0.2, 0.06), Vector3(0, 3.3, d * 0.5 - 0.3), _yellow())
+		"field_kitchen":
+			Kit.box(n, Vector3(w - 0.3, 0.2, d - 0.3), Vector3(0, 0.03, 0), _tan())
+			for sx: float in [-w * 0.5 + 0.6, w * 0.5 - 0.6]:
+				for sz: float in [-d * 0.5 + 0.6, d * 0.5 - 0.6]:
+					Kit.cyl(n, 0.08, 3.0, Vector3(sx, 1.5, sz), _wood(), 5)
+			Kit.pyramid(n, w - 0.4, 1.2, d - 0.4, Vector3(0, 3.5, 0), _olive(), 0.35)
+			Kit.box(n, Vector3(2.6, 0.9, 1.0), Vector3(0, 0.6, -1.2), _steel())
+			Kit.cyl(n, 0.4, 0.5, Vector3(-0.6, 1.3, -1.2), Kit.mat("b_pot", Color(0.2, 0.2, 0.22), 0.4, 0.8), 10)
+			Kit.cyl(n, 0.3, 0.4, Vector3(0.6, 1.25, -1.2), Kit.mat("b_pot", Color(0.2, 0.2, 0.22), 0.4, 0.8), 10)
+			Kit.box(n, Vector3(2.4, 0.1, 0.9), Vector3(0, 0.85, 1.2), _wood())
+			Kit.box(n, Vector3(0.1, 0.8, 0.8), Vector3(-1.0, 0.45, 1.2), _wood())
+			Kit.box(n, Vector3(0.1, 0.8, 0.8), Vector3(1.0, 0.45, 1.2), _wood())
+			Kit.sphere(n, 0.14, Vector3(0, 1.15, -1.2), _fire())
+			Kit.omni(n, Vector3(0, 2.2, 0), Color(1.0, 0.75, 0.45), 1.5, 8.0)
+		"barracks":
+			Kit.box(n, Vector3(w - 0.3, 0.3, d - 0.3), Vector3(0, 0.05, 0), _slab())
+			Kit.box(n, Vector3(w - 1.4, 3.0, d - 2.6), Vector3(0, 1.7, -0.8), _olive())
+			var r: MeshInstance3D = Kit.cyl(n, 1.0, 1.0, Vector3(0, 3.2, -0.8), _steel(), 3)
+			r.rotation_degrees = Vector3(90, 90, 0)
+			r.scale = Vector3(d - 2.0, w - 0.9, 3.4)
+			Kit.box(n, Vector3(1.4, 2.3, 0.12), Vector3(0, 1.35, d * 0.5 - 2.05), _dark())
+			for sx: float in [-2.2, 2.2]:
+				Kit.box(n, Vector3(1.0, 0.7, 0.12), Vector3(sx, 2.2, d * 0.5 - 2.05), _window())
+			Kit.box(n, Vector3(w - 1.2, 0.3, 0.2), Vector3(0, 3.2, d * 0.5 - 2.0), _blue())
+			# drill yard
+			_sandbags(n, w - 1.0, 2.2, 0.25)
+			Kit.cyl(n, 0.1, 1.6, Vector3(-2.4, 0.9, d * 0.5 - 1.0), _wood(), 5)
+			Kit.box(n, Vector3(0.6, 0.6, 0.1), Vector3(-2.4, 1.6, d * 0.5 - 1.0), Kit.mat("b_target", Color(0.85, 0.2, 0.15), 0.7))
+			_flag(n, Vector3(w * 0.5 - 0.8, 0, d * 0.5 - 0.8), 5.0, _blue())
+		"armory":
+			Kit.box(n, Vector3(w - 0.3, 0.3, d - 0.3), Vector3(0, 0.05, 0), _slab())
+			Kit.pyramid(n, w - 1.0, 3.6, d - 1.6, Vector3(0, 2.0, -0.3), _conc(), 0.82)
+			Kit.box(n, Vector3(w - 1.6, 0.5, d - 2.2), Vector3(0, 4.0, -0.3), _steel())
+			Kit.box(n, Vector3(2.4, 2.6, 0.2), Vector3(0, 1.5, d * 0.5 - 1.15), _steel())
+			Kit.box(n, Vector3(2.8, 0.3, 0.25), Vector3(0, 2.95, d * 0.5 - 1.1), _yellow())
+			Kit.box(n, Vector3(0.12, 2.6, 0.22), Vector3(0, 1.5, d * 0.5 - 1.12), _dark())
+			_crates(n, Vector3(-2.6, 0.2, d * 0.5 - 0.9))
+			Kit.cyl(n, 0.16, 1.4, Vector3(2.4, 0.8, d * 0.5 - 0.8), _olive_dk(), 8, 0.6)
+			Kit.cyl(n, 0.16, 1.4, Vector3(2.9, 0.8, d * 0.5 - 0.9), _olive_dk(), 8, 0.6)
+			Kit.sphere(n, 0.14, Vector3(0, 3.4, d * 0.5 - 1.0), Kit.mat("b_redlight", Color(1, 0.1, 0.1), 0.3, 0.0, Color(1, 0.1, 0.05), 4.0))
+		"research_lab":
+			Kit.box(n, Vector3(w - 0.3, 0.3, d - 0.3), Vector3(0, 0.05, 0), _slab())
+			var white: Material = Kit.mat("b_white", Color(0.8, 0.82, 0.84), 0.5, 0.2)
+			Kit.box(n, Vector3(w - 1.2, 3.4, d - 2.0), Vector3(0, 1.9, -0.5), white)
+			Kit.box(n, Vector3(w - 0.8, 0.4, d - 1.6), Vector3(0, 3.8, -0.5), _steel())
+			Kit.box(n, Vector3(w - 2.4, 1.1, 0.15), Vector3(0, 2.4, d * 0.5 - 1.45), _screen())
+			Kit.box(n, Vector3(1.3, 2.2, 0.15), Vector3(-2.2, 1.3, d * 0.5 - 1.45), _steel())
+			Kit.box(n, Vector3(w - 1.2, 0.25, 0.2), Vector3(0, 0.6, d * 0.5 - 1.45), _blue())
+			Kit.cyl(n, 0.7, 3.0, Vector3(w * 0.5 - 1.3, 1.7, d * 0.5 - 1.0), Kit.mat("b_tank", Color(0.75, 0.78, 0.8), 0.3, 0.8), 12)
+			Kit.cyl(n, 1.5, 0.4, Vector3(-1.4, 5.0, -1.0), Kit.mat("b_dish", Color(0.8, 0.82, 0.84), 0.4, 0.6), 14, 0.25, Vector3(35, 30, 0))
+			Kit.cyl(n, 0.1, 1.2, Vector3(-1.4, 4.4, -1.0), _dark(), 6)
+			_antenna(n, Vector3(2.4, 4.0, -1.6), 2.6)
+			Kit.omni(n, Vector3(0, 2.5, d * 0.5), Color(0.4, 0.7, 1.0), 1.8, 8.0)
+		"mg_nest":
+			Kit.cyl(n, 1.7, 0.2, Vector3(0, 0.05, 0), _tan(), 10)
+			for i: int in 10:
+				var a: float = TAU * float(i) / 10.0
+				if i == 5:
+					continue
+				Kit.sphere(n, 0.5, Vector3(sin(a) * 1.5, 0.3, cos(a) * 1.5), _sandbag(), Vector3(1.1, 0.6, 0.75)).rotation.y = a
+				Kit.sphere(n, 0.5, Vector3(sin(a + 0.3) * 1.5, 0.75, cos(a + 0.3) * 1.5), _sandbag(), Vector3(1.1, 0.6, 0.75)).rotation.y = a + 0.3
+			var t: Node3D = Node3D.new()
+			t.name = "turret"
+			t.position = Vector3(0, 1.1, 0)
+			n.add_child(t)
+			Kit.cyl(n, 0.07, 1.0, Vector3(0, 0.6, 0), _dark(), 5)
+			Kit.box(t, Vector3(0.22, 0.24, 1.0), Vector3(0, 0.1, 0.1), _dark())
+			Kit.cyl(t, 0.05, 0.9, Vector3(0, 0.12, 0.95), _dark(), 6, 1.0, Vector3(90, 0, 0))
+			Kit.box(t, Vector3(0.3, 0.26, 0.3), Vector3(-0.26, 0.05, 0.1), _crate())
+			Kit.box(t, Vector3(0.7, 0.6, 0.06), Vector3(0, 0.2, 0.45), _steel())
+		"palace":
+			var st: Material = _gstone()
+			Kit.pyramid(n, w, 5.0, d, Vector3(0, 2.5, 0), st, 0.8)
+			Kit.pyramid(n, w * 0.78, 5.0, d * 0.78, Vector3(0, 7.5, 0), st, 0.78)
+			Kit.pyramid(n, w * 0.58, 4.5, d * 0.58, Vector3(0, 12.2, 0), st, 0.72)
+			Kit.pyramid(n, w * 0.4, 4.5, d * 0.4, Vector3(0, 16.7, 0), _gold(), 0.0)
+			for lvl: int in 3:
+				var ww: float = w * [1.0, 0.78, 0.58][lvl] * 0.83
+				Kit.box(n, Vector3(ww, 0.35, ww), Vector3(0, [5.0, 10.0, 14.5][lvl], 0), _gold())
+			# grand stair and portal on the gate side
+			Kit.box(n, Vector3(5.0, 2.6, 5.0), Vector3(0, 1.2, d * 0.5 - 1.6), st, Vector3(-28, 0, 0))
+			Kit.box(n, Vector3(4.0, 5.0, 0.8), Vector3(0, 7.4, d * 0.39), Kit.mat("b_portal", Color(0.1, 0.04, 0.02), 0.5, 0.0, Color(1.0, 0.4, 0.08), 1.6))
+			Kit.box(n, Vector3(5.2, 0.6, 1.0), Vector3(0, 10.2, d * 0.39), _gold())
+			for sx: float in [-1.0, 1.0]:
+				Kit.pyramid(n, 2.2, 11.0, 2.2, Vector3(sx * 4.6, 5.5, d * 0.5 - 0.2), st, 0.6)
+				Kit.pyramid(n, 1.4, 1.8, 1.4, Vector3(sx * 4.6, 11.9, d * 0.5 - 0.2), _gold())
+				_brazier(n, Vector3(sx * 2.9, 0, d * 0.5 + 1.2))
+				# serpent statues
+				Kit.cyl(n, 0.5, 3.0, Vector3(sx * 6.8, 1.5, d * 0.5 + 0.6), _gdark(), 8, 0.7)
+				Kit.sphere(n, 0.6, Vector3(sx * 6.8, 3.4, d * 0.5 + 0.9), _gold(), Vector3(1.4, 1.0, 0.5))
+			Kit.omni(n, Vector3(0, 5.0, d * 0.5 + 3.0), Color(1.0, 0.55, 0.2), 4.0, 22.0)
+			Kit.omni(n, Vector3(0, 19.0, 0), Color(1.0, 0.7, 0.3), 3.0, 20.0)
+		"garrison":
+			Kit.pyramid(n, w - 0.4, 6.0, d - 0.4, Vector3(0, 3.0, 0), _gstone(), 0.7)
+			Kit.box(n, Vector3(w * 0.66, 0.4, d * 0.66), Vector3(0, 6.1, 0), _gold())
+			Kit.pyramid(n, w * 0.45, 2.6, d * 0.45, Vector3(0, 7.5, 0), _gdark(), 0.3)
+			Kit.sphere(n, 0.6, Vector3(0, 9.0, 0), _plasma())
+			Kit.box(n, Vector3(2.2, 3.2, 0.5), Vector3(0, 1.7, d * 0.5 - 1.05), Kit.mat("b_portal", Color(0.1, 0.04, 0.02), 0.5, 0.0, Color(1.0, 0.4, 0.08), 1.6), Vector3(-10, 0, 0))
+			for sx: float in [-1.0, 1.0]:
+				Kit.cyl(n, 0.1, 7.0, Vector3(sx * (w * 0.5 - 0.6), 3.5, d * 0.5 - 0.5), _gold(), 6)
+				Kit.box(n, Vector3(0.9, 2.4, 0.05), Vector3(sx * (w * 0.5 - 0.6), 5.4, d * 0.5 - 0.42), Kit.mat("b_banner", Color(0.5, 0.08, 0.05), 0.9))
+			Kit.omni(n, Vector3(0, 9.5, 0), Color(1.0, 0.5, 0.15), 3.0, 16.0)
+		"slave_quarters":
+			var mud: Material = Kit.tmat("g_mud", "sand_flat", Color(0.82, 0.68, 0.5), 0.25)
+			Kit.box(n, Vector3(3.2, 2.6, 3.0), Vector3(-1.1, 1.3, -1.0), mud)
+			Kit.box(n, Vector3(3.5, 0.3, 3.3), Vector3(-1.1, 2.7, -1.0), _gstone())
+			Kit.box(n, Vector3(2.6, 2.0, 2.6), Vector3(1.3, 1.0, 1.1), mud)
+			Kit.box(n, Vector3(2.9, 0.3, 2.9), Vector3(1.3, 2.1, 1.1), _gstone())
+			Kit.box(n, Vector3(0.8, 1.5, 0.1), Vector3(-1.1, 0.8, 0.52), _dark())
+			Kit.box(n, Vector3(0.7, 1.3, 0.1), Vector3(1.3, 0.7, 2.42), _dark())
+			Kit.cyl(n, 0.3, 0.7, Vector3(-2.2, 0.35, 1.8), Kit.mat("b_jar", Color(0.6, 0.35, 0.2), 0.7), 8, 0.6)
+			Kit.cyl(n, 0.25, 0.6, Vector3(-1.6, 0.3, 2.2), Kit.mat("b_jar", Color(0.6, 0.35, 0.2), 0.7), 8, 0.6)
+		"storehouse":
+			Kit.pyramid(n, w - 0.6, 3.6, d - 0.6, Vector3(0, 1.8, 0), _gstone(), 0.75)
+			Kit.box(n, Vector3(w * 0.72, 0.35, d * 0.72), Vector3(0, 3.7, 0), _gold())
+			Kit.box(n, Vector3(1.8, 2.4, 0.4), Vector3(0, 1.3, d * 0.5 - 0.75), _dark(), Vector3(-8, 0, 0))
+			for i: int in 3:
+				Kit.cyl(n, 0.32, 0.8, Vector3(-1.9 + float(i) * 0.7, 0.4, d * 0.5 - 0.2), Kit.mat("b_jar", Color(0.6, 0.35, 0.2), 0.7), 8, 0.6)
+		"slave_fields":
+			var soil: Material = Kit.tmat("g_soil", "dirt_path", Color(0.6, 0.48, 0.36), 0.25)
+			var crop: Material = Kit.mat("g_crop", Color(0.5, 0.62, 0.2), 0.9)
+			Kit.box(n, Vector3(w - 0.3, 0.25, d - 0.3), Vector3(0, 0.05, 0), soil)
+			for i: int in 7:
+				Kit.box(n, Vector3(w - 1.0, 0.5, 0.45), Vector3(0, 0.4, -d * 0.5 + 0.9 + float(i) * (d - 1.8) / 6.0), crop)
+			for sx: float in [-w * 0.5 + 0.2, w * 0.5 - 0.2]:
+				for sz: float in [-d * 0.5 + 0.2, d * 0.5 - 0.2]:
+					Kit.cyl(n, 0.1, 1.5, Vector3(sx, 0.75, sz), _wood(), 5)
+			Kit.cyl(n, 0.06, 2.4, Vector3(0, 1.2, 0), _wood(), 5)
+			Kit.box(n, Vector3(1.4, 0.08, 0.08), Vector3(0, 1.9, 0), _wood())
+			Kit.box(n, Vector3(0.7, 0.8, 0.1), Vector3(0, 1.6, 0), Kit.mat("b_banner", Color(0.5, 0.08, 0.05), 0.9))
+		"training_grounds":
+			Kit.box(n, Vector3(w - 0.3, 0.3, d - 0.3), Vector3(0, 0.05, 0), _gstone())
+			Kit.box(n, Vector3(w - 0.6, 2.2, 0.8), Vector3(0, 1.2, -d * 0.5 + 0.7), _gstone())
+			Kit.box(n, Vector3(0.8, 2.2, d - 0.6), Vector3(-w * 0.5 + 0.7, 1.2, 0), _gstone())
+			Kit.box(n, Vector3(0.8, 2.2, d - 0.6), Vector3(w * 0.5 - 0.7, 1.2, 0), _gstone())
+			Kit.cyl(n, 2.6, 0.5, Vector3(0, 0.4, 0), _gdark(), 12)
+			Kit.cyl(n, 2.0, 0.1, Vector3(0, 0.67, 0), _gold(), 12)
+			for sx: float in [-1.0, 1.0]:
+				for sz: float in [-1.0, 1.0]:
+					var pp: Vector3 = Vector3(sx * (w * 0.5 - 0.8), 0, sz * (d * 0.5 - 0.8))
+					Kit.pyramid(n, 1.4, 6.0, 1.4, pp + Vector3(0, 3.0, 0), _gstone(), 0.6)
+					Kit.pyramid(n, 0.9, 1.1, 0.9, pp + Vector3(0, 6.5, 0), _gold())
+			for i: int in 4:
+				Kit.cyl(n, 0.04, 2.4, Vector3(-2.4 + float(i) * 0.5, 1.4, -d * 0.5 + 1.25), Kit.mat("u_staff", Color(0.3, 0.24, 0.14), 0.4, 0.7), 5, 1.0, Vector3(-12, 0, 0))
+			_brazier(n, Vector3(2.8, 0.3, -2.8))
+			Kit.omni(n, Vector3(2.8, 3.0, -2.8), Color(1.0, 0.55, 0.2), 2.0, 10.0)
+		"glider_pad":
+			Kit.cyl(n, w * 0.5 - 0.2, 1.2, Vector3(0, 0.5, 0), _gdark(), 8)
+			Kit.cyl(n, w * 0.5 - 0.9, 0.12, Vector3(0, 1.14, 0), _gold(), 8)
+			Kit.cyl(n, w * 0.5 - 1.3, 0.14, Vector3(0, 1.15, 0), _gdark(), 8)
+			Kit.cyl(n, 1.3, 0.16, Vector3(0, 1.17, 0), _plasma(), 12)
+			for i: int in 4:
+				var a2: float = TAU * (float(i) + 0.5) / 4.0
+				var pp2: Vector3 = Vector3(sin(a2), 0, cos(a2)) * (w * 0.5 - 0.8)
+				Kit.pyramid(n, 1.0, 4.2, 1.0, pp2 + Vector3(0, 2.3, 0), _gstone(), 0.5)
+				Kit.sphere(n, 0.3, pp2 + Vector3(0, 4.6, 0), _plasma())
+			Kit.omni(n, Vector3(0, 2.5, 0), Color(1.0, 0.5, 0.15), 2.5, 12.0)
+		"staff_cannon":
+			Kit.pyramid(n, 3.4, 2.6, 3.4, Vector3(0, 1.3, 0), _gstone(), 0.6)
+			Kit.box(n, Vector3(2.3, 0.3, 2.3), Vector3(0, 2.7, 0), _gold())
+			var t2: Node3D = Node3D.new()
+			t2.name = "turret"
+			t2.position = Vector3(0, 3.3, 0)
+			n.add_child(t2)
+			for i: int in 3:
+				var a3: float = TAU * float(i) / 3.0
+				Kit.cyl(n, 0.06, 1.1, Vector3(sin(a3) * 0.5, 3.1, cos(a3) * 0.5), _gdark(), 5, 1.0, Vector3(cos(a3) * 28.0, 0, -sin(a3) * 28.0))
+			Kit.sphere(t2, 0.4, Vector3(0, 0.4, 0), _gdark(), Vector3(1, 1, 1.4))
+			Kit.cyl(t2, 0.14, 2.0, Vector3(0, 0.45, 1.1), _gold(), 8, 0.7, Vector3(90, 0, 0))
+			Kit.sphere(t2, 0.22, Vector3(0, 0.45, 2.15), _plasma(), Vector3(1, 1, 1.6))
+		_:
+			Kit.box(n, Vector3(w - 0.4, 3.0, d - 0.4), Vector3(0, 1.5, 0), _conc())
+	return n
+
+static func scaffold(size: Vector2i, h: float) -> Node3D:
+	var n: Node3D = Node3D.new()
+	n.name = "Scaffold"
+	var w: float = float(size.x) * 2.0
+	var d: float = float(size.y) * 2.0
+	var hh: float = minf(h, 7.0)
+	var m: Material = _wood()
+	for sx: float in [-w * 0.5 + 0.15, w * 0.5 - 0.15]:
+		for sz: float in [-d * 0.5 + 0.15, d * 0.5 - 0.15]:
+			Kit.cyl(n, 0.09, hh, Vector3(sx, hh * 0.5, sz), m, 5)
+	var levels: int = maxi(1, int(hh / 2.2))
+	for l: int in levels:
+		var y: float = (float(l) + 1.0) * hh / float(levels)
+		Kit.box(n, Vector3(w, 0.1, 0.12), Vector3(0, y, -d * 0.5 + 0.15), m)
+		Kit.box(n, Vector3(w, 0.1, 0.12), Vector3(0, y, d * 0.5 - 0.15), m)
+		Kit.box(n, Vector3(0.12, 0.1, d), Vector3(-w * 0.5 + 0.15, y, 0), m)
+		Kit.box(n, Vector3(0.12, 0.1, d), Vector3(w * 0.5 - 0.15, y, 0), m)
+	Kit.box(n, Vector3(w - 0.2, 0.12, d - 0.2), Vector3(0, 0.08, 0), Kit.mat("b_foundation", Color(0.45, 0.42, 0.38), 0.95))
+	Kit.no_shadow(n)
+	return n
+
+static func aim(vis: Node3D, dir: Vector3) -> void:
+	var t: Node3D = vis.get_node_or_null("turret")
+	if t != null:
+		t.rotation.y = atan2(dir.x, dir.z)

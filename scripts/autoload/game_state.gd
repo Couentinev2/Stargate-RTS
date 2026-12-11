@@ -1,0 +1,137 @@
+extends Node
+## Factions, resources, population, planet discovery and ownership.
+
+const POP_MAX: int = 200
+const RES: Array = ["supplies", "materials", "naquadah"]
+const STAGE_UNKNOWN: int = 0
+const STAGE_KNOWN: int = 1
+const STAGE_SCOUTED: int = 2
+const STAGE_EXPLORED: int = 3
+
+var factions: Dictionary = {}
+var planets: Dictionary = {}
+var flags: Dictionary = {}
+var time: float = 0.0
+var difficulty: int = 1
+var world: Node = null
+var over: bool = false
+var victory: bool = false
+var over_reason: String = ""
+var headless: bool = false
+var res_mult: Dictionary = {"tauri": 1.0, "goauld": 1.0}
+
+func _ready() -> void:
+	headless = DisplayServer.get_name() == "headless"
+	reset(1)
+
+func reset(diff: int) -> void:
+	difficulty = diff
+	time = 0.0
+	over = false
+	victory = false
+	over_reason = ""
+	flags = {}
+	res_mult = {"tauri": 1.0, "goauld": [0.8, 1.0, 1.3][clampi(diff, 0, 2)]}
+	factions = {
+		"tauri": _new_faction(300, 300, 0),
+		"goauld": _new_faction(400, 400, 100),
+		"neutral": _new_faction(0, 0, 0),
+	}
+	planets = {}
+	for id: String in DataDB.planets:
+		planets[id] = {"stage": int(DataDB.planets[id].get("start_stage", 0)), "owner": "none", "threat": 0.0}
+
+func _new_faction(s: int, m: int, n: int) -> Dictionary:
+	return {
+		"res": {"supplies": float(s), "materials": float(m), "naquadah": float(n)},
+		"pop": 0, "pop_cap": 0,
+		"upgrades": {},
+		"stats": {"trained": 0, "lost": 0, "kills": 0, "gathered": 0.0, "buildings_lost": 0},
+	}
+
+func res(faction: String, kind: String) -> float:
+	return float(factions[faction]["res"][kind])
+
+func can_afford(faction: String, cost: Dictionary) -> bool:
+	var r: Dictionary = factions[faction]["res"]
+	for k: String in RES:
+		if float(cost.get(k, 0)) > float(r[k]) + 0.001:
+			return false
+	return true
+
+func spend(faction: String, cost: Dictionary) -> bool:
+	if not can_afford(faction, cost):
+		return false
+	var r: Dictionary = factions[faction]["res"]
+	for k: String in RES:
+		r[k] = float(r[k]) - float(cost.get(k, 0))
+	EventBus.resources_changed.emit(faction)
+	return true
+
+func refund(faction: String, cost: Dictionary, frac: float = 1.0) -> void:
+	var r: Dictionary = factions[faction]["res"]
+	for k: String in RES:
+		r[k] = float(r[k]) + float(cost.get(k, 0)) * frac
+	EventBus.resources_changed.emit(faction)
+
+func add_res(faction: String, kind: String, amount: float, gathered: bool = true) -> void:
+	var f: Dictionary = factions[faction]
+	if gathered:
+		amount *= float(res_mult.get(faction, 1.0))
+	f["res"][kind] = float(f["res"][kind]) + amount
+	if gathered:
+		f["stats"]["gathered"] = float(f["stats"]["gathered"]) + amount
+	EventBus.resources_changed.emit(faction)
+
+func stat_add(faction: String, key: String, n: int = 1) -> void:
+	if factions.has(faction):
+		factions[faction]["stats"][key] = int(factions[faction]["stats"][key]) + n
+
+func has_upgrade(faction: String, id: String) -> bool:
+	return factions[faction]["upgrades"].has(id)
+
+func stage(planet: String) -> int:
+	return int(planets[planet]["stage"])
+
+func owner_of(planet: String) -> String:
+	return str(planets[planet]["owner"])
+
+## Raise the discovery stage of a planet. Returns true if it changed.
+func discover(planet: String, new_stage: int, how: String = "") -> bool:
+	if not planets.has(planet):
+		return false
+	var old: int = int(planets[planet]["stage"])
+	if new_stage <= old:
+		return false
+	planets[planet]["stage"] = new_stage
+	EventBus.planet_discovered.emit(planet, new_stage)
+	if old == STAGE_UNKNOWN:
+		var pname: String = str(DataDB.planets[planet]["name"])
+		var msg: String = "New gate address: %s" % pname
+		if how != "":
+			msg = "%s  %s added to the dialing computer." % [how, pname]
+		EventBus.alert.emit(msg, "discovery", planet, Vector3.ZERO)
+		Audio.play_ui("discovery")
+	return true
+
+func set_planet_owner(planet: String, new_owner: String) -> void:
+	if str(planets[planet]["owner"]) == new_owner:
+		return
+	planets[planet]["owner"] = new_owner
+	EventBus.planet_owner_changed.emit(planet)
+
+func planets_owned(faction: String) -> int:
+	var n: int = 0
+	for id: String in planets:
+		var o: String = str(planets[id]["owner"])
+		if o == faction or (faction == "tauri" and o == "allied"):
+			n += 1
+	return n
+
+func end_game(win: bool, reason: String) -> void:
+	if over:
+		return
+	over = true
+	victory = win
+	over_reason = reason
+	EventBus.game_over.emit(win, reason)

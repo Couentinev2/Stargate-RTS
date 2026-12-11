@@ -1,0 +1,530 @@
+class_name World
+extends Node3D
+## The whole simulated galaxy: five PlanetZones, the gate network, economy trickles, discovery, ownership and win/loss.
+
+var zones: Dictionary = {}
+var zone_list: Array = []
+var active_zone: PlanetZone = null
+var cam: RtsCamera = null
+var sun: DirectionalLight3D
+var world_env: WorldEnvironment
+var ai: AIDirector = null
+var controller: Node = null
+var hud: Node = null
+var headless: bool = false
+var paused: bool = false
+var sim_steps: int = 1
+var fixed_dt: float = 0.0
+var enable_ai: bool = true
+var with_ui: bool = true
+var dial_queue: Array = []      # [from, to, faction]
+var last_alert_zone: String = ""
+var last_alert_pos: Vector3 = Vector3.ZERO
+var loss_timer: float = 0.0
+var _sec_t: float = 0.0
+var _poi_t: float = 0.0
+var _attack_alert_t: Dictionary = {}
+var _iris_alert_t: float = -100.0
+var abydos_raid_seen: bool = false
+var abydos_raid_clear_t: float = 0.0
+
+func _ready() -> void:
+	headless = GameState.headless
+	GameState.world = self
+	world_env = WorldEnvironment.new()
+	add_child(world_env)
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = 220.0
+	sun.directional_shadow_blend_splits = true
+	sun.shadow_blur = 1.2
+	sun.light_angular_distance = 0.8
+	add_child(sun)
+	var idx: int = 0
+	for id: String in DataDB.planet_order:
+		var z: PlanetZone = PlanetZone.new()
+		add_child(z)
+		z.setup(id, idx)
+		zones[id] = z
+		zone_list.append(z)
+		idx += 1
+	_spawn_start()
+	for f: String in ["tauri", "goauld"]:
+		recompute_pop(f)
+	for z: PlanetZone in zone_list:
+		update_ownership(z, true)
+	cam = RtsCamera.new()
+	add_child(cam)
+	cam.setup(self)
+	ai = AIDirector.new()
+	ai.setup(self)
+	set_active_zone("earth")
+	if with_ui and not headless:
+		controller = PlayerController.new()
+		add_child(controller)
+		controller.setup(self)
+		hud = Hud.new()
+		add_child(hud)
+		hud.setup(self, controller)
+	EventBus.alert.connect(_on_alert)
+	Settings.changed.connect(apply_graphics)
+	apply_graphics()
+
+# ------------------------------------------------------------------ setup
+
+func _spawn_start() -> void:
+	var earth: PlanetZone = zones["earth"]
+	place_near("sgc_command", "tauri", earth, earth.poi["command"], true)
+	for i: int in 5:
+		spawn_unit("engineer", "tauri", earth, Vector3(-9.0 + float(i) * 2.2, 0, 9.0))
+	for i: int in 4:
+		spawn_unit("rifleman", "tauri", earth, Vector3(-4.0 + float(i) * 2.2, 0, 13.0))
+	var ch: PlanetZone = zones["chulak"]
+	place_near("palace", "goauld", ch, ch.poi["palace"], true)
+	place_near("training_grounds", "goauld", ch, ch.poi["base1"], true)
+	place_near("slave_quarters", "goauld", ch, ch.poi["base2"], true)
+	place_near("slave_quarters", "goauld", ch, ch.poi["base2"] + Vector3(10, 0, 0), true)
+	place_near("storehouse", "goauld", ch, ch.poi["base1"] + Vector3(-18, 0, -14), true)
+	place_near("slave_fields", "goauld", ch, ch.poi["base2"] + Vector3(4, 0, -16), true)
+	place_near("staff_cannon", "goauld", ch, ch.gate_pos + Vector3(-17, 0, 14), true)
+	place_near("staff_cannon", "goauld", ch, ch.gate_pos + Vector3(17, 0, 14), true)
+	for i: int in 8:
+		spawn_unit("slave", "goauld", ch, ch.poi["palace"] + Vector3(-10.0 + float(i) * 2.5, 0, 22.0))
+	for i: int in 6:
+		spawn_unit("jaffa", "goauld", ch, ch.gate_pos + Vector3(-8.0 + float(i) * 3.0, 0, 22.0))
+	for i: int in 2:
+		spawn_unit("serpent", "goauld", ch, ch.poi["palace"] + Vector3(-3.0 + float(i) * 6.0, 0, 20.0))
+	var tl: PlanetZone = zones["tollan"]
+	place_near("garrison", "goauld", tl, tl.poi["outpost"], true)
+	place_near("storehouse", "goauld", tl, tl.poi["naq1"] + Vector3(-12, 0, -4), true)
+	place_near("staff_cannon", "goauld", tl, tl.poi["outpost"] + Vector3(-14, 0, -10), true)
+	place_near("staff_cannon", "goauld", tl, tl.poi["outpost"] + Vector3(4, 0, -16), true)
+	for i: int in 4:
+		spawn_unit("slave", "goauld", tl, tl.poi["outpost"] + Vector3(8.0 + float(i) * 2.0, 0, 12.0))
+	for i: int in 6:
+		spawn_unit("jaffa", "goauld", tl, tl.poi["outpost"] + Vector3(-8.0 + float(i) * 2.5, 0, -12.0))
+	spawn_unit("serpent", "goauld", tl, tl.poi["outpost"] + Vector3(0, 0, -14.0))
+
+func spawn_unit(type: String, faction: String, z: PlanetZone, p: Vector3) -> Unit:
+	var u: Unit = Unit.new()
+	z.ent_root.add_child(u)
+	u.setup(z, type, faction, z.nearest_free_pos(p) if not bool(DataDB.units[type].get("flying", false)) else p)
+	GameState.factions[faction]["pop"] = int(GameState.factions[faction]["pop"]) + u.pop
+	return u
+
+func place_building(type: String, faction: String, z: PlanetZone, cell: Vector2i, prebuilt: bool) -> Building:
+	var b: Building = Building.new()
+	z.ent_root.add_child(b)
+	b.setup(z, type, faction, cell, prebuilt)
+	return b
+
+## Find the closest valid cell to `p` (terrain / overlap rules only) and place the building there.
+func place_near(type: String, faction: String, z: PlanetZone, p: Vector3, prebuilt: bool, strict: bool = false) -> Building:
+	var c: Vector2i = find_site(type, faction, z, p, strict)
+	if c.x < 0:
+		return null
+	return place_building(type, faction, z, c, prebuilt)
+
+func find_site(type: String, faction: String, z: PlanetZone, p: Vector3, strict: bool) -> Vector2i:
+	var bdef: Dictionary = DataDB.buildings[type]
+	var c0: Vector2i = z.cell_of(p)
+	for r: int in range(0, 26):
+		for dy: int in range(-r, r + 1):
+			for dx: int in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var c: Vector2i = c0 + Vector2i(dx, dy)
+				var err: String = z.can_place(bdef, c, faction)
+				if err == "" or (not strict and (err.begins_with("Must be") or err.begins_with("Only one") or err.begins_with("Can only"))):
+					return c
+	return Vector2i(-1, -1)
+
+# ------------------------------------------------------------------ active planet / rendering
+
+func set_active_zone(id: String) -> void:
+	if not zones.has(id):
+		return
+	if active_zone != null:
+		if active_zone.id == id:
+			return
+		cam.store_focus()
+		active_zone.set_active(false)
+	active_zone = zones[id]
+	active_zone.set_active(true)
+	var p: Dictionary = active_zone.env_preset
+	world_env.environment = p["env"]
+	sun.rotation_degrees = p["sun_rot"]
+	sun.light_color = p["sun_color"]
+	sun.light_energy = float(p["sun_energy"])
+	sun.shadow_enabled = bool(p["shadow"]) and Settings.graphics > 0
+	Audio.active_zone = id
+	Audio.loops_stop_all()
+	Audio.set_ambient(active_zone.biome)
+	cam.set_zone(active_zone)
+	EventBus.active_zone_changed.emit(id)
+
+func apply_graphics() -> void:
+	var g: int = Settings.graphics
+	for z: PlanetZone in zone_list:
+		var e: Environment = z.env_preset["env"]
+		e.ssao_enabled = g >= 1
+		e.ssil_enabled = g >= 2
+		e.volumetric_fog_enabled = g >= 2
+		e.sdfgi_enabled = g >= 3 and z.biome != "bunker"
+		e.glow_enabled = true
+	sun.shadow_enabled = g > 0 and active_zone != null and bool(active_zone.env_preset["shadow"])
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if g >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+
+# ------------------------------------------------------------------ simulation
+
+func _process(delta: float) -> void:
+	if paused or GameState.over:
+		return
+	var dt: float = fixed_dt if fixed_dt > 0.0 else minf(delta, 0.1)
+	for i: int in sim_steps:
+		sim_tick(dt)
+		if GameState.over:
+			break
+	if cam != null:
+		Audio.listener_pos = cam.focus
+
+func sim_tick(dt: float) -> void:
+	GameState.time += dt
+	for z: PlanetZone in zone_list:
+		z.tick(dt, headless)
+	if enable_ai and ai != null:
+		ai.tick(dt)
+	_sec_t += dt
+	if _sec_t >= 1.0:
+		_sec_t -= 1.0
+		_second()
+	_poi_t += dt
+	if _poi_t >= 0.5:
+		_poi_t = 0.0
+		_check_pois()
+
+func _second() -> void:
+	# Pentagon funding and planetary trickles
+	var per_min: float = 50.0
+	for id: String in zones:
+		var o: String = GameState.owner_of(id)
+		if id != "earth" and (o == "tauri" or o == "allied"):
+			per_min += float(DataDB.planets[id]["funding_per_min"])
+	GameState.add_res("tauri", "supplies", per_min / 60.0, false)
+	var ab: String = GameState.owner_of("abydos")
+	if ab == "allied":
+		GameState.add_res("tauri", "naquadah", 30.0 / 60.0, false)
+	elif ab == "goauld":
+		GameState.add_res("goauld", "naquadah", 30.0 / 60.0, false)
+	# loss by Senator Kinsey: Goa'uld hold every offworld planet
+	var all_g: bool = true
+	for id: String in zones:
+		if id != "earth" and GameState.owner_of(id) != "goauld":
+			all_g = false
+	if all_g:
+		loss_timer += 1.0
+		if int(loss_timer) == 1:
+			EventBus.alert.emit("Apophis holds every world! Senator Kinsey moves to shut the program down in 3 minutes.", "danger", "earth", Vector3.ZERO)
+		if loss_timer >= 180.0:
+			GameState.end_game(false, "The Goa'uld held every world for too long. Senator Kinsey has the Stargate program shut down.")
+	else:
+		loss_timer = 0.0
+	_check_alliance()
+
+func _check_pois() -> void:
+	var ab: PlanetZone = zones["abydos"]
+	if not GameState.flags.has("cartouche"):
+		for u: Unit in ab.units_near(ab.snap(ab.poi["cartouche"]), 11.0):
+			if u.faction == "tauri" and not u.probe:
+				GameState.flags["cartouche"] = true
+				EventBus.alert.emit("The Abydos cartouche! Daniel's notes match these glyphs. \"Translate the Cartouche\" unlocked at the Research Lab.", "discovery", "abydos", ab.poi["cartouche"])
+				GameState.discover("tollan", GameState.STAGE_KNOWN, "A cartouche address has been decoded!")
+				break
+	var he: PlanetZone = zones["heliopolis"]
+	if not GameState.flags.has("ruins"):
+		for u: Unit in he.units_near(he.snap(he.poi["ruins"]), 13.0):
+			if u.faction == "tauri" and not u.probe:
+				GameState.flags["ruins"] = true
+				GameState.add_res("tauri", "materials", 300.0)
+				GameState.add_res("tauri", "naquadah", 100.0)
+				EventBus.alert.emit("The meeting hall of the four races! Salvaged +300 Materials and +100 Naquadah.", "discovery", "heliopolis", he.poi["ruins"])
+				Audio.play_ui("discovery")
+				break
+
+func _check_alliance() -> void:
+	if GameState.flags.has("abydos_allied"):
+		return
+	var ab: PlanetZone = zones["abydos"]
+	if not ab.has_command("tauri"):
+		return
+	var hostile: int = ab.count_units("goauld", true)
+	if hostile > 0:
+		abydos_raid_seen = true
+		abydos_raid_clear_t = 0.0
+	elif abydos_raid_seen:
+		abydos_raid_clear_t += 1.0
+		if abydos_raid_clear_t >= 8.0:
+			ally_abydos("You drove Apophis's raiders from Abydos.")
+
+func ally_abydos(why: String) -> void:
+	if GameState.flags.has("abydos_allied"):
+		return
+	GameState.flags["abydos_allied"] = true
+	var ab: PlanetZone = zones["abydos"]
+	var np: Vector3 = ab.poi["nagada"] + Vector3(-34, 0, -8)
+	var b: Building = place_near("nagada_gate", "neutral", ab, np, true)
+	if b != null:
+		b.dropoff_allied = true
+		b.seen = true
+		b.visible = true
+	for i: int in 6:
+		var u: Unit = spawn_unit("militia", "tauri", ab, np + Vector3(float(i % 3) * 2.5 - 2.5, 0, -4.0 - float(i / 3) * 2.5))
+		u.stance = Unit.STANCE_DEFENSIVE
+	update_ownership(ab)
+	EventBus.alert.emit("%s The Abydonians of Nagada join you: naquadah tribute, militia, and Nagada accepts deliveries." % why, "discovery", "abydos", np)
+	Audio.play_ui("discovery")
+
+func gift_abydos() -> String:
+	if GameState.flags.has("abydos_allied"):
+		return "Abydos is already allied"
+	if not (zones["abydos"] as PlanetZone).has_command("tauri"):
+		return "Build a Forward Operating Base on Abydos first"
+	if not GameState.spend("tauri", {"supplies": 300}):
+		return "Not enough Supplies (300)"
+	ally_abydos("Your gift of supplies is welcomed.")
+	return ""
+
+# ------------------------------------------------------------------ gate network
+
+func can_dial(from: String, to: String, faction: String) -> String:
+	if from == to:
+		return "That is this gate's own address."
+	if not zones.has(to):
+		return "Chevron seven will not lock."
+	if faction == "tauri" and GameState.stage(to) < GameState.STAGE_KNOWN:
+		return "Chevron seven will not lock."
+	return ""
+
+## Start (or queue) a wormhole. Returns "" on success, "busy" if queued, or an error message.
+func dial(from: String, to: String, faction: String) -> String:
+	var err: String = can_dial(from, to, faction)
+	if err != "":
+		return err
+	var g1: Stargate = zones[from].gate
+	var g2: Stargate = zones[to].gate
+	if g1.is_busy() or g2.is_busy():
+		for q: Array in dial_queue:
+			if str(q[0]) == from and str(q[1]) == to and str(q[2]) == faction:
+				return "busy"
+		dial_queue.append([from, to, faction])
+		return "busy"
+	g1.begin_dial(to, faction)
+	g2.begin_incoming(from, faction)
+	if faction == "goauld":
+		var z2: PlanetZone = zones[to]
+		var presence: bool = to == "earth"
+		if not presence:
+			for u: Unit in z2.units:
+				if u.faction == "tauri":
+					presence = true
+					break
+			if not presence:
+				for b: Building in z2.buildings:
+					if b.faction == "tauri":
+						presence = true
+						break
+		if presence:
+			GameState.discover(from, GameState.STAGE_KNOWN, "We traced the dialing address!")
+			if to != "earth":
+				EventBus.alert.emit("Incoming wormhole on %s!" % str(DataDB.planets[to]["name"]), "danger", to, z2.gate_pos)
+	elif faction == "tauri" and not headless:
+		if active_zone.id == from and Settings.cinematic and not GameState.flags.has("cinematic_done") and active_zone.combat_timer <= 0.0:
+			GameState.flags["cinematic_done"] = true
+			cam.start_cinematic(active_zone.gate_pos)
+	return ""
+
+func close_wormhole(from: String) -> void:
+	var g: Stargate = zones[from].gate
+	var other: String = g.dest_id if g.dest_id != "" else g.src_id
+	g.begin_close()
+	if other != "" and zones.has(other):
+		(zones[other].gate as Stargate).begin_close()
+
+func on_gate_idle(_zone_id: String) -> void:
+	var i: int = 0
+	while i < dial_queue.size():
+		var q: Array = dial_queue[i]
+		var g1: Stargate = zones[str(q[0])].gate
+		var g2: Stargate = zones[str(q[1])].gate
+		if not g1.is_busy() and not g2.is_busy():
+			dial_queue.remove_at(i)
+			dial(str(q[0]), str(q[1]), str(q[2]))
+			return
+		i += 1
+
+func send_malp(from: String, to: String) -> String:
+	var err: String = can_dial(from, to, "tauri")
+	if err != "":
+		return err
+	if not GameState.spend("tauri", {"materials": 50}):
+		return "Not enough Materials (50)"
+	var z: PlanetZone = zones[from]
+	var u: Unit = spawn_unit("malp", "tauri", z, z.gate_pos + z.gate_dir * 12.0)
+	u.order_gate(to)
+	return ""
+
+func on_unit_left(_u: Unit, _z: PlanetZone) -> void:
+	pass
+
+func on_unit_arrived(u: Unit, z: PlanetZone, _src: String) -> void:
+	if u.faction == "tauri":
+		if u.probe:
+			if GameState.discover(z.id, GameState.STAGE_SCOUTED):
+				EventBus.alert.emit("MALP telemetry from %s: %s" % [str(DataDB.planets[z.id]["name"]), threat_text(z)], "info", z.id, z.gate_pos)
+			z.add_temp_reveal(z.gate_pos, 30.0, 60.0)
+		else:
+			GameState.discover(z.id, GameState.STAGE_EXPLORED)
+
+func threat_text(z: PlanetZone) -> String:
+	var mil: int = z.count_units("goauld", true)
+	var cmd: bool = z.has_command("goauld")
+	if mil == 0 and not cmd:
+		return "no hostiles detected."
+	if mil < 8:
+		return "light Goa'uld presence."
+	if mil < 20:
+		return "garrisoned by Jaffa."
+	return "heavily defended!"
+
+func on_iris_kill(u: Unit) -> void:
+	u.alive = false
+	GameState.factions[u.faction]["pop"] = int(GameState.factions[u.faction]["pop"]) - u.pop
+	GameState.stat_add(u.faction, "lost")
+	GameState.stat_add("tauri", "kills")
+	if ai != null:
+		ai.on_unit_lost(u)
+	if GameState.time - _iris_alert_t > 5.0:
+		_iris_alert_t = GameState.time
+		EventBus.alert.emit("Impacts on the iris. Hostile travellers destroyed.", "info", "earth", zones["earth"].gate_pos)
+	u.queue_free()
+
+# ------------------------------------------------------------------ bookkeeping
+
+func recompute_pop(faction: String) -> void:
+	var cap: int = 0
+	for z: PlanetZone in zone_list:
+		for b: Building in z.buildings:
+			if b.alive and b.built and b.faction == faction:
+				cap += int(b.def.get("pop", 0))
+	GameState.factions[faction]["pop_cap"] = mini(cap, GameState.POP_MAX)
+	EventBus.resources_changed.emit(faction)
+
+func on_unit_died(u: Unit, attacker: Entity) -> void:
+	if GameState.factions.has(u.faction):
+		GameState.factions[u.faction]["pop"] = int(GameState.factions[u.faction]["pop"]) - u.pop
+		GameState.stat_add(u.faction, "lost")
+	if attacker != null and is_instance_valid(attacker):
+		GameState.stat_add(attacker.faction, "kills")
+	if ai != null:
+		ai.on_unit_lost(u)
+	EventBus.resources_changed.emit(u.faction)
+
+func on_building_changed(b: Building, initial: bool) -> void:
+	if b.faction != "neutral":
+		recompute_pop(b.faction)
+	if not initial:
+		update_ownership(b.zone)
+		_check_victory(b)
+
+func update_ownership(z: PlanetZone, silent: bool = false) -> void:
+	var t: bool = z.has_command("tauri")
+	var g: bool = z.has_command("goauld")
+	var o: String = "none"
+	if t and g:
+		o = "contested"
+	elif t:
+		o = "allied" if (z.id == "abydos" and GameState.flags.has("abydos_allied")) else "tauri"
+	elif g:
+		o = "goauld"
+	elif z.id == "abydos":
+		o = "neutral"
+	var old: String = GameState.owner_of(z.id)
+	if old == o:
+		return
+	GameState.set_planet_owner(z.id, o)
+	if silent or z.id == "earth":
+		return
+	var pname: String = str(DataDB.planets[z.id]["name"])
+	if o == "tauri" or o == "allied":
+		EventBus.alert.emit("%s secured. Pentagon funding increased." % pname, "discovery", z.id, z.gate_pos)
+	elif o == "goauld" and (old == "tauri" or old == "allied" or old == "contested"):
+		EventBus.alert.emit("%s has fallen to Apophis!" % pname, "danger", z.id, z.gate_pos)
+	elif o == "goauld" and GameState.stage(z.id) >= GameState.STAGE_SCOUTED:
+		EventBus.alert.emit("Apophis has claimed %s." % pname, "danger", z.id, z.gate_pos)
+
+func _check_victory(b: Building) -> void:
+	if b.alive:
+		return
+	if b.type_id == "sgc_command":
+		GameState.end_game(false, "Stargate Command has been destroyed.")
+		return
+	if b.faction == "goauld" and b.def.get("command", false):
+		for z: PlanetZone in zone_list:
+			if z.command_building("goauld") != null:
+				return
+		GameState.end_game(true, "The Palace of Apophis lies in ruins and his garrisons are broken.")
+
+func apply_upgrade(faction: String, id: String) -> void:
+	GameState.factions[faction]["upgrades"][id] = true
+	var e: Dictionary = DataDB.upgrades[id]["effect"]
+	for z: PlanetZone in zone_list:
+		for u: Unit in z.units:
+			if u.faction == faction and (e["units"] as Array).has(u.type_id):
+				if str(e["stat"]) == "hp":
+					u.max_hp *= float(e["mult"])
+					u.hp *= float(e["mult"])
+				else:
+					u.dmg *= float(e["mult"])
+	if faction == "tauri":
+		EventBus.alert.emit("Upgrade complete: %s" % str(DataDB.upgrades[id]["name"]), "info", "", Vector3.ZERO)
+		Audio.play_ui("complete")
+
+func notify_attacked(e: Entity) -> void:
+	var zid: String = e.zone.id
+	var last: float = float(_attack_alert_t.get(zid, -100.0))
+	if GameState.time - last < 25.0:
+		return
+	if not headless and active_zone == e.zone and cam.is_on_screen(e.position):
+		return
+	_attack_alert_t[zid] = GameState.time
+	var what: String = "%s under attack!" % str(DataDB.planets[zid]["name"])
+	if e.is_building and e.def.get("command", false):
+		what = "%s: our command post is under attack!" % str(DataDB.planets[zid]["name"])
+	EventBus.alert.emit(what, "danger", zid, e.position)
+	EventBus.ping.emit(zid, e.position, Color(1, 0.2, 0.1))
+
+func _on_alert(_text: String, kind: String, zone_id: String, pos: Vector3) -> void:
+	if zone_id != "":
+		last_alert_zone = zone_id
+		last_alert_pos = pos
+	if kind == "danger":
+		Audio.play_ui("alert", 0.7)
+
+func jump_to(zone_id: String, pos: Vector3) -> void:
+	if zone_id == "" or not zones.has(zone_id):
+		return
+	if zone_id != "earth" and GameState.stage(zone_id) < GameState.STAGE_SCOUTED and (zones[zone_id] as PlanetZone).count_units("tauri") == 0:
+		EventBus.alert.emit("No eyes on %s yet. Send a MALP or a team." % str(DataDB.planets[zone_id]["name"]), "error", "", Vector3.ZERO)
+		return
+	set_active_zone(zone_id)
+	if pos != Vector3.ZERO:
+		cam.focus_on(pos)
+
+func all_units(faction: String) -> Array:
+	var out: Array = []
+	for z: PlanetZone in zone_list:
+		for u: Unit in z.units:
+			if u.faction == faction and u.alive:
+				out.append(u)
+	return out

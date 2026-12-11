@@ -1,0 +1,90 @@
+# Credits
+
+This is a non-commercial fan project (a personal Godot 4 RTS prototype). It is not affiliated with or endorsed by the owners of the Stargate franchise. All Stargate-specific models, shaders and sounds are generated procedurally in-project; no franchise assets are included. The third-party assets below are used under their respective free licenses.
+
+## Textures — ambientCG (CC0 1.0 Universal)
+
+Source: https://ambientcg.com — 1K-JPG sets; each slot keeps `albedo.jpg` (Color), `normal.jpg` (NormalGL), `rough.jpg` (Roughness).
+License: https://creativecommons.org/publicdomain/zero/1.0/
+
+| Slot (`assets/textures/<slot>/`) | Asset ID | URL | License |
+|---|---|---|---|
+| ash_ground | Gravel024 | https://ambientcg.com/a/Gravel024 | CC0 1.0 |
+| concrete_floor | Concrete030 | https://ambientcg.com/a/Concrete030 | CC0 1.0 |
+| concrete_wall | Concrete027 | https://ambientcg.com/a/Concrete027 | CC0 1.0 |
+| dirt_path | Ground103 | https://ambientcg.com/a/Ground103 | CC0 1.0 |
+| forest_floor | Ground023 | https://ambientcg.com/a/Ground023 | CC0 1.0 |
+| grass | Grass004 | https://ambientcg.com/a/Grass004 | CC0 1.0 |
+| metal_plates | MetalPlates013 | https://ambientcg.com/a/MetalPlates013 | CC0 1.0 |
+| rock_cave | Rock061 | https://ambientcg.com/a/Rock061 | CC0 1.0 |
+| rock_grey | Rock030 | https://ambientcg.com/a/Rock030 | CC0 1.0 |
+| rock_wet_dark | Rock035 | https://ambientcg.com/a/Rock035 | CC0 1.0 |
+| sand_dunes | Ground096A | https://ambientcg.com/a/Ground096A | CC0 1.0 |
+| sand_flat | Ground102 | https://ambientcg.com/a/Ground102 | CC0 1.0 |
+| sandstone | Rock029 | https://ambientcg.com/a/Rock029 | CC0 1.0 |
+| snow | Snow010A | https://ambientcg.com/a/Snow010A | CC0 1.0 |
+| volcanic_rock | Rock031 | https://ambientcg.com/a/Rock031 | CC0 1.0 |
+
+## Fonts — Google Fonts (SIL Open Font License 1.1)
+
+Source repo: https://github.com/google/fonts — license texts are stored next to the fonts in `assets/fonts/`.
+
+| File (`assets/fonts/`) | Family | Copyright / author | Source path | License |
+|---|---|---|---|---|
+| SairaCondensed-Regular.ttf, SairaCondensed-SemiBold.ttf, SairaCondensed-Bold.ttf | Saira Condensed | The Saira Project Authors (Omnibus-Type) | https://github.com/google/fonts/tree/main/ofl/sairacondensed | SIL OFL 1.1 (`sairacondensed_OFL.txt`) |
+| SairaStencilOne-Regular.ttf | Saira Stencil One | The Saira Stencil Project Authors (Omnibus-Type) | https://github.com/google/fonts/tree/main/ofl/sairastencilone | SIL OFL 1.1 (`sairastencilone_OFL.txt`) |
+| Cinzel[wght].ttf | Cinzel (variable) | The Cinzel Project Authors (NDISCOVER) | https://github.com/google/fonts/tree/main/ofl/cinzel | SIL OFL 1.1 (`cinzel_OFL.txt`) |
+
+## Icons — game-icons.net (CC BY 3.0)
+
+Source: https://game-icons.net — repo https://github.com/game-icons/icons
+License: https://creativecommons.org/licenses/by/3.0/
+Modifications: black background square removed, glyph filled white (`#fff`), files renamed.
+
+| File (`assets/icons/`) | Original icon | Author | URL | License |
+|---|---|---|---|---|
+| supplies.svg | delapouite/wooden-crate | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/wooden-crate.svg | CC BY 3.0 |
+| materials.svg | delapouite/wood-pile | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/wood-pile.svg | CC BY 3.0 |
+| naquadah.svg | lorc/crystal-cluster | Lorc | https://github.com/game-icons/icons/blob/master/lorc/crystal-cluster.svg | CC BY 3.0 |
+| population.svg | delapouite/meeple-group | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/meeple-group.svg | CC BY 3.0 |
+| move.svg | lorc/walking-boot | Lorc | https://github.com/game-icons/icons/blob/master/lorc/walking-boot.svg | CC BY 3.0 |
+| attack.svg | delapouite/crosshair | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/crosshair.svg | CC BY 3.0 |
+| attack_move.svg | lorc/crossed-swords | Lorc | https://github.com/game-icons/icons/blob/master/lorc/crossed-swords.svg | CC BY 3.0 |
+| stop.svg | skoll/halt | Skoll | https://github.com/game-icons/icons/blob/master/skoll/halt.svg | CC BY 3.0 |
+| hold.svg | lorc/bordered-shield | Lorc | https://github.com/game-icons/icons/blob/master/lorc/bordered-shield.svg | CC BY 3.0 |
+| stance_aggressive.svg | lorc/fist | Lorc | https://github.com/game-icons/icons/blob/master/lorc/fist.svg | CC BY 3.0 |
+| stance_defensive.svg | lorc/arrows-shield | Lorc | https://github.com/game-icons/icons/blob/master/lorc/arrows-shield.svg | CC BY 3.0 |
+| stance_holdfire.svg | delapouite/silenced | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/silenced.svg | CC BY 3.0 |
+| build.svg | lorc/hammer-nails | Lorc | https://github.com/game-icons/icons/blob/master/lorc/hammer-nails.svg | CC BY 3.0 |
+| repair.svg | lorc/spanner | Lorc | https://github.com/game-icons/icons/blob/master/lorc/spanner.svg | CC BY 3.0 |
+| gather.svg | lorc/mining | Lorc | https://github.com/game-icons/icons/blob/master/lorc/mining.svg | CC BY 3.0 |
+| dial.svg | delapouite/star-gate | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/star-gate.svg | CC BY 3.0 |
+| close_gate.svg | sbed/cancel | sbed | https://github.com/game-icons/icons/blob/master/sbed/cancel.svg | CC BY 3.0 |
+| malp.svg | lorc/radar-dish | Lorc | https://github.com/game-icons/icons/blob/master/lorc/radar-dish.svg | CC BY 3.0 |
+| iris.svg | lorc/james-bond-aperture | Lorc | https://github.com/game-icons/icons/blob/master/lorc/james-bond-aperture.svg | CC BY 3.0 |
+| research.svg | lord-berandas/microscope | Lord Berandas | https://github.com/game-icons/icons/blob/master/lord-berandas/microscope.svg | CC BY 3.0 |
+| galaxy.svg | delapouite/galaxy | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/galaxy.svg | CC BY 3.0 |
+| menu.svg | delapouite/hamburger-menu | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/hamburger-menu.svg | CC BY 3.0 |
+| worker.svg | delapouite/mining-helmet | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/mining-helmet.svg | CC BY 3.0 |
+| rifleman.svg | sbed/rifle | sbed | https://github.com/game-icons/icons/blob/master/sbed/rifle.svg | CC BY 3.0 |
+| heavy.svg | skoll/machine-gun | Skoll | https://github.com/game-icons/icons/blob/master/skoll/machine-gun.svg | CC BY 3.0 |
+| missile.svg | delapouite/missile-launcher | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/missile-launcher.svg | CC BY 3.0 |
+| slave.svg | lorc/manacles | Lorc | https://github.com/game-icons/icons/blob/master/lorc/manacles.svg | CC BY 3.0 |
+| jaffa.svg | lorc/wizard-staff | Lorc | https://github.com/game-icons/icons/blob/master/lorc/wizard-staff.svg | CC BY 3.0 |
+| serpent.svg | delapouite/cobra | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/cobra.svg | CC BY 3.0 |
+| glider.svg | delapouite/jet-fighter | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/jet-fighter.svg | CC BY 3.0 |
+| hq.svg | quoting/bunker | Quoting | https://github.com/game-icons/icons/blob/master/quoting/bunker.svg | CC BY 3.0 |
+| house.svg | delapouite/house | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/house.svg | CC BY 3.0 |
+| depot.svg | delapouite/warehouse | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/warehouse.svg | CC BY 3.0 |
+| kitchen.svg | delapouite/cooking-pot | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/cooking-pot.svg | CC BY 3.0 |
+| barracks.svg | delapouite/barracks-tent | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/barracks-tent.svg | CC BY 3.0 |
+| armory.svg | sbed/ammo-box | sbed | https://github.com/game-icons/icons/blob/master/sbed/ammo-box.svg | CC BY 3.0 |
+| lab.svg | skoll/atom | Skoll | https://github.com/game-icons/icons/blob/master/skoll/atom.svg | CC BY 3.0 |
+| turret.svg | lorc/sentry-gun | Lorc | https://github.com/game-icons/icons/blob/master/lorc/sentry-gun.svg | CC BY 3.0 |
+| pad.svg | delapouite/airplane-arrival | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/airplane-arrival.svg | CC BY 3.0 |
+| alert.svg | skoll/siren | Skoll | https://github.com/game-icons/icons/blob/master/skoll/siren.svg | CC BY 3.0 |
+| skull.svg | sbed/death-skull | sbed | https://github.com/game-icons/icons/blob/master/sbed/death-skull.svg | CC BY 3.0 |
+| upgrade.svg | skoll/rank-3 | Skoll | https://github.com/game-icons/icons/blob/master/skoll/rank-3.svg | CC BY 3.0 |
+| rally.svg | lorc/flying-flag | Lorc | https://github.com/game-icons/icons/blob/master/lorc/flying-flag.svg | CC BY 3.0 |
+| delete.svg | delapouite/trash-can | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/trash-can.svg | CC BY 3.0 |
+| idle.svg | delapouite/night-sleep | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/night-sleep.svg | CC BY 3.0 |

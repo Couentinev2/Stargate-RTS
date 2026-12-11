@@ -1,0 +1,82 @@
+{
+  "engineer": {
+    "name": "SGC Engineer", "faction": "tauri", "worker": true, "icon": "worker", "hotkey": "E",
+    "cost": {"supplies": 50, "materials": 0, "naquadah": 0}, "pop": 1, "train_time": 12,
+    "hp": 60, "armor": "light", "damage": 4, "range": 8, "cooldown": 1.5, "speed": 4.5, "sight": 20,
+    "weapon": "pistol", "projectile": "bullet", "splash": 0,
+    "mods": {"light": 1.0, "medium": 1.0, "heavy": 0.6, "air": 0.0, "building": 0.5},
+    "desc": "Combat engineer. Gathers, builds and repairs. Carries a sidearm."
+  },
+  "rifleman": {
+    "name": "SG Rifleman", "faction": "tauri", "icon": "rifleman", "hotkey": "R",
+    "cost": {"supplies": 60, "materials": 20, "naquadah": 0}, "pop": 1, "train_time": 15,
+    "hp": 100, "armor": "light", "damage": 8, "range": 18, "cooldown": 0.8, "speed": 4.5, "sight": 24,
+    "weapon": "smg", "projectile": "bullet", "splash": 0,
+    "mods": {"light": 1.0, "medium": 1.0, "heavy": 0.6, "air": 0.5, "building": 0.5},
+    "desc": "Core SG team infantry with an MP5. Good against Jaffa in numbers; weak against heavy armour."
+  },
+  "heavy": {
+    "name": "Heavy Weapons", "faction": "tauri", "icon": "heavy", "hotkey": "H",
+    "cost": {"supplies": 80, "materials": 50, "naquadah": 0}, "pop": 2, "train_time": 22,
+    "hp": 150, "armor": "light", "damage": 14, "range": 16, "cooldown": 1.6, "speed": 3.8, "sight": 24,
+    "weapon": "mg", "projectile": "bullet", "splash": 2.5,
+    "mods": {"light": 1.0, "medium": 1.0, "heavy": 1.5, "air": 0.5, "building": 2.0},
+    "desc": "Machine gun and grenades. Shreds Serpent Guards and structures."
+  },
+  "missile": {
+    "name": "Missile Team", "faction": "tauri", "icon": "missile", "hotkey": "M",
+    "cost": {"supplies": 70, "materials": 70, "naquadah": 10}, "pop": 2, "train_time": 22,
+    "hp": 90, "armor": "light", "damage": 45, "range": 26, "cooldown": 3.5, "speed": 4.0, "sight": 28,
+    "weapon": "missile", "projectile": "missile", "splash": 0,
+    "mods": {"light": 0.1334, "medium": 0.1334, "heavy": 0.1334, "air": 1.0, "building": 0.6667},
+    "desc": "Shoulder-fired launcher. Knocks Death Gliders out of the sky and cracks buildings; poor against infantry."
+  },
+  "slave": {
+    "name": "Slave Laborer", "faction": "goauld", "worker": true, "icon": "slave", "hotkey": "E",
+    "cost": {"supplies": 40, "materials": 0, "naquadah": 0}, "pop": 1, "train_time": 12,
+    "hp": 50, "armor": "light", "damage": 0, "range": 0, "cooldown": 0, "speed": 4.2, "sight": 16,
+    "weapon": "none", "projectile": "none", "splash": 0,
+    "mods": {},
+    "desc": "Enslaved labourer. Gathers and builds for Apophis. Cannot fight."
+  },
+  "jaffa": {
+    "name": "Jaffa Warrior", "faction": "goauld", "icon": "jaffa", "hotkey": "J",
+    "cost": {"supplies": 60, "materials": 30, "naquadah": 0}, "pop": 1, "train_time": 16,
+    "hp": 140, "armor": "medium", "damage": 14, "range": 14, "cooldown": 1.6, "speed": 4.2, "sight": 22,
+    "weapon": "staff", "projectile": "bolt", "splash": 0, "regen": 1.5,
+    "mods": {"light": 1.0, "medium": 1.0, "heavy": 1.0, "air": 0.0, "building": 1.5},
+    "desc": "Soldier of Apophis armed with a staff weapon: slow, heavy plasma bolts."
+  },
+  "serpent": {
+    "name": "Serpent Guard", "faction": "goauld", "icon": "serpent", "hotkey": "G",
+    "cost": {"supplies": 100, "materials": 60, "naquadah": 25}, "pop": 2, "train_time": 26,
+    "hp": 220, "armor": "heavy", "damage": 18, "range": 14, "cooldown": 1.4, "speed": 4.0, "sight": 22,
+    "weapon": "staff", "projectile": "bolt", "splash": 0, "regen": 2.0,
+    "mods": {"light": 1.0, "medium": 1.0, "heavy": 1.0, "air": 0.0, "building": 1.5},
+    "desc": "Elite guard of Apophis in a serpent helmet. Shrugs off small-arms fire."
+  },
+  "glider": {
+    "name": "Death Glider", "faction": "goauld", "icon": "glider", "hotkey": "D", "flying": true,
+    "cost": {"supplies": 0, "materials": 120, "naquadah": 60}, "pop": 3, "train_time": 30,
+    "hp": 180, "armor": "air", "damage": 20, "range": 10, "cooldown": 1.0, "speed": 14, "sight": 30,
+    "weapon": "glider", "projectile": "bolt", "splash": 1.8,
+    "mods": {"light": 1.0, "medium": 1.0, "heavy": 1.0, "air": 1.0, "building": 0.5},
+    "desc": "Fast attack craft. Strafing runs cut down infantry and workers."
+  },
+  "militia": {
+    "name": "Abydonian Militia", "faction": "tauri", "icon": "jaffa", "hotkey": "", "npc": true,
+    "cost": {"supplies": 0, "materials": 0, "naquadah": 0}, "pop": 0, "train_time": 0,
+    "hp": 90, "armor": "light", "damage": 7, "range": 14, "cooldown": 1.4, "speed": 4.2, "sight": 20,
+    "weapon": "staff", "projectile": "bolt", "splash": 0,
+    "mods": {"light": 1.0, "medium": 1.0, "heavy": 0.7, "air": 0.0, "building": 0.5},
+    "desc": "Abydonian villager with a captured staff weapon. Defends Nagada."
+  },
+  "malp": {
+    "name": "MALP", "faction": "tauri", "icon": "malp", "hotkey": "", "npc": true, "probe": true,
+    "cost": {"supplies": 0, "materials": 50, "naquadah": 0}, "pop": 0, "train_time": 0,
+    "hp": 120, "armor": "heavy", "damage": 0, "range": 0, "cooldown": 0, "speed": 3.0, "sight": 30,
+    "weapon": "none", "projectile": "none", "splash": 0,
+    "mods": {},
+    "desc": "Mobile Analytic Laboratory Probe. Scouts a world before teams step through."
+  }
+}

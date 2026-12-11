@@ -1,0 +1,244 @@
+class_name RtsCamera
+extends Node3D
+## AoE-style camera rig bound to the active planet. Also owns the fog-of-war overlay quad.
+
+const PITCH_DEG: float = 48.0
+const DIST_MIN: float = 16.0
+const DIST_MAX: float = 95.0
+
+var world: World
+var zone: PlanetZone
+var camera: Camera3D
+var focus: Vector3 = Vector3.ZERO      # zone-local
+var yaw: float = 0.0
+var dist: float = 48.0
+var _t_focus: Vector3 = Vector3.ZERO
+var _t_yaw: float = 0.0
+var _t_dist: float = 48.0
+var _saved: Dictionary = {}
+var fog_quad: MeshInstance3D
+var fog_mat: ShaderMaterial
+var blocked_keys: Dictionary = {}
+var input_enabled: bool = true
+var _drag: bool = false
+# cinematic
+var cine_t: float = -1.0
+var cine_gate: Vector3 = Vector3.ZERO
+var _cine_from_focus: Vector3
+var _cine_from_dist: float
+var _cine_from_yaw: float
+var override_active: bool = false
+
+func setup(w: World) -> void:
+	world = w
+	camera = Camera3D.new()
+	camera.fov = 42.0
+	camera.near = 0.5
+	camera.far = 900.0
+	add_child(camera)
+	camera.current = true
+	if not GameState.headless:
+		var qm: QuadMesh = QuadMesh.new()
+		qm.size = Vector2(2, 2)
+		fog_quad = MeshInstance3D.new()
+		fog_quad.mesh = qm
+		fog_mat = ShaderMaterial.new()
+		fog_mat.shader = load("res://shaders/fog_overlay.gdshader")
+		fog_mat.render_priority = 100
+		fog_quad.material_override = fog_mat
+		fog_quad.extra_cull_margin = 16000.0
+		fog_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		camera.add_child(fog_quad)
+		fog_quad.position = Vector3(0, 0, -2.0)
+
+func store_focus() -> void:
+	if zone != null:
+		_saved[zone.id] = [_t_focus, _t_yaw, _t_dist]
+
+func set_zone(z: PlanetZone) -> void:
+	zone = z
+	if _saved.has(z.id):
+		var s: Array = _saved[z.id]
+		_t_focus = s[0]; _t_yaw = float(s[1]); _t_dist = float(s[2])
+	else:
+		_t_focus = z.gate_pos + z.gate_dir * 14.0
+		_t_yaw = 0.0
+		_t_dist = 46.0 if z.id != "earth" else 40.0
+	focus = _t_focus
+	yaw = _t_yaw
+	dist = _t_dist
+	cine_t = -1.0
+	if fog_mat != null:
+		fog_mat.set_shader_parameter("fog_tex", z.fog_tex)
+		fog_mat.set_shader_parameter("zone_origin", z.global_position)
+		fog_mat.set_shader_parameter("zone_size", z.size)
+	_apply()
+
+func focus_on(p: Vector3) -> void:
+	_t_focus = Vector3(p.x, 0, p.z)
+	focus = _t_focus
+	_apply()
+
+func reset_view() -> void:
+	_t_yaw = 0.0
+	_t_dist = 46.0
+
+func start_cinematic(gate: Vector3) -> void:
+	cine_t = 0.0
+	cine_gate = gate
+	_cine_from_focus = _t_focus
+	_cine_from_dist = _t_dist
+	_cine_from_yaw = _t_yaw
+
+func skip_cinematic() -> void:
+	if cine_t >= 0.0:
+		cine_t = -1.0
+
+func in_cinematic() -> bool:
+	return cine_t >= 0.0
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if not input_enabled or zone == null:
+		return
+	if ev is InputEventMouseButton:
+		var mb: InputEventMouseButton = ev
+		if cine_t >= 0.0 and mb.pressed:
+			skip_cinematic()
+			return
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			_t_dist = maxf(DIST_MIN, _t_dist * 0.9)
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			_t_dist = minf(DIST_MAX, _t_dist * 1.1)
+		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
+			_drag = mb.pressed
+	elif ev is InputEventMouseMotion and _drag:
+		var mm: InputEventMouseMotion = ev
+		var k: float = dist * 0.0016
+		var right: Vector3 = Vector3(cos(yaw), 0, -sin(yaw))
+		var fwd: Vector3 = Vector3(sin(yaw), 0, cos(yaw))
+		_t_focus -= right * mm.relative.x * k
+		_t_focus -= fwd * mm.relative.y * k * 1.3
+	elif ev is InputEventKey:
+		var ke: InputEventKey = ev
+		if ke.pressed and not ke.echo:
+			if ke.keycode == KEY_HOME:
+				reset_view()
+			elif ke.keycode == KEY_ESCAPE and cine_t >= 0.0:
+				skip_cinematic()
+				get_viewport().set_input_as_handled()
+
+func _key(k: int) -> bool:
+	return Input.is_key_pressed(k) and not blocked_keys.has(k)
+
+func _process(delta: float) -> void:
+	if zone == null:
+		return
+	var dt: float = minf(delta, 0.1)
+	if override_active:
+		return
+	if cine_t >= 0.0:
+		_cinematic(dt)
+		return
+	if input_enabled and not Input.is_key_pressed(KEY_CTRL):
+		var mv: Vector2 = Vector2.ZERO
+		if Input.is_key_pressed(KEY_LEFT) or _key(KEY_A): mv.x -= 1.0
+		if Input.is_key_pressed(KEY_RIGHT) or _key(KEY_D): mv.x += 1.0
+		if Input.is_key_pressed(KEY_UP) or _key(KEY_W): mv.y -= 1.0
+		if Input.is_key_pressed(KEY_DOWN) or _key(KEY_S): mv.y += 1.0
+		if Settings.edge_pan and get_window().has_focus() and not _drag:
+			var m: Vector2 = get_viewport().get_mouse_position()
+			var vs: Vector2 = get_viewport().get_visible_rect().size
+			if m.x >= 0 and m.y >= 0 and m.x <= vs.x and m.y <= vs.y:
+				if m.x < 6.0: mv.x -= 1.0
+				if m.x > vs.x - 6.0: mv.x += 1.0
+				if m.y < 6.0: mv.y -= 1.0
+				if m.y > vs.y - 6.0: mv.y += 1.0
+		if mv != Vector2.ZERO:
+			mv = mv.normalized()
+			var sp: float = dist * 1.15 * dt
+			var right: Vector3 = Vector3(cos(yaw), 0, -sin(yaw))
+			var fwd: Vector3 = Vector3(sin(yaw), 0, cos(yaw))
+			_t_focus += right * mv.x * sp + fwd * mv.y * sp
+		if _key(KEY_Q): _t_yaw += 1.6 * dt
+		if _key(KEY_E): _t_yaw -= 1.6 * dt
+	var lim: float = zone.half - 4.0
+	_t_focus.x = clampf(_t_focus.x, -lim, lim)
+	_t_focus.z = clampf(_t_focus.z, -lim, lim)
+	var k: float = minf(1.0, dt * 12.0)
+	focus = focus.lerp(_t_focus, k)
+	yaw = lerp_angle(yaw, _t_yaw, k)
+	dist = lerpf(dist, _t_dist, k)
+	_apply()
+
+func _apply() -> void:
+	if zone == null:
+		return
+	var gy: float = zone.height_at(focus.x, focus.z)
+	var pitch: float = deg_to_rad(PITCH_DEG)
+	var base: Vector3 = zone.global_position + Vector3(focus.x, gy, focus.z)
+	var off: Vector3 = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
+	camera.global_position = base + off
+	camera.look_at(base + Vector3(0, 1.0, 0), Vector3.UP)
+
+func _cinematic(dt: float) -> void:
+	cine_t += dt
+	var total: float = 8.2
+	if cine_t >= total:
+		cine_t = -1.0
+		_apply()
+		return
+	# push in on the gate, slow drift, then pull back
+	var k_in: float = smoothstep(0.0, 2.0, cine_t)
+	var k_out: float = smoothstep(total - 1.4, total, cine_t)
+	var k: float = k_in * (1.0 - k_out)
+	var gate_base: Vector3 = zone.global_position + cine_gate + Vector3(0, 4.2, 0)
+	var normal_base: Vector3 = zone.global_position + Vector3(focus.x, zone.height_at(focus.x, focus.z), focus.z)
+	var pitch: float = deg_to_rad(PITCH_DEG)
+	var normal_pos: Vector3 = normal_base + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
+	var drift: float = (cine_t - 3.0) * 0.06
+	var close_pos: Vector3 = gate_base + Vector3(sin(0.5 + drift) * 15.0, 2.2, cos(0.5 + drift) * 15.0)
+	camera.global_position = normal_pos.lerp(close_pos, k)
+	var look: Vector3 = normal_base.lerp(gate_base, k)
+	camera.look_at(look, Vector3.UP)
+
+# ------------------------------------------------------------------ picking helpers
+
+func to_screen(local: Vector3) -> Vector2:
+	return camera.unproject_position(zone.global_position + local)
+
+func is_behind(local: Vector3) -> bool:
+	return camera.is_position_behind(zone.global_position + local)
+
+func is_on_screen(local: Vector3) -> bool:
+	if is_behind(local):
+		return false
+	var s: Vector2 = to_screen(local)
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	return s.x >= 0 and s.y >= 0 and s.x <= vs.x and s.y <= vs.y
+
+## Intersect the mouse ray with the terrain; returns a zone-local point.
+func ground_at(screen: Vector2) -> Vector3:
+	var o: Vector3 = camera.project_ray_origin(screen) - zone.global_position
+	var d: Vector3 = camera.project_ray_normal(screen)
+	var t: float = 0.0
+	var prev: Vector3 = o
+	for i: int in 400:
+		t += 1.5
+		var p: Vector3 = o + d * t
+		var h: float = zone.height_at(p.x, p.z)
+		if p.y <= h:
+			# refine between prev and p
+			var a: Vector3 = prev
+			var b: Vector3 = p
+			for j: int in 8:
+				var m: Vector3 = (a + b) * 0.5
+				if m.y <= zone.height_at(m.x, m.z):
+					b = m
+				else:
+					a = m
+			return zone.snap(b)
+		prev = p
+	if absf(d.y) > 0.001:
+		var tt: float = -o.y / d.y
+		return zone.snap(o + d * tt)
+	return focus

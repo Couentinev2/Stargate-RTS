@@ -1,0 +1,38 @@
+{
+  "body_armor": {
+    "name": "Body Armor", "faction": "tauri", "icon": "upgrade", "hotkey": "Z",
+    "cost": {"supplies": 150, "materials": 100, "naquadah": 0}, "time": 60,
+    "effect": {"stat": "hp", "mult": 1.2, "units": ["engineer", "rifleman", "heavy", "missile"]},
+    "desc": "Kevlar vests for every team. +20% infantry HP."
+  },
+  "improved_ammo": {
+    "name": "Improved Ammunition", "faction": "tauri", "icon": "upgrade", "hotkey": "X",
+    "cost": {"supplies": 100, "materials": 150, "naquadah": 25}, "time": 60,
+    "effect": {"stat": "damage", "mult": 1.15, "units": ["engineer", "rifleman"]},
+    "desc": "Armour-piercing rounds. +15% small-arms damage."
+  },
+  "naq_explosives": {
+    "name": "Naquadah-Enhanced Explosives", "faction": "tauri", "icon": "upgrade", "hotkey": "C",
+    "cost": {"supplies": 100, "materials": 150, "naquadah": 100}, "time": 75,
+    "effect": {"stat": "damage", "mult": 1.25, "units": ["heavy", "missile"]},
+    "desc": "+25% Heavy Weapons and Missile Team damage."
+  },
+  "tempered_armor": {
+    "name": "Tempered Armor", "faction": "goauld", "icon": "upgrade", "hotkey": "Z",
+    "cost": {"supplies": 150, "materials": 100, "naquadah": 25}, "time": 60,
+    "effect": {"stat": "hp", "mult": 1.2, "units": ["jaffa", "serpent"]},
+    "desc": "+20% Jaffa and Serpent Guard HP."
+  },
+  "staff_focus": {
+    "name": "Staff Focusing Crystals", "faction": "goauld", "icon": "upgrade", "hotkey": "X",
+    "cost": {"supplies": 100, "materials": 150, "naquadah": 50}, "time": 60,
+    "effect": {"stat": "damage", "mult": 1.15, "units": ["jaffa", "serpent"]},
+    "desc": "+15% staff weapon damage."
+  },
+  "glider_cannons": {
+    "name": "Glider Twin Cannons", "faction": "goauld", "icon": "upgrade", "hotkey": "C",
+    "cost": {"supplies": 100, "materials": 150, "naquadah": 100}, "time": 75,
+    "effect": {"stat": "damage", "mult": 1.25, "units": ["glider"]},
+    "desc": "+25% Death Glider damage."
+  }
+}

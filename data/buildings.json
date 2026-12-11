@@ -1,0 +1,449 @@
+{
+  "sgc_command": {
+    "name": "SGC Command",
+    "faction": "tauri",
+    "icon": "hq",
+    "hotkey": "",
+    "cost": {
+      "supplies": 0,
+      "materials": 0,
+      "naquadah": 0
+    },
+    "hp": 3000,
+    "size": [
+      6,
+      4
+    ],
+    "build_time": 0,
+    "pop": 10,
+    "dropoff": true,
+    "command": true,
+    "trains": [
+      "engineer"
+    ],
+    "sight": 26,
+    "buildable": false,
+    "desc": "Stargate Command control room. Trains Engineers, controls the iris and launches MALPs."
+  },
+  "fob": {
+    "name": "Forward Operating Base",
+    "faction": "tauri",
+    "icon": "hq",
+    "hotkey": "F",
+    "cost": {
+      "supplies": 100,
+      "materials": 200,
+      "naquadah": 0
+    },
+    "hp": 1800,
+    "size": [
+      5,
+      5
+    ],
+    "build_time": 40,
+    "pop": 10,
+    "dropoff": true,
+    "command": true,
+    "trains": [
+      "engineer"
+    ],
+    "sight": 26,
+    "offworld_only": true,
+    "one_per_planet": true,
+    "near_gate": 40,
+    "desc": "Offworld command post. Must stand within 40 m of the Stargate. Claims the planet."
+  },
+  "quarters": {
+    "name": "Quarters",
+    "faction": "tauri",
+    "icon": "house",
+    "hotkey": "Q",
+    "cost": {
+      "supplies": 0,
+      "materials": 75,
+      "naquadah": 0
+    },
+    "hp": 600,
+    "size": [
+      3,
+      3
+    ],
+    "build_time": 18,
+    "pop": 10,
+    "sight": 14,
+    "desc": "Bunks for ten more personnel."
+  },
+  "supply_depot": {
+    "name": "Supply Depot",
+    "faction": "tauri",
+    "icon": "depot",
+    "hotkey": "D",
+    "cost": {
+      "supplies": 0,
+      "materials": 75,
+      "naquadah": 0
+    },
+    "hp": 700,
+    "size": [
+      3,
+      3
+    ],
+    "build_time": 18,
+    "dropoff": true,
+    "sight": 14,
+    "desc": "Drop-off point for gathered resources."
+  },
+  "field_kitchen": {
+    "name": "Field Kitchen",
+    "faction": "tauri",
+    "icon": "kitchen",
+    "hotkey": "K",
+    "cost": {
+      "supplies": 0,
+      "materials": 60,
+      "naquadah": 0
+    },
+    "hp": 500,
+    "size": [
+      3,
+      3
+    ],
+    "build_time": 16,
+    "node": {
+      "type": "supplies",
+      "rate": 1.1
+    },
+    "dropoff": true,
+    "sight": 14,
+    "desc": "A never-ending, slow source of Supplies worked by one Engineer."
+  },
+  "barracks": {
+    "name": "Barracks",
+    "faction": "tauri",
+    "icon": "barracks",
+    "hotkey": "B",
+    "cost": {
+      "supplies": 0,
+      "materials": 150,
+      "naquadah": 0
+    },
+    "hp": 1200,
+    "size": [
+      4,
+      4
+    ],
+    "build_time": 30,
+    "trains": [
+      "rifleman",
+      "heavy"
+    ],
+    "sight": 16,
+    "desc": "Trains Riflemen and Heavy Weapons specialists."
+  },
+  "armory": {
+    "name": "Armory",
+    "faction": "tauri",
+    "icon": "armory",
+    "hotkey": "A",
+    "cost": {
+      "supplies": 0,
+      "materials": 175,
+      "naquadah": 25
+    },
+    "hp": 1200,
+    "size": [
+      4,
+      4
+    ],
+    "build_time": 32,
+    "trains": [
+      "missile"
+    ],
+    "upgrades": [
+      "body_armor",
+      "improved_ammo",
+      "naq_explosives"
+    ],
+    "sight": 16,
+    "desc": "Trains Missile Teams and develops weapon upgrades."
+  },
+  "research_lab": {
+    "name": "Research Lab",
+    "faction": "tauri",
+    "icon": "lab",
+    "hotkey": "L",
+    "cost": {
+      "supplies": 50,
+      "materials": 150,
+      "naquadah": 0
+    },
+    "hp": 900,
+    "size": [
+      4,
+      4
+    ],
+    "build_time": 30,
+    "research": true,
+    "earth_only": true,
+    "sight": 14,
+    "desc": "The SGC science department. Works out new gate addresses. Earth only."
+  },
+  "mg_nest": {
+    "name": "MG Nest",
+    "faction": "tauri",
+    "icon": "turret",
+    "hotkey": "N",
+    "cost": {
+      "supplies": 0,
+      "materials": 100,
+      "naquadah": 0
+    },
+    "hp": 400,
+    "size": [
+      2,
+      2
+    ],
+    "build_time": 20,
+    "sight": 24,
+    "attack": {
+      "damage": 8,
+      "range": 20,
+      "cooldown": 0.4,
+      "weapon": "mg",
+      "projectile": "bullet",
+      "splash": 0,
+      "mods": {
+        "light": 1.0,
+        "medium": 1.0,
+        "heavy": 0.7,
+        "air": 0.5,
+        "building": 0.3
+      }
+    },
+    "desc": "Sandbagged machine-gun position. 20 m range."
+  },
+  "palace": {
+    "name": "Palace of Apophis",
+    "faction": "goauld",
+    "icon": "hq",
+    "hotkey": "",
+    "cost": {
+      "supplies": 0,
+      "materials": 0,
+      "naquadah": 0
+    },
+    "hp": 4500,
+    "size": [
+      8,
+      8
+    ],
+    "build_time": 0,
+    "pop": 15,
+    "dropoff": true,
+    "command": true,
+    "trains": [
+      "slave"
+    ],
+    "sight": 28,
+    "buildable": false,
+    "desc": "Seat of the System Lord Apophis on Chulak. Destroy it to break his hold."
+  },
+  "garrison": {
+    "name": "Garrison Outpost",
+    "faction": "goauld",
+    "icon": "hq",
+    "hotkey": "F",
+    "cost": {
+      "supplies": 100,
+      "materials": 200,
+      "naquadah": 0
+    },
+    "hp": 1800,
+    "size": [
+      5,
+      5
+    ],
+    "build_time": 40,
+    "pop": 10,
+    "dropoff": true,
+    "command": true,
+    "trains": [
+      "slave"
+    ],
+    "sight": 26,
+    "offworld_only": true,
+    "one_per_planet": true,
+    "near_gate": 60,
+    "desc": "Goa'uld command post that claims a world for Apophis."
+  },
+  "slave_quarters": {
+    "name": "Slave Quarters",
+    "faction": "goauld",
+    "icon": "house",
+    "hotkey": "Q",
+    "cost": {
+      "supplies": 0,
+      "materials": 75,
+      "naquadah": 0
+    },
+    "hp": 600,
+    "size": [
+      3,
+      3
+    ],
+    "build_time": 18,
+    "pop": 10,
+    "sight": 14,
+    "desc": "Housing for ten more servants of Apophis."
+  },
+  "storehouse": {
+    "name": "Storehouse",
+    "faction": "goauld",
+    "icon": "depot",
+    "hotkey": "D",
+    "cost": {
+      "supplies": 0,
+      "materials": 75,
+      "naquadah": 0
+    },
+    "hp": 700,
+    "size": [
+      3,
+      3
+    ],
+    "build_time": 18,
+    "dropoff": true,
+    "sight": 14,
+    "desc": "Goa'uld drop-off point."
+  },
+  "slave_fields": {
+    "name": "Slave Fields",
+    "faction": "goauld",
+    "icon": "kitchen",
+    "hotkey": "K",
+    "cost": {
+      "supplies": 0,
+      "materials": 60,
+      "naquadah": 0
+    },
+    "hp": 500,
+    "size": [
+      4,
+      4
+    ],
+    "build_time": 16,
+    "node": {
+      "type": "supplies",
+      "rate": 1.1
+    },
+    "dropoff": true,
+    "sight": 14,
+    "desc": "Fields worked by slaves; an endless trickle of Supplies."
+  },
+  "training_grounds": {
+    "name": "Jaffa Training Grounds",
+    "faction": "goauld",
+    "icon": "barracks",
+    "hotkey": "B",
+    "cost": {
+      "supplies": 0,
+      "materials": 150,
+      "naquadah": 0
+    },
+    "hp": 1300,
+    "size": [
+      5,
+      5
+    ],
+    "build_time": 30,
+    "trains": [
+      "jaffa",
+      "serpent"
+    ],
+    "upgrades": [
+      "tempered_armor",
+      "staff_focus",
+      "glider_cannons"
+    ],
+    "sight": 16,
+    "desc": "Where Jaffa and Serpent Guards are drilled."
+  },
+  "glider_pad": {
+    "name": "Glider Pad",
+    "faction": "goauld",
+    "icon": "pad",
+    "hotkey": "G",
+    "cost": {
+      "supplies": 0,
+      "materials": 150,
+      "naquadah": 50
+    },
+    "hp": 1000,
+    "size": [
+      5,
+      5
+    ],
+    "build_time": 32,
+    "trains": [
+      "glider"
+    ],
+    "sight": 16,
+    "desc": "Launch platform for Death Gliders."
+  },
+  "staff_cannon": {
+    "name": "Staff Cannon Tower",
+    "faction": "goauld",
+    "icon": "turret",
+    "hotkey": "N",
+    "cost": {
+      "supplies": 0,
+      "materials": 100,
+      "naquadah": 10
+    },
+    "hp": 450,
+    "size": [
+      2,
+      2
+    ],
+    "build_time": 20,
+    "sight": 24,
+    "attack": {
+      "damage": 22,
+      "range": 19,
+      "cooldown": 1.5,
+      "weapon": "staff",
+      "projectile": "bolt",
+      "splash": 1.5,
+      "mods": {
+        "light": 1.0,
+        "medium": 1.0,
+        "heavy": 1.0,
+        "air": 0.0,
+        "building": 0.5
+      }
+    },
+    "desc": "Tripod-mounted staff cannon on a stone plinth."
+  },
+  "nagada_gate": {
+    "name": "Nagada Gatehouse",
+    "faction": "neutral",
+    "icon": "depot",
+    "hotkey": "",
+    "cost": {
+      "supplies": 0,
+      "materials": 0,
+      "naquadah": 0
+    },
+    "hp": 2000,
+    "size": [
+      2,
+      2
+    ],
+    "build_time": 0,
+    "dropoff": true,
+    "sight": 18,
+    "buildable": false,
+    "invulnerable": true,
+    "desc": "The gate of Nagada. Allied Abydonians accept deliveries of gathered resources here."
+  }
+}

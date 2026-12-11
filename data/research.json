@@ -1,0 +1,14 @@
+{
+  "dialing_logs": {
+    "name": "Analyze Goa'uld Dialing Logs", "icon": "research", "hotkey": "G",
+    "cost": {"supplies": 300, "materials": 200, "naquadah": 0}, "time": 120,
+    "requires": "", "reveals": "chulak",
+    "desc": "Sift recovered Goa'uld gate records for the address of Apophis's stronghold. Reveals Chulak."
+  },
+  "translate_cartouche": {
+    "name": "Translate the Cartouche", "icon": "research", "hotkey": "T",
+    "cost": {"supplies": 200, "materials": 100, "naquadah": 25}, "time": 90,
+    "requires": "cartouche", "reveals": "heliopolis",
+    "desc": "Decode the remaining cartouche panels from Abydos. Reveals Heliopolis. Needs a unit to have reached the cartouche."
+  }
+}

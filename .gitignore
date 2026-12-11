@@ -1,0 +1,5 @@
+.godot/
+tools/godot/*.exe
+*.tmp
+qa/logs/
+export/

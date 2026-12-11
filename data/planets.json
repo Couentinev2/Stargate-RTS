@@ -1,0 +1,35 @@
+{
+  "order": ["earth", "abydos", "chulak", "tollan", "heliopolis"],
+  "planets": {
+    "earth": {
+      "name": "Earth", "subtitle": "Stargate Command, Cheyenne Mountain", "designation": "P2X-3YZ? (Tau'ri)",
+      "size": 120, "biome": "bunker", "address": [28, 26, 5, 36, 11, 29], "start_stage": 3,
+      "funding_per_min": 0, "map_pos": [0.24, 0.62], "map_color": [0.25, 0.5, 0.95], "map_radius": 46,
+      "summary": "Home. No naquadah. Rock walls can be mined for Materials to expand the base."
+    },
+    "abydos": {
+      "name": "Abydos", "subtitle": "Desert world of Ra's pyramid", "designation": "P8X-873",
+      "size": 300, "biome": "desert", "address": [27, 7, 15, 32, 12, 30], "start_stage": 1,
+      "funding_per_min": 40, "map_pos": [0.42, 0.34], "map_color": [0.93, 0.72, 0.38], "map_radius": 40,
+      "summary": "Rich naquadah mines. The Abydonians of Nagada are potential allies."
+    },
+    "chulak": {
+      "name": "Chulak", "subtitle": "Stronghold of Apophis", "designation": "P3X-595?",
+      "size": 300, "biome": "forest", "address": [9, 2, 23, 15, 37, 20], "start_stage": 0,
+      "funding_per_min": 50, "map_pos": [0.78, 0.4], "map_color": [0.3, 0.62, 0.32], "map_radius": 44,
+      "summary": "Jaffa homeworld. Heavily defended palace near the gate."
+    },
+    "tollan": {
+      "name": "Tollan", "subtitle": "Dying volcanic homeworld of the Tollan", "designation": "P3X-7763",
+      "size": 220, "biome": "volcanic", "address": [6, 33, 27, 37, 11, 18], "start_stage": 0,
+      "funding_per_min": 40, "map_pos": [0.6, 0.74], "map_color": [0.85, 0.32, 0.16], "map_radius": 34,
+      "summary": "Ash and lava. A Goa'uld mining outpost strips naquadah from the abandoned world."
+    },
+    "heliopolis": {
+      "name": "Heliopolis", "subtitle": "Storm-battered meeting place of the four races", "designation": "P3X-972",
+      "size": 220, "biome": "storm", "address": [3, 32, 16, 8, 10, 12], "start_stage": 0,
+      "funding_per_min": 40, "map_pos": [0.86, 0.78], "map_color": [0.45, 0.7, 0.78], "map_radius": 32,
+      "summary": "Unclaimed and rich in resources. Ancient ruins overlook a violent sea."
+    }
+  }
+}
