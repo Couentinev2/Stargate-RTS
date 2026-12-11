@@ -155,6 +155,70 @@ static func temple_avenue(z: PlanetZone, gate: Vector3) -> void:
 				if i == 0:
 					Kit.omni(n, Vector3(-signf(sx) * 2.6, 3, 0), Color(1.0, 0.55, 0.2), 2.0, 12.0)
 
+## Area 51 surface: runway with markings, control tower, three hangars, radar, fences and the SGC transport pad.
+static func area51(z: PlanetZone) -> void:
+	var conc: Material = Kit.tmat("d_a51_conc", "concrete_floor", Color(0.82, 0.82, 0.8), 0.12)
+	var metal: Material = Kit.tmat("d_a51_metal", "metal_plates", Color(0.62, 0.64, 0.62), 0.2, 0.5, 0.8)
+	var white: Material = Kit.mat("d_a51_white", Color(0.92, 0.92, 0.88), 0.6)
+	var yellow: Material = Kit.mat("d_a51_yellow", Color(0.95, 0.78, 0.15), 0.6)
+	var dark: Material = Kit.mat("d_a51_dark", Color(0.08, 0.09, 0.1), 0.5)
+	var glass: Material = Kit.mat("d_a51_glass", Color(0.1, 0.16, 0.2), 0.1, 0.4, Color(0.3, 0.6, 0.8), 0.4)
+	var red: Material = Kit.mat("d_a51_red", Color(0.9, 0.1, 0.05), 0.4, 0.0, Color(1.0, 0.15, 0.05), 3.0)
+	# runway centre-line dashes and threshold bars
+	var rw: Vector3 = z.poi["runway"]
+	var rn: Node3D = _node(z, z.snap(rw))
+	for i: int in 22:
+		Kit.box(rn, Vector3(5.0, 0.06, 0.5), Vector3(-131.0 + float(i) * 12.5, 0.05, 0), white)
+	for sx: float in [-142.0, 142.0]:
+		for j: int in 6:
+			Kit.box(rn, Vector3(4.0, 0.06, 0.7), Vector3(sx, 0.05, -6.0 + float(j) * 2.4), white)
+	for sz: float in [-8.0, 8.0]:
+		for i2: int in 12:
+			Kit.sphere(rn, 0.25, Vector3(-138.0 + float(i2) * 25.0, 0.2, sz), red)
+	# transport pad: where the SGC transport lands
+	var pad: Node3D = _node(z, z.snap(z.poi["pad"]))
+	Kit.cyl(pad, 8.0, 0.25, Vector3(0, 0.1, 0), conc, 24)
+	Kit.torus(pad, 6.6, 7.2, Vector3(0, 0.25, 0), yellow)
+	Kit.box(pad, Vector3(0.8, 0.06, 6.0), Vector3(-1.6, 0.26, 0), yellow)
+	Kit.box(pad, Vector3(0.8, 0.06, 6.0), Vector3(1.6, 0.26, 0), yellow)
+	Kit.box(pad, Vector3(2.4, 0.06, 0.8), Vector3(0, 0.26, 0), yellow)
+	z.set_nobuild_disc(z.poi["pad"], 10.0)
+	# control tower
+	var tp: Vector3 = z.snap(z.poi["tower"])
+	var tw: Node3D = _node(z, tp)
+	Kit.box(tw, Vector3(4.0, 14.0, 4.0), Vector3(0, 7.0, 0), conc)
+	Kit.cyl(tw, 4.2, 3.0, Vector3(0, 15.5, 0), glass, 8)
+	Kit.cyl(tw, 4.6, 0.6, Vector3(0, 17.3, 0), metal, 8)
+	Kit.box(tw, Vector3(0.3, 4.0, 0.3), Vector3(0, 19.6, 0), metal)
+	Kit.sphere(tw, 0.35, Vector3(0, 21.7, 0), red)
+	Kit.box(tw, Vector3(10.0, 3.5, 7.0), Vector3(5.0, 1.75, 4.0), conc)
+	z.set_solid_rect(tp + Vector3(3.0, 0, 2.0), 12.0, 9.0)
+	# hangars: arched roofs (half cylinders) over concrete aprons
+	var hp: Vector3 = z.poi["hangars"]
+	for i3: int in 3:
+		var hc: Vector3 = z.snap(hp + Vector3(0, 0, -34.0 + float(i3) * 24.0))
+		var hn: Node3D = _node(z, hc)
+		Kit.box(hn, Vector3(26.0, 0.2, 20.0), Vector3(-6.0, 0.1, 0), conc)
+		Kit.cyl(hn, 9.0, 22.0, Vector3(6.0, 0, 0), metal, 16, 1.0, Vector3(0, 0, 90))
+		Kit.box(hn, Vector3(0.4, 7.5, 15.0), Vector3(-5.0, 3.7, 0), dark)
+		Kit.box(hn, Vector3(0.5, 0.5, 16.0), Vector3(-5.2, 8.0, 0), yellow)
+		z.set_solid_rect(hc + Vector3(6.0, 0, 0), 22.0, 18.0)
+	# radar dish on a mast
+	var rp: Vector3 = z.snap(Vector3(-110, 0, -10))
+	var rd: Node3D = _node(z, rp)
+	Kit.box(rd, Vector3(1.2, 9.0, 1.2), Vector3(0, 4.5, 0), metal)
+	Kit.cyl(rd, 3.6, 0.5, Vector3(0, 9.6, 0), white, 20, 1.0, Vector3(60, 0, 0))
+	z.set_solid_rect(rp, 3.0, 3.0)
+	# perimeter fence along the south edge, with warning signs
+	for i4: int in 34:
+		var fp: Vector3 = z.snap(Vector3(-165.0 + float(i4) * 10.0, 0, 160.0))
+		var fn: Node3D = _node(z, fp)
+		Kit.box(fn, Vector3(0.15, 2.4, 0.15), Vector3(0, 1.2, 0), metal)
+		Kit.box(fn, Vector3(10.0, 0.06, 0.06), Vector3(5.0, 2.2, 0), metal)
+		Kit.box(fn, Vector3(10.0, 0.06, 0.06), Vector3(5.0, 1.2, 0), metal)
+		if i4 % 6 == 0:
+			Kit.box(fn, Vector3(1.4, 1.0, 0.06), Vector3(0, 1.6, 0.1), red)
+
 ## Ancient beacon spire: a tall ringed stone needle with a glowing crown, seen from across the map.
 static func spire(z: PlanetZone, p: Vector3, biome: String) -> void:
 	var n: Node3D = _node(z, p)

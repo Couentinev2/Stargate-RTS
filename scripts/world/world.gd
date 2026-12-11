@@ -29,6 +29,8 @@ var _attack_alert_t: Dictionary = {}
 var _iris_alert_t: float = -100.0
 var abydos_raid_seen: bool = false
 var abydos_raid_clear_t: float = 0.0
+var transits: Array = []        # [unit, dest zone id, seconds left]: SGC <-> Area 51 transport
+const TRANSPORT_TIME: float = 30.0
 
 func _ready() -> void:
 	headless = GameState.headless
@@ -44,7 +46,7 @@ func _ready() -> void:
 	sun.light_angular_distance = 0.8
 	add_child(sun)
 	var idx: int = 0
-	for id: String in DataDB.planet_order:
+	for id: String in DataDB.zone_ids:
 		var z: PlanetZone = PlanetZone.new()
 		add_child(z)
 		z.setup(id, idx)
@@ -164,7 +166,7 @@ func set_active_zone(id: String) -> void:
 	sun.shadow_enabled = bool(p["shadow"]) and Settings.graphics > 0
 	Audio.active_zone = id
 	Audio.loops_stop_all()
-	Audio.set_ambient(active_zone.biome)
+	Audio.set_ambient("desert" if active_zone.biome == "nevada" else active_zone.biome)
 	cam.set_zone(active_zone)
 	EventBus.active_zone_changed.emit(id)
 
@@ -214,6 +216,7 @@ func sim_tick(dt: float) -> void:
 	for a: Artifact in artifacts.duplicate():
 		if a.alive:
 			a.tick(dt)
+	_tick_transits(dt)
 	_art_t += dt
 	if _art_t >= 1.0:
 		_art_t = 0.0
@@ -239,7 +242,7 @@ func _second() -> void:
 	# loss by Senator Kinsey: Goa'uld hold every offworld planet
 	var all_g: bool = true
 	for id: String in zones:
-		if id != "earth" and GameState.owner_of(id) != "goauld":
+		if id != "earth" and not GameState.is_sub(id) and GameState.owner_of(id) != "goauld":
 			all_g = false
 	if all_g:
 		loss_timer += 1.0
@@ -532,6 +535,9 @@ func _on_alert(_text: String, kind: String, zone_id: String, pos: Vector3) -> vo
 func jump_to(zone_id: String, pos: Vector3) -> void:
 	if zone_id == "" or not zones.has(zone_id):
 		return
+	if zone_id == "area51" and not area51_open():
+		EventBus.alert.emit("Area 51 joins the program in Age III.", "error", "", Vector3.ZERO)
+		return
 	if zone_id != "earth" and GameState.stage(zone_id) < GameState.STAGE_SCOUTED and (zones[zone_id] as PlanetZone).count_units("tauri") == 0:
 		EventBus.alert.emit("No eyes on %s yet. Send a MALP or a team." % str(DataDB.planets[zone_id]["name"]), "error", "", Vector3.ZERO)
 		return
@@ -539,12 +545,95 @@ func jump_to(zone_id: String, pos: Vector3) -> void:
 	if pos != Vector3.ZERO:
 		cam.focus_on(pos)
 
+# ------------------------------------------------------------------ Area 51 transport
+
+func area51_open() -> bool:
+	return GameState.age("tauri") >= 3
+
+## Where transported units step out: the Area 51 pad, or the SGC level by the command centre.
+func transport_point(dest: String) -> Vector3:
+	var z: PlanetZone = zones[dest]
+	return z.poi["pad"] if dest == "area51" else z.poi["command"] + Vector3(-6, 0, 12)
+
+## Send units between the SGC and Area 51 (30 s, no gate). Aircraft never go down into the mountain.
+func transport(us: Array, dest: String) -> String:
+	if not area51_open():
+		return "Area 51 joins the program in Age III"
+	var n: int = 0
+	for u: Unit in us:
+		if not is_instance_valid(u) or not u.alive or u.in_transit or u.zone.id == dest:
+			continue
+		if not (u.zone.id in ["earth", "area51"]) or not (dest in ["earth", "area51"]):
+			continue
+		if u.flying and dest == "earth":
+			continue
+		u.in_transit = true
+		u.set_selected(false)
+		u.zone.units.erase(u)
+		u.visible = false
+		u.path = PackedVector3Array()
+		transits.append([u, dest, TRANSPORT_TIME])
+		n += 1
+	if n == 0:
+		return "Nothing here can make that trip"
+	if us.size() > 0 and (us[0] as Unit).faction == "tauri":
+		EventBus.alert.emit("%d unit%s on the way to %s (%d s)." % [n, "" if n == 1 else "s", str(DataDB.planets[dest]["name"]), int(TRANSPORT_TIME)], "info", "", Vector3.ZERO)
+		Audio.play_ui("click")
+	return ""
+
+func _tick_transits(dt: float) -> void:
+	if transits.is_empty():
+		return
+	for t: Array in transits.duplicate():
+		t[2] = float(t[2]) - dt
+		if float(t[2]) <= 0.0:
+			transits.erase(t)
+			var u: Unit = t[0]
+			if is_instance_valid(u) and u.alive:
+				var z: PlanetZone = zones[str(t[1])]
+				var p: Vector3 = transport_point(z.id)
+				relocate(u, z, p + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4)))
+				u.arrived(z, p + Vector3(randf_range(-7, 7), 0, randf_range(6, 12)))
+
+## Seconds left for the soonest transport to each destination, and how many units: {dest: [n, t]}.
+func transit_summary(faction: String) -> Dictionary:
+	var out: Dictionary = {}
+	for t: Array in transits:
+		var u: Unit = t[0]
+		if not is_instance_valid(u) or u.faction != faction:
+			continue
+		var d: String = str(t[1])
+		if not out.has(d):
+			out[d] = [0, 1e9]
+		out[d][0] = int(out[d][0]) + 1
+		out[d][1] = minf(float(out[d][1]), float(t[2]))
+	return out
+
+## Move a unit to another zone at once (transport, hyperspace, rings).
+func relocate(u: Unit, z: PlanetZone, p: Vector3) -> void:
+	var old_parent: Node = u.get_parent()
+	if old_parent != z.ent_root:
+		if old_parent != null:
+			old_parent.remove_child(u)
+		z.ent_root.add_child(u)
+	if u.zone != null and u.zone != z:
+		u.zone.units.erase(u)
+	u.zone = z
+	var q: Vector3 = z.clamp_pos(p, 4.0)
+	if not u.flying:
+		q = z.nearest_free_pos(q)
+	u.position = z.snap(q) + Vector3(0, u.alt, 0)
+	if not z.units.has(u):
+		z.units.append(u)
+	u.in_transit = false
+	u.visible = u.faction == "tauri" or z.is_visible_at(u.position)
+
 ## Buildings of a type (finished or under construction) across every planet.
-func count_buildings(faction: String, type: String) -> int:
+func count_buildings(faction: String, type: String, built_only: bool = false) -> int:
 	var n: int = 0
 	for z: PlanetZone in zone_list:
 		for b: Building in z.buildings:
-			if b.alive and b.faction == faction and b.type_id == type:
+			if b.alive and b.faction == faction and b.type_id == type and (b.built or not built_only):
 				n += 1
 	return n
 
@@ -609,12 +698,12 @@ func _spawn_artifact_sites() -> void:
 			g.anchor = g.position
 			g.heading = a + PI * 0.5
 
-func find_delivery_building(_from: Vector3) -> Building:
-	var z: PlanetZone = zones["earth"]
+func find_delivery_building(_from: Vector3, zone_id: String = "earth") -> Building:
+	var z: PlanetZone = zones[zone_id]
 	var best: Building = null
 	var bd: float = 1e9
 	for b: Building in z.buildings:
-		if b.alive and b.built and b.faction == "tauri" and b.def.get("research", false):
+		if b.alive and b.built and b.faction == "tauri" and (b.def.get("research", false) or b.def.get("delivery", false)):
 			var d: float = b.position.distance_to(_from)
 			if d < bd:
 				bd = d

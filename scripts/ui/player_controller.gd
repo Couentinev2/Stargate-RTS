@@ -4,7 +4,7 @@ extends Node
 
 const FACTION: String = "tauri"
 
-const BUILD_MENU: Array = ["fob", "quarters", "supply_depot", "field_kitchen", "barracks", "armory", "research_lab", "mg_nest", "plasma_turret", "requisitions", "fabrication", "infirmary", "naq_generator"]
+const BUILD_MENU: Array = ["fob", "quarters", "supply_depot", "field_kitchen", "barracks", "armory", "research_lab", "mg_nest", "plasma_turret", "requisitions", "fabrication", "infirmary", "naq_generator", "research_complex", "hangar", "shipyard", "odb"]
 var world: World
 var cam: RtsCamera
 var selection: Array = []
@@ -154,10 +154,15 @@ func pick(screen: Vector2) -> Node3D:
 		if absf(g.x - b.position.x) <= hw and absf(g.z - b.position.z) <= hd:
 			return b
 	# the gate: click on the ring or plinth
+	if z.gate == null:
+		return _pick_resource(z, g)
 	var gc: Vector2 = cam.to_screen(z.gate_pos + Vector3(0, Stargate.CENTER_Y, 0))
 	var ge: Vector2 = cam.to_screen(z.gate_pos + Vector3(Stargate.R_OUT, Stargate.CENTER_Y, 0))
 	if screen.distance_to(gc) < maxf(20.0, gc.distance_to(ge) * 1.05) or g.distance_to(z.gate_pos) < 4.0:
 		return z.gate
+	return _pick_resource(z, g)
+
+func _pick_resource(z: PlanetZone, g: Vector3) -> Node3D:
 	for r: ResourceNode in z.resources:
 		if r.alive and Vector2(g.x - r.position.x, g.z - r.position.z).length() <= r.radius + 0.7 and z.is_explored_at(r.position):
 			return r
@@ -313,6 +318,9 @@ func _key(ke: InputEventKey) -> void:
 		return
 	if k >= KEY_F1 and k <= KEY_F5:
 		var id: String = str(DataDB.planet_order[k - KEY_F1])
+		# F1 twice toggles between the SGC and Area 51
+		if id == "earth" and world.area51_open() and world.active_zone.id == "earth":
+			id = "area51"
 		world.jump_to(id, Vector3.ZERO)
 		return
 	match k:
@@ -668,8 +676,14 @@ func get_commands() -> Array:
 			var why: String = ""
 			if bd.get("earth_only", false) and z.id != "earth":
 				ok = false; why = "\n(Earth only)"
-			if bd.get("offworld_only", false) and z.id == "earth":
+			if bd.get("offworld_only", false) and (z.id == "earth" or GameState.is_sub(z.id)):
 				ok = false; why = "\n(Offworld only)"
+			if bd.get("area51_only", false) and z.id != "area51":
+				ok = false; why = "\n(Area 51 only)"
+			if bd.get("not_sgc", false) and z.id == "earth":
+				ok = false; why = "\n(Not inside the mountain)"
+			if z.id == "area51" and (bd.get("earth_only", false) or bd.get("command", false)):
+				continue
 			var lock: String = GameState.building_locked(FACTION, id)
 			if lock != "":
 				ok = false; why = "\n(%s)" % lock
@@ -697,6 +711,14 @@ func get_commands() -> Array:
 				for cu: Unit in own_units():
 					if cu.carrying != null:
 						cu.carrying.drop()))
+		if z.id == "earth" or z.id == "area51":
+			var dest_t: String = "area51" if z.id == "earth" else "earth"
+			var t_lock: String = "" if world.area51_open() else "\n(Requires Age III)"
+			out.append(_cmd("transport", "Transport to %s" % ("Area 51" if dest_t == "area51" else "SGC"), "dial", "T", "Fly the selected units %s. Takes %d s, no Stargate needed.%s" % ["to Area 51 in Nevada" if dest_t == "area51" else "back to Cheyenne Mountain (aircraft stay at Area 51)", int(World.TRANSPORT_TIME), t_lock], func() -> void:
+				var err: String = world.transport(own_units(), dest_t)
+				if err != "":
+					EventBus.alert.emit(err, "error", "", Vector3.ZERO)
+					Audio.play_ui("error"), world.area51_open()))
 		out.append(_cmd("gate", "To Stargate", "dial", "G", "Send the selected units through the Stargate: pick a destination and they will dial, wait clear of the vortex, and step through.", func() -> void:
 			var snap: Array = own_units()
 			world.hud.open_dial_dialog("Send %d unit%s through the Stargate to..." % [snap.size(), "" if snap.size() == 1 else "s"], func(dest: String) -> void:

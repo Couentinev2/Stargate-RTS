@@ -49,6 +49,8 @@ func _run() -> void:
 		await _lines_test()
 	elif single == "edges":
 		await _edges_test()
+	elif single == "area51":
+		await _area51_test()
 	elif single != "":
 		await _dev()
 	else:
@@ -148,6 +150,31 @@ func _economy_test() -> void:
 	_cam(Vector3(64, 0, 0), 60.0, 90.0)
 	await _wait(20)
 	await _save("dev_econ_sector_b")
+
+## Area 51 with every Tau'ri Age IV building. `-- --shot=area51`
+func _area51_test() -> void:
+	w = main.world
+	w.enable_ai = false
+	await _wait(10)
+	GameState.set_age("tauri", 4)
+	var a: PlanetZone = w.zones["area51"]
+	a.reveal_all = true
+	w.place_near("naq_generator", "tauri", w.zones["earth"], w.zones["earth"].poi["command"] + Vector3(-20, 0, 10), true)
+	w.place_near("research_complex", "tauri", a, a.poi["complex"], true)
+	w.place_near("hangar", "tauri", a, Vector3(-20, 0, 40), true)
+	w.place_near("shipyard", "tauri", a, a.poi["yard"], true)
+	w.place_near("odb", "tauri", a, Vector3(-30, 0, -10), true)
+	w.place_near("odb", "tauri", a, Vector3(10, 0, 20), true)
+	for i: int in 6:
+		w.spawn_unit("rifleman", "tauri", a, a.poi["pad"] + Vector3(float(i) * 2.0 - 5.0, 0, 8.0))
+	w.set_active_zone("area51")
+	await _wait(20)
+	_cam(Vector3(-20, 0, 0), 95.0, 0.0)
+	await _wait(60)
+	await _save("dev_area51")
+	_cam(a.poi["yard"] + Vector3(-10, 0, 0), 45.0, 30.0)
+	await _wait(40)
+	await _save("dev_area51_close")
 
 ## Map edges from inside the map looking out, at max zoom. `-- --shot=edges`
 func _edges_test() -> void:

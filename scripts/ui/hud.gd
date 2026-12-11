@@ -12,6 +12,7 @@ var pop_label: Label
 var planet_label: Label
 var owner_label: Label
 var gate_label: Label
+var transit_label: Label
 var clock_label: Label
 var idle_btn: Button
 var minimap: Minimap
@@ -143,6 +144,8 @@ func _build_top_bar() -> void:
 	hb.add_child(owner_label)
 	gate_label = UiTheme.label("", 17, UiTheme.BLUE, UiTheme.font_bold())
 	hb.add_child(gate_label)
+	transit_label = UiTheme.label("", 17, UiTheme.YELLOW, UiTheme.font_bold())
+	hb.add_child(transit_label)
 	var sp2: Control = Control.new()
 	sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sp2.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -447,11 +450,20 @@ func _refresh() -> void:
 	var z: PlanetZone = world.active_zone
 	planet_label.text = str(z.def["name"]).to_upper()
 	var o: String = GameState.owner_of(z.id)
-	owner_label.text = "  %s  " % UiTheme.owner_text(o) if z.id != "earth" else "  Stargate Command  "
-	owner_label.add_theme_color_override("font_color", UiTheme.owner_color(o) if z.id != "earth" else UiTheme.BLUE)
+	var home: bool = z.id == "earth" or GameState.is_sub(z.id)
+	owner_label.text = "  %s  " % UiTheme.owner_text(o) if not home else ("  Stargate Command  " if z.id == "earth" else "  Earth surface  ")
+	owner_label.add_theme_color_override("font_color", UiTheme.owner_color(o) if not home else UiTheme.BLUE)
+	var ts: Dictionary = world.transit_summary("tauri")
+	var tt: PackedStringArray = PackedStringArray()
+	for d: String in ts:
+		tt.append("  TRANSPORT -> %s: %d unit%s, %d s" % ["AREA 51" if d == "area51" else "SGC", int(ts[d][0]), "" if int(ts[d][0]) == 1 else "s", int(ceil(float(ts[d][1])))])
+	transit_label.text = "".join(tt)
 	var g: Stargate = z.gate
-	gate_label.text = ("GATE: " + g.status_text()) if g.is_busy() else ""
-	gate_label.add_theme_color_override("font_color", UiTheme.RED if (g.state == Stargate.ST_INCOMING or g.state == Stargate.ST_OPEN_IN) else UiTheme.BLUE)
+	if g == null:
+		gate_label.text = ""
+	else:
+		gate_label.text = ("GATE: " + g.status_text()) if g.is_busy() else ""
+		gate_label.add_theme_color_override("font_color", UiTheme.RED if (g.state == Stargate.ST_INCOMING or g.state == Stargate.ST_OPEN_IN) else UiTheme.BLUE)
 	var t: int = int(GameState.time)
 	clock_label.text = "%02d:%02d" % [t / 60, t % 60]
 	var idle: int = controller.idle_worker_count()

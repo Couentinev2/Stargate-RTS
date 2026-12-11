@@ -162,6 +162,31 @@
       "map_radius": 32,
       "summary": "Unclaimed and rich in resources. Ancient ruins overlook a violent sea.",
       "design_size": 220
+    },
+    "area51": {
+      "name": "Area 51",
+      "subtitle": "Groom Lake, Nevada",
+      "designation": "Earth surface (Tau'ri)",
+      "size": 350,
+      "biome": "nevada",
+      "sub_location": true,
+      "start_stage": 3,
+      "funding_per_min": 0,
+      "address": [],
+      "map_pos": [
+        0.17,
+        0.7
+      ],
+      "map_color": [
+        0.55,
+        0.62,
+        0.7
+      ],
+      "map_radius": 18,
+      "summary": "Air Force test site in the Nevada desert. Research Complex, Hangar and Shipyard. Reached by transport from the SGC (30 s), not by Stargate. Opens in Age III."
     }
-  }
+  },
+  "extra": [
+    "area51"
+  ]
 }

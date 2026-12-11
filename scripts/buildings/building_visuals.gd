@@ -386,6 +386,65 @@ static func build(type: String, faction: String, size: Vector2i) -> Node3D:
 				var a4: float = TAU * float(i) / 4.0 + 0.6
 				Kit.cyl(n, 0.12, 2.6, Vector3(sin(a4) * 1.9, 1.4, cos(a4) * 1.9), _blue(), 6, 1.0, Vector3(0, 0, 0))
 			Kit.omni(n, Vector3(0, 2.2, 0), Color(0.35, 1.0, 0.6), 3.0, 10.0)
+		"research_complex":
+			Kit.box(n, Vector3(w, 0.4, d), Vector3(0, 0.1, 0), _slab())
+			Kit.box(n, Vector3(w - 1.0, 4.6, d - 3.0), Vector3(0, 2.5, -0.8), _conc())
+			Kit.box(n, Vector3(w - 4.0, 2.4, d - 6.0), Vector3(-1.0, 6.0, -1.6), _conc())
+			Kit.box(n, Vector3(w - 1.4, 1.0, 0.25), Vector3(0, 3.2, d * 0.5 - 2.25), _screen())
+			for i: int in 4:
+				Kit.box(n, Vector3(1.6, 0.9, 0.2), Vector3(-w * 0.5 + 2.0 + float(i) * 2.4, 1.4, d * 0.5 - 2.25), _window())
+			Kit.box(n, Vector3(3.0, 2.6, 0.3), Vector3(w * 0.5 - 2.4, 1.4, d * 0.5 - 2.25), _steel())
+			Kit.box(n, Vector3(w, 0.25, 0.25), Vector3(0, 0.4, d * 0.5 - 0.3), _yellow())
+			Kit.cyl(n, 0.25, 3.0, Vector3(w * 0.3, 8.6, -d * 0.2), _steel(), 8)
+			Kit.cyl(n, 2.2, 0.3, Vector3(w * 0.3, 10.2, -d * 0.2), Kit.mat("b_dish_age", Color(0.62, 0.64, 0.66), 0.5, 0.3), 18, 1.0, Vector3(55, 0, 0))
+			_antenna(n, Vector3(-w * 0.35, 7.2, -d * 0.3), 3.5)
+			Kit.omni(n, Vector3(0, 3.0, d * 0.5), Color(0.45, 0.7, 1.0), 2.5, 12.0)
+		"hangar":
+			Kit.box(n, Vector3(w, 0.3, d), Vector3(0, 0.08, 0), _slab())
+			var arch: MeshInstance3D = Kit.cyl(n, d * 0.48, w - 1.0, Vector3(0, 0, -0.3), _steel(), 18, 1.0, Vector3(0, 0, 90))
+			arch.scale = Vector3(1.0, 1.0, 0.85)
+			Kit.box(n, Vector3(w - 1.0, d * 0.4, 0.3), Vector3(0, d * 0.2, d * 0.5 - 0.5), _dark())
+			Kit.box(n, Vector3(w - 0.8, 0.4, 0.4), Vector3(0, d * 0.42, d * 0.5 - 0.4), _yellow())
+			Kit.box(n, Vector3(1.0, 0.06, d * 0.5), Vector3(0, 0.25, d * 0.75), _yellow())
+			_flag(n, Vector3(w * 0.5 - 0.6, 0, d * 0.5 - 0.6), 6.0, _blue())
+			Kit.omni(n, Vector3(0, 2.5, d * 0.5 + 1.0), Color(1.0, 0.9, 0.7), 2.0, 10.0)
+		"shipyard":
+			Kit.box(n, Vector3(w, 0.4, d), Vector3(0, 0.1, 0), _slab())
+			Kit.box(n, Vector3(w - 4.0, 1.4, d - 2.0), Vector3(0, -0.2, 0), _dark())
+			for sx: float in [-1.0, 1.0]:
+				for i: int in 4:
+					var gz: float = -d * 0.5 + 2.0 + float(i) * (d - 4.0) / 3.0
+					Kit.box(n, Vector3(0.6, 9.0, 0.6), Vector3(sx * (w * 0.5 - 1.2), 4.5, gz), _steel())
+				Kit.box(n, Vector3(0.7, 0.7, d - 2.0), Vector3(sx * (w * 0.5 - 1.2), 9.0, 0), _yellow())
+			for i: int in 4:
+				var gz2: float = -d * 0.5 + 2.0 + float(i) * (d - 4.0) / 3.0
+				Kit.box(n, Vector3(w - 2.0, 0.5, 0.5), Vector3(0, 9.2, gz2), _steel())
+			Kit.box(n, Vector3(1.2, 1.2, 1.2), Vector3(-w * 0.2, 8.0, 0.5), _yellow())
+			Kit.cyl(n, 0.05, 6.0, Vector3(-w * 0.2, 5.0, 0.5), _dark(), 4)
+			Kit.omni(n, Vector3(0, 6.0, 0), Color(0.55, 0.8, 1.0), 3.0, 16.0)
+		"odb":
+			Kit.cyl(n, 2.6, 0.4, Vector3(0, 0.15, 0), _conc(), 12)
+			Kit.box(n, Vector3(3.2, 1.6, 3.2), Vector3(0, 1.0, 0), _olive_dk())
+			var ot: Node3D = Node3D.new()
+			ot.name = "turret"
+			ot.position = Vector3(0, 2.0, 0)
+			n.add_child(ot)
+			Kit.box(ot, Vector3(2.0, 1.0, 2.2), Vector3(0, 0.4, 0), _olive())
+			for sx2: float in [-0.55, 0.55]:
+				Kit.box(ot, Vector3(0.7, 0.7, 3.2), Vector3(sx2, 1.4, 0.4), _steel(), Vector3(-55, 0, 0))
+				Kit.sphere(ot, 0.22, Vector3(sx2, 2.7, 1.3), _screen())
+			_antenna(n, Vector3(1.6, 1.8, -1.6), 2.5)
+		"sky_cannon":
+			Kit.pyramid(n, w, 1.8, d, Vector3(0, 0.9, 0), _gstone(), 0.55)
+			Kit.cyl(n, 0.9, 2.2, Vector3(0, 2.6, 0), _gdark(), 10)
+			var st: Node3D = Node3D.new()
+			st.name = "turret"
+			st.position = Vector3(0, 3.6, 0)
+			n.add_child(st)
+			Kit.sphere(st, 0.9, Vector3(0, 0.3, 0), _gold(), Vector3(1, 0.8, 1))
+			Kit.cyl(st, 0.28, 3.6, Vector3(0, 1.6, 0.8), _gold(), 8, 0.6, Vector3(-55, 0, 0))
+			Kit.sphere(st, 0.32, Vector3(0, 3.0, 1.8), _plasma())
+			_brazier(n, Vector3(w * 0.4, 0.9, d * 0.4))
 		_:
 			Kit.box(n, Vector3(w - 0.4, 3.0, d - 0.4), Vector3(0, 1.5, 0), _conc())
 	set_level(n, type, 1)
@@ -439,7 +498,7 @@ static func set_age(vis: Node3D, type: String, faction: String, size: Vector2i, 
 	if old != null:
 		vis.remove_child(old)
 		old.queue_free()
-	if age <= 1 or type in ["mg_nest", "staff_cannon", "plasma_turret", "nagada_gate"]:
+	if age <= 1 or type in ["mg_nest", "staff_cannon", "plasma_turret", "nagada_gate", "odb", "sky_cannon", "shipyard", "hangar"]:
 		return
 	var n: Node3D = Node3D.new()
 	n.name = "AgeDress"

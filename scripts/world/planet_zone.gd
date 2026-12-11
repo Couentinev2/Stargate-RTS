@@ -72,6 +72,8 @@ func setup(zone_id: String, index: int) -> void:
 	fx_root = Node3D.new(); fx_root.name = "FX"; add_child(fx_root)
 	ZoneGen.generate(self)
 	_build_astar()
+	if GameState.is_sub(id):
+		fog_exp.fill(1)   # home soil: the base layout is known, units still need sight
 	fog_img = Image.create(fog_n, fog_n, false, Image.FORMAT_RG8)
 	fog_img.fill(Color(0, 0, 0))
 	fog_tex = ImageTexture.create_from_image(fog_img)
@@ -222,8 +224,12 @@ func area_explored(cell: Vector2i, sz: Vector2i) -> bool:
 func can_place_sized(bdef: Dictionary, cell: Vector2i, faction: String, sz: Vector2i) -> String:
 	if bdef.get("earth_only", false) and id != "earth":
 		return "Can only be built on Earth"
-	if bdef.get("offworld_only", false) and id == "earth":
+	if bdef.get("offworld_only", false) and (id == "earth" or GameState.is_sub(id)):
 		return "Can only be built offworld"
+	if bdef.get("area51_only", false) and id != "area51":
+		return "Can only be built at Area 51"
+	if bdef.get("not_sgc", false) and id == "earth":
+		return "Cannot be built inside the mountain"
 	var hmin: float = 1e9
 	var hmax: float = -1e9
 	for c: Vector2i in footprint(cell, sz):
@@ -416,6 +422,8 @@ func _fog_stamp(p: Vector3, r: float) -> void:
 
 func update_fog(upload: bool) -> void:
 	fog_vis.fill(1 if reveal_all else 0)
+	if GameState.is_sub(id):
+		fog_exp.fill(1)
 	if reveal_all:
 		fog_exp.fill(1)
 	else:

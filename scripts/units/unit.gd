@@ -357,11 +357,14 @@ func _start(o: Dictionary) -> void:
 				deliver_to = carrying.home_pos if carrying.home_zone == zone.id else position
 				state = S.DELIVER
 				_set_path(deliver_to)
-			elif zone.id != "earth":
+			elif zone.id == "area51" and GameState.world.find_delivery_building(position, "area51") == null:
+				orders.push_front({"type": "deliver"})
+				GameState.world.transport([self], "earth")
+			elif zone.id != "earth" and zone.id != "area51":
 				orders.push_front({"type": "deliver"})
 				_start({"type": "gate", "dest": "earth"})
 			else:
-				var lab: Node3D = GameState.world.find_delivery_building(position)
+				var lab: Node3D = GameState.world.find_delivery_building(position, zone.id)
 				if lab == null:
 					EventBus.alert.emit("No Research Lab on Earth to take the %s. Build one." % carrying.display_name(), "error", zone.id, position)
 					_next()
@@ -938,10 +941,15 @@ func _tick_deliver(dt: float) -> void:
 		_start({"type": "deliver"})
 		return
 	if build_target.edge_dist(position) > 2.6:
+		# big square buildings: the approach ring can sit past a corner, so accept the end of the path when close
 		if _follow(dt):
-			_set_path(_approach_point(build_target))
-		_check_stuck(dt)
-		return
+			if build_target.edge_dist(position) > 4.5:
+				_set_path(_approach_point(build_target))
+				_check_stuck(dt)
+				return
+		else:
+			_check_stuck(dt)
+			return
 	GameState.world.deliver_artifact(self)
 	_next()
 

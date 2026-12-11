@@ -11,6 +11,8 @@ const BIOMES: Dictionary = {
 		"tints": [Color(0.95, 1.0, 1.1), Color(1.5, 1.45, 1.5), Color(2.2, 1.8, 1.7), Color(0.8, 0.82, 0.9)], "uv": [0.1, 0.07, 0.08, 0.12]},
 	"storm": {"layers": ["rock_grey", "rock_wet_dark", "snow", "grass"],
 		"tints": [Color(0.6, 0.68, 0.74), Color(1.9, 2.1, 2.3), Color(0.9, 0.95, 1.0), Color(0.5, 0.72, 0.6)], "uv": [0.07, 0.08, 0.1, 0.11]},
+	"nevada": {"layers": ["sand_flat", "dirt_path", "sandstone", "concrete_floor"],
+		"tints": [Color(1.02, 0.9, 0.74), Color(1.05, 0.9, 0.72), Color(1.0, 0.82, 0.66), Color(0.9, 0.9, 0.9)], "uv": [0.1, 0.12, 0.07, 0.09]},
 	"bunker": {"layers": ["concrete_floor", "concrete_wall", "rock_cave", "metal_plates"],
 		"tints": [Color(0.78, 0.8, 0.84), Color(0.7, 0.72, 0.74), Color(0.8, 0.75, 0.7), Color(0.6, 0.62, 0.66)], "uv": [0.16, 0.14, 0.1, 0.25]},
 }
@@ -39,18 +41,21 @@ static func generate(z: PlanetZone) -> void:
 		"volcanic": _layout_volcanic(z, ctx)
 		"storm": _layout_storm(z, ctx)
 		"bunker": _layout_bunker(z, ctx)
+		"nevada": _layout_nevada(z, ctx)
 	_scale_layout(z, ctx)
 	_compute_heights(z, ctx)
 	_compute_solids(z)
 	_build_mesh(z, ctx)
 	z.gate_pos = z.snap(z.gate_pos)
-	_place_gate(z)
+	if not GameState.is_sub(z.id):
+		_place_gate(z)
 	match z.biome:
 		"desert": _populate_desert(z, ctx)
 		"forest": _populate_forest(z, ctx)
 		"volcanic": _populate_volcanic(z, ctx)
 		"storm": _populate_storm(z, ctx)
 		"bunker": _populate_bunker(z, ctx)
+		"nevada": _populate_nevada(z, ctx)
 	z.env_preset = make_env(z.biome)
 
 # ------------------------------------------------------------------ layouts (flats, roads, POIs)
@@ -121,6 +126,16 @@ static func _layout_storm(z: PlanetZone, ctx: Dictionary) -> void:
 	ctx["roads"] = [[Vector3(0, 0, -30), Vector3(-10, 0, 20), 3.0], [Vector3(-10, 0, 20), Vector3(-50, 0, 40), 2.5],
 		[Vector3(-4, 0, -30), Vector3(-76, 0, -52), 2.5]]
 
+## Area 51: a dry lakebed with a long runway, the transport pad (where units from the SGC land) and hangars; mountains close the north and east.
+static func _layout_nevada(z: PlanetZone, ctx: Dictionary) -> void:
+	z.gate_pos = Vector3(-56, 0, 18)    # no Stargate here: the transport pad stands in for it
+	z.gate_dir = Vector3(0, 0, 1)
+	z.poi = {"pad": Vector3(-56, 0, 18), "runway": Vector3(0, 0, 92), "tower": Vector3(-14, 0, 52), "hangars": Vector3(78, 0, 4),
+		"complex": Vector3(-70, 0, -42), "yard": Vector3(30, 0, -50), "rocks": Vector3(-130, 0, -120), "cache": Vector3(110, 0, 130)}
+	_flat(z, 0, 10, 130, 0.6, 30)
+	ctx["roads"] = [[Vector3(-150, 0, 92), Vector3(150, 0, 92), 9.0], [Vector3(-56, 0, 18), Vector3(-30, 0, 92), 3.5],
+		[Vector3(-56, 0, 18), Vector3(78, 0, 4), 3.5], [Vector3(-56, 0, 18), Vector3(-70, 0, -30), 3.0], [Vector3(30, 0, -38), Vector3(30, 0, 4), 3.0]]
+
 static func _layout_bunker(z: PlanetZone, _ctx: Dictionary) -> void:
 	z.gate_pos = Vector3(0, 0, -16)
 	z.poi = {"command": Vector3(17, 0, -17), "rally": Vector3(0, 0, 6)}
@@ -183,6 +198,11 @@ static func _raw_height(z: PlanetZone, wx: float, wz: float) -> float:
 			return s
 		"bunker":
 			return EarthSectors.height(wx, wz)
+		"nevada":
+			var nb: float = _n1.get_noise_2d(wx * 0.01, wz * 0.01) * 1.2 + 0.8
+			var north: float = smoothstep(z.half * 0.6, z.half * 0.95, -wz) * (10.0 + 9.0 * absf(_n2.get_noise_2d(wx * 0.02, 3.0)))
+			var east: float = smoothstep(z.half * 0.7, z.half * 0.97, wx) * (8.0 + 7.0 * absf(_n2.get_noise_2d(5.0, wz * 0.02)))
+			return nb + maxf(north, east)
 	return 0.0
 
 static func _compute_heights(z: PlanetZone, ctx: Dictionary) -> void:
@@ -249,6 +269,10 @@ static func _splat(z: PlanetZone, ctx: Dictionary, x: float, zz: float, h: float
 			var snow: float = smoothstep(0.55, 0.8, nz) * smoothstep(1.5, 3.5, h) * (1.0 - smoothstep(0.2, 0.4, slope)) * 1.5
 			var moss: float = smoothstep(0.55, 0.85, 1.0 - nz) * (1.0 - smoothstep(0.15, 0.35, slope)) * 0.9
 			c = Color(1.0, grey + road * 0.8, snow, moss)
+		"nevada":
+			var nrock: float = smoothstep(0.3, 0.55, slope) + smoothstep(4.0, 9.0, h) * 0.8
+			var dirt: float = smoothstep(0.5, 0.8, nz2) * 0.6 + flat_w * 0.25
+			c = Color(1.0, dirt, nrock, road * 1.6)
 		"bunker":
 			var rock: float = smoothstep(0.5, 3.0, h)
 			c = Color(1.0 - rock, 0, rock * 1.5, 0)
@@ -570,6 +594,19 @@ static func _populate_storm(z: PlanetZone, ctx: Dictionary) -> void:
 	scatter(z, ctx, "materials", "rock_slate", _v(-26, -46), 6.0, 5, 300.0)
 	Decor.scatter_props(z, ctx, "storm")
 
+static func _populate_nevada(z: PlanetZone, ctx: Dictionary) -> void:
+	var rng: RandomNumberGenerator = ctx["rng"]
+	Decor.area51(z)
+	scatter(z, ctx, "supplies", "cache", z.poi["cache"], 8.0, 6, 260.0)
+	scatter(z, ctx, "supplies", "cache", Vector3(-120, 0, 40), 7.0, 5, 260.0)
+	for i: int in 14:
+		var c: Vector3 = Vector3(rng.randf_range(-160, 160), 0, rng.randf_range(-160, 160))
+		if (c.z > 60.0 and c.z < 120.0) or Vector2(c.x, c.z - 10.0).length() < 110.0:
+			continue
+		scatter(z, ctx, "materials", "rock_sand", c, 7.0, rng.randi_range(3, 6), 260.0)
+	scatter(z, ctx, "materials", "rock_sand", z.poi["rocks"], 8.0, 6, 260.0)
+	Decor.scatter_props(z, ctx, "desert")
+
 static func _populate_bunker(z: PlanetZone, ctx: Dictionary) -> void:
 	EarthSectors.populate(z)
 	Decor.gate_room(z)
@@ -677,6 +714,23 @@ static func make_env(biome: String) -> Dictionary:
 			p["sun_rot"] = Vector3(-55, -20, 0)
 			p["sun_color"] = Color(0.92, 0.96, 1.0)
 			p["sun_energy"] = 2.3
+		"nevada":
+			sm.sky_top_color = Color(0.16, 0.38, 0.78)
+			sm.sky_horizon_color = Color(0.86, 0.8, 0.7)
+			sm.ground_horizon_color = Color(0.84, 0.74, 0.6)
+			sm.ground_bottom_color = Color(0.45, 0.38, 0.3)
+			e.ambient_light_energy = 0.9
+			e.fog_light_color = Color(0.88, 0.8, 0.68)
+			e.fog_density = 0.0006
+			e.fog_sky_affect = 0.25
+			e.volumetric_fog_density = 0.0012
+			e.volumetric_fog_albedo = Color(0.95, 0.88, 0.76)
+			e.volumetric_fog_length = 220.0
+			e.adjustment_saturation = 1.05
+			e.adjustment_contrast = 1.06
+			p["sun_rot"] = Vector3(-50, 25, 0)
+			p["sun_color"] = Color(1.0, 0.95, 0.84)
+			p["sun_energy"] = 2.2
 		"bunker":
 			e.background_mode = Environment.BG_COLOR
 			e.background_color = Color(0.008, 0.009, 0.012)

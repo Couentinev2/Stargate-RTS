@@ -5,6 +5,7 @@ var units: Dictionary = {}
 var buildings: Dictionary = {}
 var planets: Dictionary = {}
 var planet_order: Array = []
+var zone_ids: Array = []        # planets reachable by gate, then sub-locations (Area 51)
 var research: Dictionary = {}
 var artifacts: Dictionary = {}
 var ages: Dictionary = {}
@@ -32,6 +33,7 @@ func reload() -> void:
 	var p: Dictionary = _load("res://data/planets.json")
 	planets = p.get("planets", {})
 	planet_order = p.get("order", [])
+	zone_ids = planet_order + p.get("extra", [])
 	research = _load("res://data/research.json")
 	upgrades = _load("res://data/upgrades.json")
 	lore = _load("res://data/lore.json")

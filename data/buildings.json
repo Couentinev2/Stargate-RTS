@@ -667,5 +667,153 @@
       }
     },
     "desc": "A reverse-engineered staff cannon on an Earth mount. Heavy plasma bolts, 24 m range."
+  },
+  "research_complex": {
+    "name": "Research Complex",
+    "faction": "tauri",
+    "icon": "lab",
+    "hotkey": "R",
+    "cost": {
+      "supplies": 300,
+      "materials": 500,
+      "naquadah": 150
+    },
+    "hp": 1800,
+    "size": [
+      6,
+      6
+    ],
+    "build_time": 60,
+    "age": 3,
+    "research": true,
+    "delivery": true,
+    "area51_only": true,
+    "limit": 1,
+    "sight": 18,
+    "desc": "Area 51 science wing. Takes artifact deliveries, speeds all research by 20%, and is needed to reach Age IV. Area 51 only."
+  },
+  "hangar": {
+    "name": "Hangar",
+    "faction": "tauri",
+    "icon": "pad",
+    "hotkey": "H",
+    "cost": {
+      "supplies": 0,
+      "materials": 500,
+      "naquadah": 200
+    },
+    "hp": 2000,
+    "size": [
+      7,
+      6
+    ],
+    "build_time": 60,
+    "age": 4,
+    "area51_only": true,
+    "trains": [
+      "x302"
+    ],
+    "sight": 18,
+    "desc": "Builds X-302 fighters. Area 51 only."
+  },
+  "shipyard": {
+    "name": "Shipyard",
+    "faction": "tauri",
+    "icon": "upgrade",
+    "hotkey": "Y",
+    "cost": {
+      "supplies": 400,
+      "materials": 900,
+      "naquadah": 400
+    },
+    "hp": 3000,
+    "size": [
+      9,
+      9
+    ],
+    "build_time": 90,
+    "age": 4,
+    "area51_only": true,
+    "limit": 1,
+    "requires_building": "naq_generator",
+    "requires_building_text": "Needs a Naquadah Generator Room at the SGC",
+    "trains": [
+      "prometheus"
+    ],
+    "sight": 20,
+    "desc": "Dry dock for the BC-303 Prometheus. Needs a Naquadah Generator Room. Area 51 only."
+  },
+  "odb": {
+    "name": "Orbital Defense Battery",
+    "faction": "tauri",
+    "icon": "turret",
+    "hotkey": "O",
+    "cost": {
+      "supplies": 0,
+      "materials": 350,
+      "naquadah": 200
+    },
+    "hp": 1400,
+    "size": [
+      3,
+      3
+    ],
+    "build_time": 45,
+    "age": 4,
+    "not_sgc": true,
+    "anti_orbit": 30.0,
+    "sight": 30,
+    "attack": {
+      "damage": 28,
+      "range": 30,
+      "cooldown": 1.2,
+      "weapon": "missile",
+      "projectile": "missile",
+      "splash": 1.5,
+      "mods": {
+        "light": 0.2,
+        "medium": 0.2,
+        "heavy": 0.2,
+        "air": 1.6,
+        "building": 0.1
+      }
+    },
+    "desc": "Naquadah-tipped interceptors. Hits ships in orbit (30 damage per second) and aircraft. Area 51 and offworld."
+  },
+  "sky_cannon": {
+    "name": "Planetary Cannon",
+    "faction": "goauld",
+    "icon": "turret",
+    "hotkey": "O",
+    "cost": {
+      "supplies": 0,
+      "materials": 350,
+      "naquadah": 200
+    },
+    "hp": 1600,
+    "size": [
+      3,
+      3
+    ],
+    "build_time": 45,
+    "age": 4,
+    "anti_orbit": 30.0,
+    "sight": 30,
+    "attack": {
+      "damage": 26,
+      "range": 30,
+      "cooldown": 1.3,
+      "weapon": "staff",
+      "projectile": "bolt",
+      "splash": 1.5,
+      "mods": {
+        "light": 0.2,
+        "medium": 0.2,
+        "heavy": 0.2,
+        "air": 1.6,
+        "building": 0.1
+      }
+    },
+    "desc": "A Goa'uld ground cannon that fires into orbit (30 damage per second) and at aircraft."
   }
 }

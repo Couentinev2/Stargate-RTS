@@ -17,6 +17,7 @@ const BIOME_COL: Dictionary = {
 	"volcanic": [Color(0.13, 0.11, 0.11), Color(0.42, 0.34, 0.3)],
 	"storm": [Color(0.14, 0.2, 0.2), Color(0.4, 0.5, 0.46)],
 	"bunker": [Color(0.2, 0.21, 0.22), Color(0.42, 0.43, 0.44)],
+	"nevada": [Color(0.6, 0.52, 0.4), Color(0.86, 0.78, 0.64)],
 }
 
 var world: World
@@ -152,10 +153,13 @@ class Overlay extends Control:
 		# gate
 		var g: Vector2 = mm.to_map(z, z.gate_pos)
 		var gate: Stargate = z.gate
-		var gc: Color = Color(0.5, 0.8, 1.0) if gate.is_open() else Color(0.85, 0.88, 0.92)
-		if gate.state == Stargate.ST_INCOMING or gate.state == Stargate.ST_OPEN_IN:
-			gc = UiTheme.RED
-		draw_arc(g, 5.0, 0.0, TAU, 16, gc, 2.0, true)
+		if gate != null:
+			var gc: Color = Color(0.5, 0.8, 1.0) if gate.is_open() else Color(0.85, 0.88, 0.92)
+			if gate.state == Stargate.ST_INCOMING or gate.state == Stargate.ST_OPEN_IN:
+				gc = UiTheme.RED
+			draw_arc(g, 5.0, 0.0, TAU, 16, gc, 2.0, true)
+		else:
+			draw_rect(Rect2(g - Vector2(4, 4), Vector2(8, 8)), Color(0.95, 0.78, 0.15), false, 2.0)   # transport pad
 		# camera footprint
 		var vp: Vector2 = get_viewport_rect().size
 		var pts: PackedVector2Array = PackedVector2Array()

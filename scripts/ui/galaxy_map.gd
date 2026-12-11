@@ -149,7 +149,7 @@ func _sync() -> void:
 		info_title.text = str(pd["name"]).to_upper()
 		info_sub.text = "%s\n%s  -  %s" % [str(pd.get("subtitle", "")), str(pd.get("designation", "")), UiTheme.stage_text(st)]
 		var o: String = GameState.owner_of(selected)
-		info_owner.text = "Control: %s" % UiTheme.owner_text(o) if selected != "earth" else "Control: Stargate Command"
+		info_owner.text = "Control: %s" % UiTheme.owner_text(o) if selected != "earth" and not GameState.is_sub(selected) else "Control: Stargate Command"
 		info_owner.add_theme_color_override("font_color", UiTheme.owner_color(o))
 		var body: String = ""
 		if st >= GameState.STAGE_SCOUTED:
@@ -165,12 +165,12 @@ func _sync() -> void:
 		else:
 			body = "We have the address but no intelligence. Send a MALP (50 Materials) through the gate before committing a team."
 		var g: Stargate = z.gate
-		if g.is_busy():
+		if g != null and g.is_busy():
 			body += "\n\nGate: " + g.status_text()
 		info_body.text = body
 	var can_view: bool = selected == "earth" or st >= GameState.STAGE_SCOUTED or z.count_units("tauri") > 0
 	view_btn.disabled = not can_view or selected == hud.world.active_zone.id
-	dial_btn.disabled = st < GameState.STAGE_KNOWN or selected == hud.world.active_zone.id or hud.world.active_zone.gate.is_busy() or not hud.controller.can_use_gate(hud.world.active_zone)
+	dial_btn.disabled = GameState.is_sub(selected) or st < GameState.STAGE_KNOWN or selected == hud.world.active_zone.id or hud.world.active_zone.gate == null or hud.world.active_zone.gate.is_busy() or not hud.controller.can_use_gate(hud.world.active_zone)
 
 func _view() -> void:
 	hud.world.jump_to(selected, Vector3.ZERO)
@@ -186,7 +186,10 @@ func _dial() -> void:
 func _gui_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		var mb: InputEventMouseButton = ev
-		for id: String in DataDB.planet_order:
+		var ids: Array = DataDB.planet_order.duplicate()
+		if hud.world.area51_open():
+			ids.push_front("area51")
+		for id: String in ids:
 			if mb.position.distance_to(_pos(id)) <= _radius(id) + 8.0:
 				selected = id
 				Audio.play_ui("click", 0.5)
@@ -212,6 +215,19 @@ func _draw() -> void:
 			draw_dashed_line(a, b, col, 2.0, 10.0)
 			var k: float = fmod(_t * 0.6, 1.0)
 			draw_circle(a.lerp(b, k), 5.0, col)
+	# Area 51: a sub-location of Earth, linked by the transport route rather than a gate
+	if w.area51_open():
+		var ea: Vector2 = _pos("earth")
+		var ac: Vector2 = _pos("area51")
+		var ar: float = _radius("area51")
+		draw_dashed_line(ea, ac, Color(UiTheme.BLUE, 0.6), 2.0, 6.0)
+		draw_rect(Rect2(ac - Vector2(ar, ar) * 0.7, Vector2(ar, ar) * 1.4), Color(0.55, 0.62, 0.7), true)
+		draw_rect(Rect2(ac - Vector2(ar, ar) * 0.7, Vector2(ar, ar) * 1.4), UiTheme.BLUE, false, 2.5)
+		if selected == "area51":
+			draw_arc(ac, ar + 10.0, _t, _t + 4.5, 32, UiTheme.YELLOW, 2.5, true)
+		if w.active_zone.id == "area51":
+			draw_string(UiTheme.font_regular(), ac + Vector2(-60, -ar - 10), "VIEWING", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, UiTheme.YELLOW)
+		draw_string(f, ac + Vector2(-90, ar + 22), "AREA 51", HORIZONTAL_ALIGNMENT_CENTER, 180, 18, UiTheme.TEXT)
 	for id: String in DataDB.planet_order:
 		var pd: Dictionary = DataDB.planets[id]
 		var st: int = GameState.stage(id)

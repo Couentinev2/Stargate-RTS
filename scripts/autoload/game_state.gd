@@ -115,6 +115,8 @@ func research_speed(faction: String) -> float:
 	var m: float = 1.0
 	if faction == "tauri" and flags.has("research_alien_languages"):
 		m += 0.2
+	if faction == "tauri" and world != null and world.count_buildings("tauri", "research_complex", true) > 0:
+		m += 0.2
 	for id: String in planets:
 		if bonus_faction(id) == faction:
 			m += float(DataDB.planets[id].get("bonus", {}).get("research_speed", 0.0))
@@ -160,12 +162,16 @@ func age_name(faction: String, n: int = -1) -> String:
 func offworld_planets(faction: String) -> int:
 	var n: int = 0
 	for id: String in planets:
-		if id == "earth":
+		if id == "earth" or is_sub(id):
 			continue
 		var o: String = str(planets[id]["owner"])
 		if o == faction or (faction == "tauri" and o == "allied"):
 			n += 1
 	return n
+
+## Area 51 and other Earth sub-locations: not planets, no gate, never counted for control.
+func is_sub(id: String) -> bool:
+	return bool(DataDB.planets.get(id, {}).get("sub_location", false))
 
 ## Is one requirement of an age met? Returns [done, progress text].
 func age_req(faction: String, r: Dictionary) -> Array:
@@ -244,6 +250,9 @@ func building_locked(faction: String, id: String) -> String:
 	var req: String = str(bd.get("requires", ""))
 	if req != "" and not flags.has(req):
 		return str(bd.get("requires_text", "Requirement not met"))
+	var rb: String = str(bd.get("requires_building", ""))
+	if rb != "" and world != null and world.count_buildings(faction, rb, true) == 0:
+		return str(bd.get("requires_building_text", "Needs a %s" % str(DataDB.buildings[rb]["name"])))
 	if bd.has("limit") and world != null and world.count_buildings(faction, id) >= int(bd["limit"]):
 		return "Limit reached (%d)" % int(bd["limit"])
 	return ""
@@ -315,6 +324,8 @@ func set_planet_owner(planet: String, new_owner: String) -> void:
 func planets_owned(faction: String) -> int:
 	var n: int = 0
 	for id: String in planets:
+		if is_sub(id):
+			continue
 		var o: String = str(planets[id]["owner"])
 		if o == faction or (faction == "tauri" and o == "allied"):
 			n += 1

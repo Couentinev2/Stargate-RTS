@@ -79,7 +79,7 @@ func _run_all() -> void:
 		["gate", t_gate], ["iris", t_iris], ["kawoosh", t_kawoosh], ["discovery", t_discovery],
 		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
 		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
-		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["ai_wins", t_ai_wins],
+		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ai_wins", t_ai_wins],
 	]
 	var t0: int = Time.get_ticks_msec()
 	for t: Array in tests:
@@ -417,6 +417,59 @@ func t_maps() -> void:
 			check(ms < 60.0, "%s long path is fast enough (%.1f ms)" % [id, ms])
 	var ear: PlanetZone = world.zones["earth"]
 	check(is_equal_approx(ear.size, 200.0), "Earth SGC stays 200 m")
+
+## M7: Area 51 zone, transport, buildings, Research Complex.
+func t_area51() -> void:
+	fresh(false)
+	var f: Dictionary = GameState.factions["tauri"]
+	f["res"] = {"supplies": 20000.0, "materials": 20000.0, "naquadah": 20000.0}
+	var a: PlanetZone = z("area51")
+	check(a != null and is_equal_approx(a.size, 350.0), "Area 51 zone exists (350 m)")
+	check(a.gate == null and not DataDB.planet_order.has("area51"), "Area 51 has no Stargate and is not dialable")
+	var owned0: int = GameState.planets_owned("tauri")
+	var e: PlanetZone = z("earth")
+	var sgc: Building = _bld("sgc_command")
+	var eng: Array = []
+	for i: int in 3:
+		eng.append(spawn("engineer", "tauri", "earth", sgc.position + Vector3(float(i) * 2.0 - 2.0, 0, 14)))
+	check(world.transport(eng, "area51") != "", "transport refused before Age III")
+	GameState.set_age("tauri", 3)
+	check(world.transport(eng, "area51") == "", "transport to Area 51 starts in Age III")
+	check((eng[0] as Unit).in_transit and not e.units.has(eng[0]), "units leave the SGC")
+	run(15.0)
+	check((eng[0] as Unit).in_transit, "still in transit at 15 s")
+	run(16.0)
+	check((eng[0] as Unit).zone == a and not (eng[0] as Unit).in_transit and a.units.has(eng[0]), "units land at Area 51 after 30 s")
+	check(GameState.planets_owned("tauri") == owned0 and GameState.offworld_planets("tauri") == 0, "Area 51 never counts as a planet")
+	var rc_def: Dictionary = DataDB.buildings["research_complex"]
+	check(e.can_place(rc_def, e.cell_of(sgc.position + Vector3(0, 0, 20)), "tauri") == "Can only be built at Area 51", "Research Complex refused at the SGC")
+	var c: Vector2i = world.find_site("research_complex", "tauri", a, a.poi["complex"], true)
+	check(c.x >= 0, "Research Complex fits at Area 51")
+	var spd0: float = GameState.research_speed("tauri")
+	var rc: Building = world.place_building("research_complex", "tauri", a, c, true)
+	check(is_equal_approx(GameState.research_speed("tauri"), spd0 + 0.2), "Research Complex speeds research by 20%")
+	var rc_ok: bool = false
+	for r: Dictionary in GameState.next_age_reqs("tauri"):
+		if str(r["text"]).contains("Research Complex"):
+			rc_ok = bool(r["done"])
+	check(rc_ok, "Age IV checklist sees the Research Complex")
+	GameState.set_age("tauri", 4)
+	check(GameState.building_locked("tauri", "shipyard").begins_with("Needs a Naquadah Generator"), "Shipyard needs the Generator Room")
+	world.place_near("naq_generator", "tauri", e, sgc.position + Vector3(-20, 0, 10), true)
+	check(GameState.building_locked("tauri", "shipyard") == "", "Shipyard unlocked with the Generator Room")
+	check(e.can_place(DataDB.buildings["odb"], e.cell_of(sgc.position + Vector3(0, 0, 20)), "tauri") != "", "no Orbital Defense Battery inside the mountain")
+	# artifact delivered at the Research Complex
+	var art: Artifact = world.spawn_artifact("naq_sample", a, rc.position + Vector3(10, 0, 12))
+	var car: Unit = spawn("rifleman", "tauri", "area51", rc.position + Vector3(6, 0, 14))
+	car.order_pickup(art)
+	run_until(func() -> bool: return car.carrying != null, 30.0)
+	car.order_deliver()
+	var got: bool = run_until(func() -> bool: return GameState.artifacts.has("naq_sample"), 60.0)
+	check(got, "artifact delivered at the Area 51 Research Complex")
+	# back to the SGC
+	check(world.transport([eng[2]], "earth") == "", "transport back to the SGC")
+	run(31.0)
+	check((eng[2] as Unit).zone == e, "unit back at the SGC")
 
 func t_lines() -> void:
 	fresh(false)
