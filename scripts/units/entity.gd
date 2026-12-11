@@ -53,7 +53,10 @@ func stun(_t: float) -> void:
 func take_damage(amount: float, attacker: Entity) -> void:
 	if not alive or amount <= 0.0 or not attackable:
 		return
+	var dealt: float = minf(amount, hp)
 	hp -= amount
+	if attacker != null and is_instance_valid(attacker) and attacker.faction != faction and attacker.has_method("gain_xp"):
+		attacker.gain_xp(dealt + (max_hp * 0.5 if hp <= 0.0 and not is_building else 0.0))
 	last_hit_time = GameState.time
 	if attacker != null and is_instance_valid(attacker):
 		last_attacker = attacker

@@ -365,9 +365,11 @@ func _construction(step: float) -> void:
 			for b: Building in z.buildings:
 				if b.faction == FACTION and b.built and b.alive and b.queue_len() == 0:
 					for id: String in b.def.get("upgrades", []):
-						if GameState.has_upgrade(FACTION, id) or GameState.flags.has("upgrading_%s_%s" % [FACTION, id]):
+						if GameState.upgrade_locked(FACTION, id) != "":
 							continue
-						if id == "glider_cannons" and float(weights["glider"]) < 0.1:
+						var ud: Dictionary = DataDB.upgrades[id]
+						# lines only for units the AI actually fields
+						if str(ud.get("kind", "")) == "line" and str(ud["line"]) != "slave" and _count_type(str(ud["line"])) < 3:
 							continue
 						if can_afford(DataDB.upgrades[id]["cost"], 250.0) and res("supplies") > float(DataDB.upgrades[id]["cost"]["supplies"]) + 150.0:
 							if b.queue_tech("upgrade", id) == "":
@@ -375,6 +377,13 @@ func _construction(step: float) -> void:
 								return
 
 # ------------------------------------------------------------------ production
+
+func _count_type(type: String) -> int:
+	var n: int = 0
+	for u: Unit in military():
+		if u.type_id == type:
+			n += 1
+	return n
 
 func military() -> Array:
 	var out: Array = []

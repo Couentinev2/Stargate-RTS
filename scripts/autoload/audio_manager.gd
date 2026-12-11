@@ -215,6 +215,9 @@ func _synth(sound: String) -> AudioStreamWAV:
 			for i: int in notes.size():
 				d = _mix(d, _gen(0.9, float(notes[i]), float(notes[i]), 0.22, 0.0, 0.1, 0.1, 0.01, 2.0), float(i) * 0.13)
 			return _make(d)
+		"promote":
+			var pr: PackedFloat32Array = _gen(0.12, 880.0, 880.0, 0.25, 0.0, 0.2, 0.2, 0.005, 1.5)
+			return _make(_mix(pr, _gen(0.25, 1320.0, 1320.0, 0.25, 0.0, 0.2, 0.2, 0.005, 1.5), 0.09))
 		"fanfare":
 			# rising brass-like triads over a low drum roll
 			var ff: PackedFloat32Array = _gen(2.6, 65.0, 55.0, 0.35, 0.8, 0.1, 0.05, 0.05, 0.9)

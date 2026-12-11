@@ -23,7 +23,11 @@
     ],
     "sight": 26,
     "buildable": false,
-    "desc": "Stargate Command control room. Trains Engineers, controls the iris and launches MALPs."
+    "desc": "Stargate Command control room. Trains Engineers, controls the iris and launches MALPs.",
+    "upgrades": [
+      "eng_2",
+      "eng_3"
+    ]
   },
   "fob": {
     "name": "Forward Operating Base",
@@ -138,7 +142,13 @@
       "heavy"
     ],
     "sight": 16,
-    "desc": "Trains Riflemen and Heavy Weapons specialists."
+    "desc": "Trains Riflemen and Heavy Weapons specialists.",
+    "upgrades": [
+      "rifle_2",
+      "rifle_3",
+      "heavy_2",
+      "heavy_3"
+    ]
   },
   "armory": {
     "name": "Armory",
@@ -159,13 +169,18 @@
     "trains": [
       "missile"
     ],
-    "upgrades": [
-      "body_armor",
-      "improved_ammo",
-      "naq_explosives"
-    ],
     "sight": 16,
-    "desc": "Trains Missile Teams and develops weapon upgrades."
+    "desc": "Trains Missile Teams and develops weapon upgrades.",
+    "upgrades": [
+      "missile_3",
+      "armor_1",
+      "armor_2",
+      "armor_3",
+      "ammo_1",
+      "ammo_2",
+      "ammo_3",
+      "doctrine"
+    ]
   },
   "research_lab": {
     "name": "Research Lab",
@@ -246,7 +261,10 @@
     ],
     "sight": 28,
     "buildable": false,
-    "desc": "Seat of the System Lord Apophis on Chulak. Destroy it to break his hold."
+    "desc": "Seat of the System Lord Apophis on Chulak. Destroy it to break his hold.",
+    "upgrades": [
+      "slave_2"
+    ]
   },
   "garrison": {
     "name": "Garrison Outpost",
@@ -360,13 +378,21 @@
       "jaffa",
       "serpent"
     ],
-    "upgrades": [
-      "tempered_armor",
-      "staff_focus",
-      "glider_cannons"
-    ],
     "sight": 16,
-    "desc": "Where Jaffa and Serpent Guards are drilled."
+    "desc": "Where Jaffa and Serpent Guards are drilled.",
+    "upgrades": [
+      "jaffa_2",
+      "jaffa_3",
+      "serpent_2",
+      "serpent_3",
+      "plating_1",
+      "focus_1",
+      "plating_2",
+      "focus_2",
+      "plating_3",
+      "focus_3",
+      "vigor"
+    ]
   },
   "glider_pad": {
     "name": "Glider Pad",
@@ -388,7 +414,10 @@
       "glider"
     ],
     "sight": 16,
-    "desc": "Launch platform for Death Gliders."
+    "desc": "Launch platform for Death Gliders.",
+    "upgrades": [
+      "glider_3"
+    ]
   },
   "staff_cannon": {
     "name": "Staff Cannon Tower",

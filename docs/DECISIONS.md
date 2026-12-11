@@ -96,3 +96,14 @@ Choices made without asking, per the brief ("unclear -> simplest option, log it 
 - Goa'uld AI ages on a per-difficulty schedule (Normal: II at 10.5 min, III 24, IV 44; Easy 13/30/55; Hard 8/19/36) once requirements are met, and holds unit production for ~75 s before the target while saving (keeps at least 8 units). Measured: Normal AI reached Age II at 11.5 min. Age III's "15 min in Age II" alternative means Normal III lands ~25.5 min unless the AI holds 3 planets.
 - Building age tiers are dressing added on top of each model (no separate models): Tau'ri mast and floodlight (II), flank armour and dish (III), naquadah light strips and radar dome (IV); Goa'uld gold base trim (II), obelisks (III), gold capstone with brazier (IV). Goa'uld trim sits at the base because most Goa'uld buildings slope and a roof-line band floated.
 - Age-up: fanfare (synth), full-width banner with paraphrased line for 7 s (Goa'uld in red, 5 s), camera shake when viewing Earth, alert listing unlocks. Top-bar AGE button opens the requirement checklist; it glows when an advance is ready.
+
+## Phase 2 M5 - Unit lines, techs, veterancy
+
+- `data/upgrades.json` rewritten: `kind: "line"` (one unit, tier 2/3, needs the matching age and the previous tier) and `kind: "tech"` (leveled chains I-III, each level needs its age and the level before). The v1 upgrades (Body Armor, Improved Ammunition, Naquadah Explosives, Tempered Armor, Staff Focusing Crystals, Glider Twin Cannons) are replaced by the brief's chains; Naquadah Explosives folds into Naquadah Demolitions, Glider Twin Cannons into Improved Glider.
+- Lines are developed at the unit's training building (Engineer at SGC Command, Slave at the Palace). Tau'ri techs at the Armory; Goa'uld techs at the Training Grounds (there is no separate Forge building; simplest option).
+- The command card shows only the next step of each chain, so tiers and levels never crowd the card.
+- Unit stats are now rebuilt from data in one place (`Unit.recompute_stats`): line effects, techs, Field Medicine and veterancy. Upgrades no longer multiply live values, so nothing compounds and `DataDB.units` is never mutated.
+- Al'kesh lines wait for M7, when the Al'kesh unit exists.
+- Veterancy: XP = damage dealt + half the max HP of each unit killed; ranks at 200/600/1400 XP per pop point (raised from a first try of 150/450/1000, where three Jaffa kills made a Rifleman rank 2). Ranks give +10% HP and damage each; rank 3 attacks 10% faster. Promotion heals 25%, sparks, plays a chime. 1-3 gold chevrons float over the unit (sprites drawn at runtime, no asset).
+- Tier looks: Tier I-III swap textures and add gear (M1). Jaffa Tier II gear changed from a flat plate to a bronze headband and Tier III to a gold breastplate emblem, since the plates looked like collars.
+- AI develops lines only for units it fields (3+), plus all techs, with surplus resources. Measured with spare resources: 5 upgrades in 10 min.

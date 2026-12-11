@@ -45,6 +45,8 @@ func _run() -> void:
 		await _artifact_test()
 	elif single == "ages":
 		await _ages_test()
+	elif single == "lines":
+		await _lines_test()
 	elif single != "":
 		await _dev()
 	else:
@@ -144,6 +146,37 @@ func _economy_test() -> void:
 	_cam(Vector3(64, 0, 0), 60.0, 90.0)
 	await _wait(20)
 	await _save("dev_econ_sector_b")
+
+func _lines_test() -> void:
+	w = main.world
+	w.enable_ai = false
+	await _wait(10)
+	var ab: PlanetZone = w.zones["abydos"]
+	ab.reveal_all = true
+	w.set_active_zone("abydos")
+	var c: Vector3 = ab.gate_pos + ab.gate_dir * 40.0
+	for id: String in ["rifle_2", "rifle_3", "heavy_2", "jaffa_2", "jaffa_3", "serpent_2", "serpent_3"]:
+		GameState.factions[str(DataDB.upgrades[id]["faction"])]["upgrades"][id] = true
+	var i: int = 0
+	for t: String in ["rifleman", "rifleman", "heavy", "engineer"]:
+		var u: Unit = w.spawn_unit(t, "tauri", ab, c + Vector3(float(i) * 2.2 - 3.0, 0, 0))
+		u.rank = i % 4
+		u.recompute_stats()
+		u.heading = PI
+		i += 1
+	i = 0
+	for t: String in ["jaffa", "jaffa", "serpent", "serpent"]:
+		var g: Unit = w.spawn_unit(t, "goauld", ab, c + Vector3(float(i) * 2.2 - 3.0, 0, 6))
+		g.rank = (i + 1) % 4
+		g.recompute_stats()
+		g.stance = Unit.STANCE_HOLD_FIRE
+		i += 1
+	for u2: Unit in ab.units:
+		if u2.faction == "tauri":
+			u2.stance = Unit.STANCE_HOLD_FIRE
+	_cam(c + Vector3(0, 0, 3), 14.0, 20.0)
+	await _secs(1.0)
+	await _save("dev_lines_ranks")
 
 func _ages_test() -> void:
 	w = main.world

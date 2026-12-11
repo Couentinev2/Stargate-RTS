@@ -173,7 +173,7 @@ func queue_unit(id: String) -> String:
 		return "Requires Age %s" % GameState.AGE_ROMAN[int(ud.get("age", 1))]
 	if not GameState.spend(faction, ud["cost"]):
 		return "Not enough resources"
-	queue.append({"kind": "unit", "id": id, "time": float(ud["train_time"]), "t": 0.0, "cost": ud["cost"]})
+	queue.append({"kind": "unit", "id": id, "time": float(ud["train_time"]) * GameState.train_mult(faction, id), "t": 0.0, "cost": ud["cost"]})
 	return ""
 
 func queue_tech(kind: String, id: String) -> String:
@@ -196,8 +196,9 @@ func queue_tech(kind: String, id: String) -> String:
 			if str(q["kind"]) == "research":
 				return "One project at a time"
 	else:
-		if GameState.has_upgrade(faction, id) or GameState.flags.has("upgrading_%s_%s" % [faction, id]):
-			return "Already developed"
+		var ul: String = GameState.upgrade_locked(faction, id)
+		if ul != "":
+			return ul
 	var cost: Dictionary = GameState.research_cost(faction, d["cost"]) if kind == "research" else d["cost"]
 	if not GameState.spend(faction, cost):
 		return "Not enough resources"

@@ -79,7 +79,7 @@ func _run_all() -> void:
 		["gate", t_gate], ["iris", t_iris], ["kawoosh", t_kawoosh], ["discovery", t_discovery],
 		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
 		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
-		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["ai_wins", t_ai_wins],
+		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["ai_wins", t_ai_wins],
 	]
 	var t0: int = Time.get_ticks_msec()
 	for t: Array in tests:
@@ -395,6 +395,96 @@ func t_ages() -> void:
 	var st: Dictionary = GameState.factions["goauld"]
 	out("  AI age %d at %d s, age_t %d" % [GameState.age("goauld"), int(GameState.time), int(float(st["age_t"]))])
 	check(float(st["age_t"]) >= 540.0, "AI did not age before 9 min (%d s)" % int(float(st["age_t"])))
+
+func t_lines() -> void:
+	fresh(false)
+	var f: Dictionary = GameState.factions["tauri"]
+	f["res"] = {"supplies": 20000.0, "materials": 20000.0, "naquadah": 20000.0}
+	var e: PlanetZone = z("earth")
+	var sgc: Building = _bld("sgc_command")
+	var bar: Building = world.place_near("barracks", "tauri", e, sgc.position + Vector3(-18, 0, 0), true)
+	var arm: Building = world.place_near("armory", "tauri", e, sgc.position + Vector3(18, 0, 0), true)
+	var r: Unit = spawn("rifleman", "tauri", "earth", sgc.position + Vector3(0, 0, 14))
+	check(r.display_name() == "SG Rifleman" and is_equal_approx(r.max_hp, 100.0), "base Rifleman")
+	check(bar.queue_tech("upgrade", "rifle_2") == "Requires Age II", "Tier II needs Age II")
+	check(bar.queue_tech("upgrade", "rifle_3").begins_with("Requires Age III"), "Tier III needs Age III")
+	GameState.factions["tauri"]["age"] = 2
+	check(bar.queue_tech("upgrade", "rifle_2") == "", "Veteran Rifleman upgrade started")
+	run(46.0)
+	check(r.display_name() == "Veteran Rifleman" and is_equal_approx(r.max_hp, 120.0) and is_equal_approx(r.dmg, 8.0 * 1.15), "existing Rifleman upgraded (HP %d, dmg %.1f)" % [int(r.max_hp), r.dmg])
+	var r2: Unit = spawn("rifleman", "tauri", "earth", sgc.position + Vector3(2, 0, 14))
+	check(r2.display_name() == "Veteran Rifleman" and is_equal_approx(r2.max_hp, 120.0), "new Riflemen arrive upgraded")
+	check(bar.queue_tech("upgrade", "rifle_3").begins_with("Requires Age III"), "Special Forces still needs Age III")
+	GameState.factions["tauri"]["age"] = 3
+	check(bar.queue_tech("upgrade", "rifle_3") == "", "Special Forces started")
+	check(bar.queue_tech("upgrade", "heavy_3") == "Requires Heavy Assault", "tier III needs tier II first")
+	run(76.0)
+	check(r.display_name() == "Special Forces" and is_equal_approx(r.atk_range, 20.0) and r.tier == 3, "Special Forces: +2 range, tier 3")
+	var h: Unit = spawn("heavy", "tauri", "earth", sgc.position + Vector3(4, 0, 14))
+	bar.queue_tech("upgrade", "heavy_2")
+	run(46.0)
+	bar.queue_tech("upgrade", "heavy_3")
+	run(76.0)
+	check(is_equal_approx(h.splash, 2.5 * 1.25) and is_equal_approx(float(h.mods["building"]), 2.6), "Heavy line: splash %.2f, vs buildings %.2f" % [h.splash, float(h.mods["building"])])
+	check(is_equal_approx(float(DataDB.units["heavy"]["mods"]["building"]), 2.0), "unit data not mutated by upgrades")
+	var en: Unit = spawn("engineer", "tauri", "earth", sgc.position + Vector3(6, 0, 14))
+	sgc.queue_tech("upgrade", "eng_2")
+	run(46.0)
+	check(en.display_name() == "Field Engineer" and is_equal_approx(en.gather_mult, 1.2) and is_equal_approx(en.build_mult, 1.2), "Field Engineer: +20% gather and build")
+	# general techs chain by level
+	check(arm.queue_tech("upgrade", "armor_2") == "Requires Body Armor I", "Body Armor II needs I")
+	var hp0: float = r.max_hp
+	arm.queue_tech("upgrade", "armor_1")
+	run(46.0)
+	check(is_equal_approx(r.max_hp, hp0 * 1.1), "Body Armor I: +10% HP")
+	arm.queue_tech("upgrade", "doctrine")
+	run(61.0)
+	bar.queue_unit("rifleman")
+	check(is_equal_approx(float(bar.queue[bar.queue.size() - 1]["time"]), 15.0 * 0.8), "Training Doctrine: training 20% faster")
+	bar.cancel_last()
+	# veterancy
+	var v: Unit = spawn("rifleman", "goauld", "earth", sgc.position + Vector3(30, 0, 30))
+	v.faction = "tauri"
+	v.recompute_stats()
+	var base_hp: float = v.max_hp
+	var base_dmg: float = v.dmg
+	var base_cd: float = v.cooldown
+	v.gain_xp(199.0)
+	check(v.rank == 0, "no rank below 200 XP")
+	v.gain_xp(2.0)
+	check(v.rank == 1 and is_equal_approx(v.max_hp, base_hp * 1.1) and is_equal_approx(v.dmg, base_dmg * 1.1), "rank 1: +10% HP and damage")
+	v.gain_xp(2000.0)
+	check(v.rank == 2, "one rank per gain")
+	v.gain_xp(2000.0)
+	check(v.rank == 3 and is_equal_approx(v.max_hp, base_hp * 1.3) and is_equal_approx(v.cooldown, base_cd / 1.1), "rank 3: +30% HP/damage, faster attacks")
+	# XP from real combat, scaled by pop cost
+	var ab: PlanetZone = z("abydos")
+	ab.reveal_all = true
+	var c: Vector3 = ab.gate_pos + ab.gate_dir * 40.0
+	var shooter: Unit = spawn("rifleman", "tauri", "abydos", c)
+	shooter.max_hp = 9999.0
+	shooter.hp = 9999.0
+	for i: int in 3:
+		var j: Unit = spawn("jaffa", "goauld", "abydos", c + Vector3(float(i) * 2.0, 0, 12.0))
+		j.stance = Unit.STANCE_HOLD_FIRE
+	run_until(func() -> bool: return count("abydos", "goauld") == 0, 90.0)
+	check(shooter.rank >= 1, "killing Jaffa promotes a Rifleman (XP %d, rank %d)" % [int(shooter.xp), shooter.rank])
+	var hv: Unit = spawn("heavy", "tauri", "abydos", c + Vector3(6, 0, 0))
+	hv.gain_xp(300.0)
+	check(hv.rank == 0, "2-pop units need twice the XP")
+	# AI researches lines and techs
+	fresh(true)
+	GameState.factions["goauld"]["age"] = 3
+	GameState.factions["goauld"]["res"] = {"supplies": 8000.0, "materials": 8000.0, "naquadah": 3000.0}
+	world.ai.next_raid_t = 1e9
+	run(600.0)
+	var ups: Array = GameState.factions["goauld"]["upgrades"].keys()
+	check(ups.size() >= 3, "AI develops upgrades (%s)" % str(ups))
+	var lined: bool = false
+	for u: Unit in world.all_units("goauld"):
+		if u.tier >= 2:
+			lined = true
+	check(lined, "AI fields upgraded unit lines")
 
 func t_movement() -> void:
 	fresh(false)

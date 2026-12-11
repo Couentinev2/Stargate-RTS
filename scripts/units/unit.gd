@@ -86,33 +86,18 @@ func setup(z: PlanetZone, type: String, fac: String, p: Vector3) -> void:
 	type_id = type
 	faction = fac
 	def = DataDB.units[type]
-	max_hp = float(def["hp"])
-	dmg = float(def["damage"])
-	var ups: Dictionary = GameState.factions[fac]["upgrades"] if GameState.factions.has(fac) else {}
-	for uid_s: String in ups:
-		var e: Dictionary = DataDB.upgrades[uid_s]["effect"]
-		if (e["units"] as Array).has(type):
-			if str(e["stat"]) == "hp":
-				max_hp *= float(e["mult"])
-			else:
-				dmg *= float(e["mult"])
-	hp = max_hp
 	armor = str(def["armor"])
-	atk_range = float(def["range"])
-	cooldown = float(def["cooldown"])
 	speed = float(def["speed"])
 	sight = float(def["sight"])
-	splash = float(def.get("splash", 0))
-	mods = def.get("mods", {})
 	weapon = str(def.get("weapon", "none"))
 	projectile = str(def.get("projectile", "none"))
 	flying = bool(def.get("flying", false))
 	worker = bool(def.get("worker", false))
 	probe = bool(def.get("probe", false))
-	regen = float(def.get("regen", 0.0))
-	if fac == "tauri" and GameState.flags.has("research_field_medicine") and not bool(def.get("flying", false)) and not bool(def.get("probe", false)):
-		regen = maxf(regen, 1.5)
 	pop = int(def["pop"])
+	max_hp = float(def["hp"])
+	hp = max_hp
+	recompute_stats()
 	radius = 1.6 if flying else 0.55
 	height = 2.4
 	alt = 9.0 if flying else 0.0
@@ -127,8 +112,90 @@ func setup(z: PlanetZone, type: String, fac: String, p: Vector3) -> void:
 		vis = UnitVisual.new()
 		add_child(vis)
 		vis.build(type, fac)
+		vis.set_tier(tier)
 		vis.rotation.y = heading
 		visible = fac == "tauri" or z.is_visible_at(position)
+
+# ------------------------------------------------------------------ lines, techs, veterancy
+
+const XP_RANKS: Array = [200.0, 600.0, 1400.0]   # per pop point
+var tier: int = 1
+var tier_name: String = ""
+var gather_mult: float = 1.0
+var build_mult: float = 1.0
+var repair_mult: float = 1.0
+var xp: float = 0.0
+var rank: int = 0
+
+## Rebuild combat stats from the unit's data, its faction's upgrades and its veterancy. Keeps the HP ratio.
+func recompute_stats() -> void:
+	var ratio: float = hp / max_hp if max_hp > 0.0 else 1.0
+	max_hp = float(def["hp"])
+	dmg = float(def["damage"])
+	atk_range = float(def["range"])
+	cooldown = float(def["cooldown"])
+	splash = float(def.get("splash", 0))
+	mods = (def.get("mods", {}) as Dictionary).duplicate()
+	regen = float(def.get("regen", 0.0))
+	gather_mult = 1.0
+	build_mult = 1.0
+	repair_mult = 1.0
+	var old_tier: int = tier
+	tier = 1
+	tier_name = ""
+	if faction == "tauri" and GameState.flags.has("research_field_medicine") and not flying and not probe:
+		regen = maxf(regen, 1.5)
+	var ups: Dictionary = GameState.factions[faction]["upgrades"] if GameState.factions.has(faction) else {}
+	for id: String in ups:
+		var d: Dictionary = DataDB.upgrades[id]
+		if not GameState.upgrade_applies(d, type_id):
+			continue
+		if str(d.get("kind", "")) == "line" and int(d["tier"]) > tier:
+			tier = int(d["tier"])
+			tier_name = str(d["name"])
+		for e: Dictionary in d["effects"]:
+			var m: float = float(e.get("mult", 1.0))
+			var a: float = float(e.get("add", 0.0))
+			match str(e["stat"]):
+				"hp": max_hp = max_hp * m + a
+				"damage": dmg = dmg * m + a
+				"range": atk_range = atk_range * m + a
+				"splash": splash = splash * m + a
+				"cooldown": cooldown = cooldown * m
+				"regen": regen = regen * m + a
+				"gather": gather_mult *= m
+				"build": build_mult *= m
+				"repair": repair_mult *= m
+				"vs_building": mods["building"] = float(mods.get("building", 1.0)) * m
+				"vs_heavy": mods["heavy"] = float(mods.get("heavy", 1.0)) * m
+				"vs_air": mods["air"] = float(mods.get("air", 1.0)) * m
+	if rank > 0:
+		max_hp *= 1.0 + 0.1 * float(rank)
+		dmg *= 1.0 + 0.1 * float(rank)
+		if rank >= 3:
+			cooldown /= 1.1
+	hp = clampf(max_hp * ratio, 1.0 if alive else 0.0, max_hp)
+	if vis != null and tier != old_tier:
+		vis.set_tier(tier)
+	if vis != null:
+		vis.set_rank(rank)
+
+func display_name() -> String:
+	return tier_name if tier_name != "" else str(def["name"])
+
+func gain_xp(amount: float) -> void:
+	if not alive or rank >= XP_RANKS.size() or worker and dmg <= 0.0:
+		return
+	xp += amount
+	var need: float = float(XP_RANKS[rank]) * float(maxi(pop, 1))
+	if xp >= need:
+		rank += 1
+		recompute_stats()
+		hp = minf(max_hp, hp + max_hp * 0.25)
+		if zone.active and vis != null:
+			FX.spark(zone, position + Vector3(0, 2.2, 0), Color(1.0, 0.85, 0.3))
+			Audio.play("promote", zone.id, position, 0.6)
+		EventBus.unit_promoted.emit(self, rank)
 
 func is_military() -> bool:
 	return dmg > 0.0 and not worker
@@ -756,7 +823,7 @@ func _tick_gather(dt: float) -> void:
 	var dxx: float = gather_node.position.x - position.x
 	var dzz: float = gather_node.position.z - position.z
 	heading = rotate_toward(heading, atan2(dxx, dzz), 10.0 * dt)
-	var rate: float = 2.0
+	var rate: float = 2.0 * gather_mult
 	if not gather_node.is_resource:
 		# an infinite building node (Field Kitchen / Slave Fields): one worker at a time
 		if gather_node.node_worker != null and gather_node.node_worker != self and is_instance_valid(gather_node.node_worker) and gather_node.node_worker.alive and gather_node.node_worker.gather_node == gather_node:
@@ -764,7 +831,7 @@ func _tick_gather(dt: float) -> void:
 			_next()
 			return
 		gather_node.node_worker = self
-		rate = float(gather_node.def["node"]["rate"])
+		rate = float(gather_node.def["node"]["rate"]) * gather_mult
 		carry_amt += rate * dt
 		if carry_amt >= 10.0:
 			GameState.add_res(faction, gather_kind, carry_amt)
@@ -828,7 +895,7 @@ func _tick_build(dt: float) -> void:
 	var dxx: float = build_target.position.x - position.x
 	var dzz: float = build_target.position.z - position.z
 	heading = rotate_toward(heading, atan2(dxx, dzz), 10.0 * dt)
-	build_target.add_work(dt)
+	build_target.add_work(dt * build_mult * (repair_mult if build_target.built else 1.0))
 	if vis != null and zone.active:
 		vis.work(dt)
 

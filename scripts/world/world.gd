@@ -499,15 +499,11 @@ func _check_victory(b: Building) -> void:
 
 func apply_upgrade(faction: String, id: String) -> void:
 	GameState.factions[faction]["upgrades"][id] = true
-	var e: Dictionary = DataDB.upgrades[id]["effect"]
+	var d: Dictionary = DataDB.upgrades[id]
 	for z: PlanetZone in zone_list:
 		for u: Unit in z.units:
-			if u.faction == faction and (e["units"] as Array).has(u.type_id):
-				if str(e["stat"]) == "hp":
-					u.max_hp *= float(e["mult"])
-					u.hp *= float(e["mult"])
-				else:
-					u.dmg *= float(e["mult"])
+			if u.faction == faction and u.alive and GameState.upgrade_applies(d, u.type_id):
+				u.recompute_stats()
 	if faction == "tauri":
 		EventBus.alert.emit("Upgrade complete: %s" % str(DataDB.upgrades[id]["name"]), "info", "", Vector3.ZERO)
 		Audio.play_ui("complete")
@@ -583,8 +579,7 @@ func apply_research(id: String) -> void:
 	match id:
 		"field_medicine":
 			for u: Unit in all_units("tauri"):
-				if not u.flying and not u.probe:
-					u.regen = maxf(u.regen, 1.5)
+				u.recompute_stats()
 
 # ------------------------------------------------------------------ artifacts
 

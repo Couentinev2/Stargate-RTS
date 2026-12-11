@@ -1,38 +1,756 @@
 {
-  "body_armor": {
-    "name": "Body Armor", "faction": "tauri", "icon": "upgrade", "hotkey": "Z",
-    "cost": {"supplies": 150, "materials": 100, "naquadah": 0}, "time": 60,
-    "effect": {"stat": "hp", "mult": 1.2, "units": ["engineer", "rifleman", "heavy", "missile"]},
-    "desc": "Kevlar vests for every team. +20% infantry HP."
+  "eng_2": {
+    "kind": "line",
+    "name": "Field Engineer",
+    "faction": "tauri",
+    "icon": "upgrade",
+    "hotkey": "F",
+    "line": "engineer",
+    "tier": 2,
+    "age": 2,
+    "cost": {
+      "supplies": 200,
+      "materials": 150,
+      "naquadah": 0
+    },
+    "time": 45,
+    "building": "sgc_command",
+    "effects": [
+      {
+        "stat": "gather",
+        "mult": 1.2
+      },
+      {
+        "stat": "build",
+        "mult": 1.2
+      }
+    ],
+    "desc": "Engineers become Field Engineers: +20% gather and build speed."
   },
-  "improved_ammo": {
-    "name": "Improved Ammunition", "faction": "tauri", "icon": "upgrade", "hotkey": "X",
-    "cost": {"supplies": 100, "materials": 150, "naquadah": 25}, "time": 60,
-    "effect": {"stat": "damage", "mult": 1.15, "units": ["engineer", "rifleman"]},
-    "desc": "Armour-piercing rounds. +15% small-arms damage."
+  "eng_3": {
+    "kind": "line",
+    "name": "Combat Engineer",
+    "faction": "tauri",
+    "icon": "upgrade",
+    "hotkey": "F",
+    "line": "engineer",
+    "tier": 3,
+    "age": 3,
+    "cost": {
+      "supplies": 400,
+      "materials": 300,
+      "naquadah": 75
+    },
+    "time": 75,
+    "building": "sgc_command",
+    "effects": [
+      {
+        "stat": "gather",
+        "mult": 1.2
+      },
+      {
+        "stat": "build",
+        "mult": 1.2
+      },
+      {
+        "stat": "damage",
+        "mult": 1.6
+      },
+      {
+        "stat": "repair",
+        "mult": 2.0
+      }
+    ],
+    "desc": "Combat Engineers: another +20% gather and build, a better sidearm, repairs twice as fast.",
+    "requires": "eng_2"
   },
-  "naq_explosives": {
-    "name": "Naquadah-Enhanced Explosives", "faction": "tauri", "icon": "upgrade", "hotkey": "C",
-    "cost": {"supplies": 100, "materials": 150, "naquadah": 100}, "time": 75,
-    "effect": {"stat": "damage", "mult": 1.25, "units": ["heavy", "missile"]},
-    "desc": "+25% Heavy Weapons and Missile Team damage."
+  "rifle_2": {
+    "kind": "line",
+    "name": "Veteran Rifleman",
+    "faction": "tauri",
+    "icon": "upgrade",
+    "hotkey": "Z",
+    "line": "rifleman",
+    "tier": 2,
+    "age": 2,
+    "cost": {
+      "supplies": 200,
+      "materials": 150,
+      "naquadah": 0
+    },
+    "time": 45,
+    "building": "barracks",
+    "effects": [
+      {
+        "stat": "hp",
+        "mult": 1.2
+      },
+      {
+        "stat": "damage",
+        "mult": 1.15
+      }
+    ],
+    "desc": "Riflemen become Veteran Riflemen: +20% HP, +15% damage."
   },
-  "tempered_armor": {
-    "name": "Tempered Armor", "faction": "goauld", "icon": "upgrade", "hotkey": "Z",
-    "cost": {"supplies": 150, "materials": 100, "naquadah": 25}, "time": 60,
-    "effect": {"stat": "hp", "mult": 1.2, "units": ["jaffa", "serpent"]},
-    "desc": "+20% Jaffa and Serpent Guard HP."
+  "rifle_3": {
+    "kind": "line",
+    "name": "Special Forces",
+    "faction": "tauri",
+    "icon": "upgrade",
+    "hotkey": "Z",
+    "line": "rifleman",
+    "tier": 3,
+    "age": 3,
+    "cost": {
+      "supplies": 400,
+      "materials": 300,
+      "naquadah": 75
+    },
+    "time": 75,
+    "building": "barracks",
+    "effects": [
+      {
+        "stat": "hp",
+        "mult": 1.2
+      },
+      {
+        "stat": "damage",
+        "mult": 1.2
+      },
+      {
+        "stat": "range",
+        "add": 2
+      }
+    ],
+    "desc": "Special Forces: +20% HP, +20% damage, +2 range.",
+    "requires": "rifle_2"
   },
-  "staff_focus": {
-    "name": "Staff Focusing Crystals", "faction": "goauld", "icon": "upgrade", "hotkey": "X",
-    "cost": {"supplies": 100, "materials": 150, "naquadah": 50}, "time": 60,
-    "effect": {"stat": "damage", "mult": 1.15, "units": ["jaffa", "serpent"]},
-    "desc": "+15% staff weapon damage."
+  "heavy_2": {
+    "kind": "line",
+    "name": "Heavy Assault",
+    "faction": "tauri",
+    "icon": "upgrade",
+    "hotkey": "X",
+    "line": "heavy",
+    "tier": 2,
+    "age": 2,
+    "cost": {
+      "supplies": 200,
+      "materials": 150,
+      "naquadah": 0
+    },
+    "time": 45,
+    "building": "barracks",
+    "effects": [
+      {
+        "stat": "splash",
+        "mult": 1.25
+      },
+      {
+        "stat": "damage",
+        "mult": 1.15
+      }
+    ],
+    "desc": "Heavy Weapons become Heavy Assault: +25% splash radius, +15% damage."
   },
-  "glider_cannons": {
-    "name": "Glider Twin Cannons", "faction": "goauld", "icon": "upgrade", "hotkey": "C",
-    "cost": {"supplies": 100, "materials": 150, "naquadah": 100}, "time": 75,
-    "effect": {"stat": "damage", "mult": 1.25, "units": ["glider"]},
-    "desc": "+25% Death Glider damage."
+  "heavy_3": {
+    "kind": "line",
+    "name": "Naquadah Demolitions",
+    "faction": "tauri",
+    "icon": "upgrade",
+    "hotkey": "X",
+    "line": "heavy",
+    "tier": 3,
+    "age": 3,
+    "cost": {
+      "supplies": 400,
+      "materials": 300,
+      "naquadah": 75
+    },
+    "time": 75,
+    "building": "barracks",
+    "effects": [
+      {
+        "stat": "vs_building",
+        "mult": 1.3
+      },
+      {
+        "stat": "vs_heavy",
+        "mult": 1.3
+      }
+    ],
+    "desc": "Naquadah Demolitions: +30% damage against buildings and heavy armour.",
+    "requires": "heavy_2"
+  },
+  "missile_3": {
+    "kind": "line",
+    "name": "Advanced Missile Team",
+    "faction": "tauri",
+    "icon": "upgrade",
+    "hotkey": "V",
+    "line": "missile",
+    "tier": 3,
+    "age": 3,
+    "cost": {
+      "supplies": 400,
+      "materials": 300,
+      "naquadah": 75
+    },
+    "time": 75,
+    "building": "armory",
+    "effects": [
+      {
+        "stat": "range",
+        "add": 4
+      },
+      {
+        "stat": "vs_air",
+        "mult": 1.2
+      }
+    ],
+    "desc": "Advanced Missile Teams: +4 range, +20% against aircraft and ships."
+  },
+  "armor_1": {
+    "kind": "tech",
+    "name": "Body Armor I",
+    "faction": "tauri",
+    "icon": "upgrade",
+    "hotkey": "Z",
+    "age": 1,
+    "units": [
+      "engineer",
+      "rifleman",
+      "heavy",
+      "missile"
+    ],
+    "effects": [
+      {
+        "stat": "hp",
+        "mult": 1.1
+      }
+    ],
+    "cost": {
+      "supplies": 150,
+      "materials": 100,
+      "naquadah": 0
+    },
+    "time": 45,
+    "desc": "Kevlar vests. +10% infantry HP."
+  },
+  "armor_2": {
+    "kind": "tech",
+    "name": "Body Armor II",
+    "faction": "tauri",
+    "icon": "upgrade",
+    "hotkey": "Z",
+    "age": 2,
+    "units": [
+      "engineer",
+      "rifleman",
+      "heavy",
+      "missile"
+    ],
+    "effects": [
+      {
+        "stat": "hp",
+        "mult": 1.1
+      }
+    ],
+    "cost": {
+      "supplies": 250,
+      "materials": 200,
+      "naquadah": 0
+    },
+    "time": 60,
+    "desc": "Ceramic trauma plates. Another +10% infantry HP.",
+    "requires": "armor_1"
+  },
+  "armor_3": {
+    "kind": "tech",
+    "name": "Body Armor III",
+    "faction": "tauri",
+    "icon": "upgrade",
+    "hotkey": "Z",
+    "age": 3,
+    "units": [
+      "engineer",
+      "rifleman",
+      "heavy",
+      "missile"
+    ],
+    "effects": [
+      {
+        "stat": "hp",
+        "mult": 1.1
+      }
+    ],
+    "cost": {
+      "supplies": 400,
+      "materials": 300,
+      "naquadah": 75
+    },
+    "time": 75,
+    "desc": "Armour woven with trinium fibre. Another +10% infantry HP.",
+    "requires": "armor_2"
+  },
+  "ammo_1": {
+    "kind": "tech",
+    "name": "Ammunition I",
+    "faction": "tauri",
+    "icon": "upgrade",
+    "hotkey": "X",
+    "age": 1,
+    "units": [
+      "engineer",
+      "rifleman",
+      "heavy"
+    ],
+    "effects": [
+      {
+        "stat": "damage",
+        "mult": 1.1
+      }
+    ],
+    "cost": {
+      "supplies": 100,
+      "materials": 150,
+      "naquadah": 0
+    },
+    "time": 45,
+    "desc": "Armour-piercing rounds. +10% small-arms damage."
+  },
+  "ammo_2": {
+    "kind": "tech",
+    "name": "Ammunition II",
+    "faction": "tauri",
+    "icon": "upgrade",
+    "hotkey": "X",
+    "age": 2,
+    "units": [
+      "engineer",
+      "rifleman",
+      "heavy"
+    ],
+    "effects": [
+      {
+        "stat": "damage",
+        "mult": 1.1
+      }
+    ],
+    "cost": {
+      "supplies": 200,
+      "materials": 250,
+      "naquadah": 0
+    },
+    "time": 60,
+    "desc": "Hollow-point and tracer mixes. Another +10%.",
+    "requires": "ammo_1"
+  },
+  "ammo_3": {
+    "kind": "tech",
+    "name": "Ammunition III",
+    "faction": "tauri",
+    "icon": "upgrade",
+    "hotkey": "X",
+    "age": 3,
+    "units": [
+      "engineer",
+      "rifleman",
+      "heavy",
+      "missile"
+    ],
+    "effects": [
+      {
+        "stat": "damage",
+        "mult": 1.1
+      }
+    ],
+    "cost": {
+      "supplies": 300,
+      "materials": 400,
+      "naquadah": 75
+    },
+    "time": 75,
+    "desc": "Naquadah-tipped rounds and warheads. Another +10%, missiles too.",
+    "requires": "ammo_2"
+  },
+  "doctrine": {
+    "kind": "tech",
+    "name": "Training Doctrine",
+    "faction": "tauri",
+    "icon": "upgrade",
+    "hotkey": "C",
+    "age": 2,
+    "units": [
+      "engineer",
+      "rifleman",
+      "heavy",
+      "missile"
+    ],
+    "effects": [
+      {
+        "stat": "train_time",
+        "mult": 0.8
+      }
+    ],
+    "cost": {
+      "supplies": 250,
+      "materials": 150,
+      "naquadah": 0
+    },
+    "time": 60,
+    "desc": "Offworld lessons fed back into training. Units train 20% faster."
+  },
+  "slave_2": {
+    "kind": "line",
+    "name": "Overseen Laborer",
+    "faction": "goauld",
+    "icon": "upgrade",
+    "hotkey": "F",
+    "line": "slave",
+    "tier": 2,
+    "age": 2,
+    "cost": {
+      "supplies": 200,
+      "materials": 150,
+      "naquadah": 0
+    },
+    "time": 45,
+    "building": "palace",
+    "effects": [
+      {
+        "stat": "gather",
+        "mult": 1.2
+      }
+    ],
+    "desc": "Overseers with pain sticks: +20% gather speed."
+  },
+  "jaffa_2": {
+    "kind": "line",
+    "name": "Jaffa Veteran",
+    "faction": "goauld",
+    "icon": "upgrade",
+    "hotkey": "J",
+    "line": "jaffa",
+    "tier": 2,
+    "age": 2,
+    "cost": {
+      "supplies": 200,
+      "materials": 150,
+      "naquadah": 0
+    },
+    "time": 45,
+    "building": "training_grounds",
+    "effects": [
+      {
+        "stat": "hp",
+        "mult": 1.2
+      },
+      {
+        "stat": "damage",
+        "mult": 1.15
+      }
+    ],
+    "desc": "Jaffa Veterans: +20% HP, +15% damage."
+  },
+  "jaffa_3": {
+    "kind": "line",
+    "name": "First Prime's Guard",
+    "faction": "goauld",
+    "icon": "upgrade",
+    "hotkey": "J",
+    "line": "jaffa",
+    "tier": 3,
+    "age": 3,
+    "cost": {
+      "supplies": 400,
+      "materials": 300,
+      "naquadah": 75
+    },
+    "time": 75,
+    "building": "training_grounds",
+    "effects": [
+      {
+        "stat": "hp",
+        "mult": 1.2
+      },
+      {
+        "stat": "damage",
+        "mult": 1.2
+      },
+      {
+        "stat": "range",
+        "add": 1
+      }
+    ],
+    "desc": "Hand-picked by the First Prime: +20% HP, +20% damage, +1 range.",
+    "requires": "jaffa_2"
+  },
+  "serpent_2": {
+    "kind": "line",
+    "name": "Elite Serpent Guard",
+    "faction": "goauld",
+    "icon": "upgrade",
+    "hotkey": "K",
+    "line": "serpent",
+    "tier": 2,
+    "age": 2,
+    "cost": {
+      "supplies": 200,
+      "materials": 150,
+      "naquadah": 0
+    },
+    "time": 45,
+    "building": "training_grounds",
+    "effects": [
+      {
+        "stat": "hp",
+        "mult": 1.2
+      },
+      {
+        "stat": "damage",
+        "mult": 1.15
+      }
+    ],
+    "desc": "Elite Serpent Guards: +20% HP, +15% damage."
+  },
+  "serpent_3": {
+    "kind": "line",
+    "name": "Apophis's Honor Guard",
+    "faction": "goauld",
+    "icon": "upgrade",
+    "hotkey": "K",
+    "line": "serpent",
+    "tier": 3,
+    "age": 3,
+    "cost": {
+      "supplies": 400,
+      "materials": 300,
+      "naquadah": 75
+    },
+    "time": 75,
+    "building": "training_grounds",
+    "effects": [
+      {
+        "stat": "hp",
+        "mult": 1.25
+      },
+      {
+        "stat": "damage",
+        "mult": 1.2
+      }
+    ],
+    "desc": "Apophis's own guard: +25% HP, +20% damage.",
+    "requires": "serpent_2"
+  },
+  "glider_3": {
+    "kind": "line",
+    "name": "Improved Glider",
+    "faction": "goauld",
+    "icon": "upgrade",
+    "hotkey": "G",
+    "line": "glider",
+    "tier": 3,
+    "age": 3,
+    "cost": {
+      "supplies": 400,
+      "materials": 300,
+      "naquadah": 75
+    },
+    "time": 75,
+    "building": "glider_pad",
+    "effects": [
+      {
+        "stat": "hp",
+        "mult": 1.2
+      },
+      {
+        "stat": "damage",
+        "mult": 1.25
+      }
+    ],
+    "desc": "Improved Gliders: +20% HP, +25% cannon damage."
+  },
+  "plating_1": {
+    "kind": "tech",
+    "name": "Armor Plating I",
+    "faction": "goauld",
+    "icon": "upgrade",
+    "hotkey": "Z",
+    "age": 1,
+    "units": [
+      "jaffa",
+      "serpent"
+    ],
+    "effects": [
+      {
+        "stat": "hp",
+        "mult": 1.1
+      }
+    ],
+    "cost": {
+      "supplies": 150,
+      "materials": 100,
+      "naquadah": 25
+    },
+    "time": 45,
+    "desc": "Heavier chain and plate. +10% Jaffa and Serpent Guard HP."
+  },
+  "focus_1": {
+    "kind": "tech",
+    "name": "Staff Focusing I",
+    "faction": "goauld",
+    "icon": "upgrade",
+    "hotkey": "X",
+    "age": 1,
+    "units": [
+      "jaffa",
+      "serpent",
+      "glider"
+    ],
+    "effects": [
+      {
+        "stat": "damage",
+        "mult": 1.1
+      }
+    ],
+    "cost": {
+      "supplies": 150,
+      "materials": 100,
+      "naquadah": 25
+    },
+    "time": 45,
+    "desc": "Tuned focusing crystals. +10% staff and cannon damage."
+  },
+  "plating_2": {
+    "kind": "tech",
+    "name": "Armor Plating II",
+    "faction": "goauld",
+    "icon": "upgrade",
+    "hotkey": "Z",
+    "age": 2,
+    "units": [
+      "jaffa",
+      "serpent"
+    ],
+    "effects": [
+      {
+        "stat": "hp",
+        "mult": 1.1
+      }
+    ],
+    "cost": {
+      "supplies": 250,
+      "materials": 200,
+      "naquadah": 50
+    },
+    "time": 60,
+    "desc": "Heavier chain and plate. +10% Jaffa and Serpent Guard HP.",
+    "requires": "plating_1"
+  },
+  "focus_2": {
+    "kind": "tech",
+    "name": "Staff Focusing II",
+    "faction": "goauld",
+    "icon": "upgrade",
+    "hotkey": "X",
+    "age": 2,
+    "units": [
+      "jaffa",
+      "serpent",
+      "glider"
+    ],
+    "effects": [
+      {
+        "stat": "damage",
+        "mult": 1.1
+      }
+    ],
+    "cost": {
+      "supplies": 250,
+      "materials": 200,
+      "naquadah": 50
+    },
+    "time": 60,
+    "desc": "Tuned focusing crystals. +10% staff and cannon damage.",
+    "requires": "focus_1"
+  },
+  "plating_3": {
+    "kind": "tech",
+    "name": "Armor Plating III",
+    "faction": "goauld",
+    "icon": "upgrade",
+    "hotkey": "Z",
+    "age": 3,
+    "units": [
+      "jaffa",
+      "serpent"
+    ],
+    "effects": [
+      {
+        "stat": "hp",
+        "mult": 1.1
+      }
+    ],
+    "cost": {
+      "supplies": 400,
+      "materials": 300,
+      "naquadah": 100
+    },
+    "time": 75,
+    "desc": "Heavier chain and plate. +10% Jaffa and Serpent Guard HP.",
+    "requires": "plating_2"
+  },
+  "focus_3": {
+    "kind": "tech",
+    "name": "Staff Focusing III",
+    "faction": "goauld",
+    "icon": "upgrade",
+    "hotkey": "X",
+    "age": 3,
+    "units": [
+      "jaffa",
+      "serpent",
+      "glider"
+    ],
+    "effects": [
+      {
+        "stat": "damage",
+        "mult": 1.1
+      }
+    ],
+    "cost": {
+      "supplies": 400,
+      "materials": 300,
+      "naquadah": 100
+    },
+    "time": 75,
+    "desc": "Tuned focusing crystals. +10% staff and cannon damage.",
+    "requires": "focus_2"
+  },
+  "vigor": {
+    "kind": "tech",
+    "name": "Symbiote Vigor",
+    "faction": "goauld",
+    "icon": "upgrade",
+    "hotkey": "C",
+    "age": 2,
+    "units": [
+      "jaffa",
+      "serpent"
+    ],
+    "effects": [
+      {
+        "stat": "regen",
+        "add": 1.5
+      }
+    ],
+    "cost": {
+      "supplies": 200,
+      "materials": 150,
+      "naquadah": 50
+    },
+    "time": 60,
+    "desc": "Healthier larvae: Jaffa and Serpent Guards regenerate faster."
   }
 }

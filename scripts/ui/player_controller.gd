@@ -377,6 +377,18 @@ func _ping(p: Vector3, color: Color) -> void:
 	marker.visible = true
 	_marker_t = 0.6
 
+## Show only the next step of each upgrade chain (Tier II before III, armour I before II...).
+func _upgrade_shown(id: String) -> bool:
+	var d: Dictionary = DataDB.upgrades[id]
+	var req: String = str(d.get("requires", ""))
+	if req != "" and not GameState.has_upgrade(FACTION, req):
+		return false
+	if GameState.has_upgrade(FACTION, id):
+		for k: String in DataDB.upgrades:
+			if str(DataDB.upgrades[k].get("requires", "")) == id:
+				return false
+	return true
+
 func _order_move(p: Vector3, queue: bool, amove: bool, fwd: Vector3 = Vector3.ZERO) -> void:
 	var us: Array = own_units()
 	if us.is_empty():
@@ -705,12 +717,18 @@ func get_commands() -> Array:
 						Audio.play_ui("error"), u_ok, false, ud["cost"]))
 			for id: String in b.def.get("upgrades", []):
 				var up: Dictionary = DataDB.upgrades[id]
-				var done: bool = GameState.has_upgrade(FACTION, id) or GameState.flags.has("upgrading_%s_%s" % [FACTION, id])
-				out.append(_cmd("u_" + id, str(up["name"]), str(up["icon"]), str(up["hotkey"]), str(up["desc"]) + ("\n(Done)" if done else ""), func() -> void:
+				if not _upgrade_shown(id):
+					continue
+				var u_lock: String = GameState.upgrade_locked(FACTION, id)
+				var done: bool = u_lock == "Already developed" or u_lock == "In progress"
+				var u_tip: String = "%s\nTime: %d s" % [str(up["desc"]), int(up["time"])]
+				if u_lock != "":
+					u_tip += "\n(%s)" % ("Done" if u_lock == "Already developed" else u_lock)
+				out.append(_cmd("u_" + id, str(up["name"]), str(up["icon"]), str(up["hotkey"]), u_tip, func() -> void:
 					var err: String = b.queue_tech("upgrade", id)
 					if err != "":
 						EventBus.alert.emit(err, "error", "", Vector3.ZERO)
-						Audio.play_ui("error"), not done, false, up["cost"]))
+						Audio.play_ui("error"), u_lock == "", u_lock == "In progress", up["cost"]))
 			if b.def.get("research", false):
 				for id: String in DataDB.research:
 					var rd: Dictionary = DataDB.research[id]

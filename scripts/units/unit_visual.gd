@@ -261,7 +261,8 @@ func set_tier(tier: int) -> void:
 			"rifleman", "missile":
 				Kit.box(head, Vector3(0.5, 0.12, 0.08), Vector3(0, 0.62, 0.5), Kit.mat("u_goggles", Color(0.05, 0.05, 0.06), 0.3, 0.4))
 			"jaffa":
-				Kit.box(head, Vector3(0.9, 0.18, 0.9), Vector3(0, 0.0, 0), Kit.mat("u_bronze", Color(0.62, 0.42, 0.16), 0.35, 0.9))
+				# bronze headband
+				Kit.torus(head, 0.5, 0.58, Vector3(0, 0.55, 0), Kit.mat("u_bronze", Color(0.62, 0.42, 0.16), 0.35, 0.9), Vector3.ZERO, 24)
 			"serpent":
 				Kit.sphere(head, 0.12, Vector3(0, 1.35, 0.15), Kit.mat("u_gold", Color(0.95, 0.72, 0.22), 0.25, 1.0))
 	if tier >= 3:
@@ -270,7 +271,11 @@ func set_tier(tier: int) -> void:
 			"rifleman", "engineer", "missile", "heavy":
 				Kit.box(chest, Vector3(0.82, 0.5, 0.74), Vector3(0, 0.0, 0.0), Kit.mat("u_plate_carrier", Color(0.1, 0.11, 0.1), 0.7))
 			"jaffa", "serpent":
-				Kit.box(chest, Vector3(1.0, 0.16, 0.8), Vector3(0, 0.22, 0), Kit.mat("u_gold", Color(0.95, 0.72, 0.22), 0.25, 1.0))
+				# gold breastplate emblem and shoulder studs
+				var gm: Material = Kit.mat("u_gold", Color(0.95, 0.72, 0.22), 0.25, 1.0)
+				Kit.box(chest, Vector3(0.42, 0.32, 0.08), Vector3(0, 0.05, 0.36), gm)
+				Kit.sphere(chest, 0.1, Vector3(-0.38, 0.28, 0.1), gm)
+				Kit.sphere(chest, 0.1, Vector3(0.38, 0.28, 0.1), gm)
 
 func _build_gear(gear: Array) -> void:
 	var gun: Material = Kit.mat("u_gun", Color(0.06, 0.06, 0.07), 0.45, 0.6)
@@ -506,3 +511,45 @@ func die(air: bool) -> void:
 func _process(_dt: float) -> void:
 	if _dead and _sk != null:
 		_post_pose()
+
+# ------------------------------------------------------------------ veterancy chevrons
+
+static var _chev_tex: Array = []
+var _chev: Sprite3D
+
+static func _chevron_texture(n: int) -> Texture2D:
+	if _chev_tex.is_empty():
+		for k: int in 4:
+			var img: Image = Image.create(40, 40, false, Image.FORMAT_RGBA8)
+			img.fill(Color(0, 0, 0, 0))
+			for c: int in k:
+				var y0: int = 26 - c * 10
+				for x: int in range(4, 36):
+					var dy: int = 8 - absi(x - 20) * 8 / 16
+					for t: int in 6:
+						var yy: int = y0 - dy + t
+						if yy >= 0 and yy < 40:
+							var edge: bool = t == 0 or t == 5 or x == 4 or x == 35
+							img.set_pixel(x, yy, Color(0.15, 0.1, 0.02, 1.0) if edge else Color(1.0, 0.8, 0.25, 1.0))
+			_chev_tex.append(ImageTexture.create_from_image(img))
+	return _chev_tex[clampi(n, 0, 3)]
+
+## 1-3 gold chevrons over the unit for veterancy rank.
+func set_rank(r: int) -> void:
+	if r <= 0:
+		if _chev != null:
+			_chev.visible = false
+		return
+	if _chev == null:
+		_chev = Sprite3D.new()
+		_chev.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_chev.no_depth_test = true
+		_chev.shaded = false
+		_chev.pixel_size = 0.0085
+		_chev.render_priority = 5
+		_chev.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+		add_child(_chev)
+	_chev.texture = _chevron_texture(r)
+	_chev.position = Vector3(0, (2.75 if _type != "glider" else 1.6) / maxf(_base_scale, 0.1), 0)
+	_chev.pixel_size = 0.0085 / maxf(_base_scale, 0.1)
+	_chev.visible = true

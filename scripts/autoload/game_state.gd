@@ -251,6 +251,37 @@ func building_locked(faction: String, id: String) -> String:
 func has_upgrade(faction: String, id: String) -> bool:
 	return factions[faction]["upgrades"].has(id)
 
+## Why an upgrade can't be started ("" if it can, ignoring cost).
+func upgrade_locked(faction: String, id: String) -> String:
+	var d: Dictionary = DataDB.upgrades[id]
+	if has_upgrade(faction, id):
+		return "Already developed"
+	if flags.has("upgrading_%s_%s" % [faction, id]):
+		return "In progress"
+	if age(faction) < int(d.get("age", 1)):
+		return "Requires Age %s" % AGE_ROMAN[int(d.get("age", 1))]
+	var req: String = str(d.get("requires", ""))
+	if req != "" and not has_upgrade(faction, req):
+		return "Requires %s" % str(DataDB.upgrades[req]["name"])
+	return ""
+
+## Does this upgrade change units of this type?
+static func upgrade_applies(d: Dictionary, type: String) -> bool:
+	if str(d.get("kind", "tech")) == "line":
+		return str(d["line"]) == type
+	return (d.get("units", []) as Array).has(type)
+
+## Training-time multiplier from techs such as Training Doctrine.
+func train_mult(faction: String, type: String) -> float:
+	var m: float = 1.0
+	for id: String in factions[faction]["upgrades"]:
+		var d: Dictionary = DataDB.upgrades[id]
+		if upgrade_applies(d, type):
+			for e: Dictionary in d["effects"]:
+				if str(e["stat"]) == "train_time":
+					m *= float(e["mult"])
+	return m
+
 func stage(planet: String) -> int:
 	return int(planets[planet]["stage"])
 
