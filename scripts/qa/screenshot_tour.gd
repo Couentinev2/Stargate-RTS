@@ -37,6 +37,8 @@ func _cam(focus: Vector3, dist: float, yaw_deg: float = 0.0) -> void:
 func _run() -> void:
 	if single == "input":
 		await _input_test()
+	elif single == "units":
+		await _units_test()
 	elif single != "":
 		await _dev()
 	else:
@@ -57,6 +59,49 @@ func _dev() -> void:
 		_cam(w.active_zone.gate_pos + Vector3(0, 0, 6), 26.0)
 		await _wait(50)
 		await _save("dev_%s_close" % id)
+
+## Close-up line-up of every infantry type: idle, walking, firing. `-- --shot=units`
+func _units_test() -> void:
+	w = main.world
+	w.enable_ai = false
+	await _wait(10)
+	for z: PlanetZone in w.zone_list:
+		z.reveal_all = true
+	w.set_active_zone("abydos")
+	var z: PlanetZone = w.zones["abydos"]
+	var c: Vector3 = z.gate_pos + z.gate_dir * 26.0
+	var types: Array = ["engineer", "rifleman", "heavy", "missile", "militia", "slave", "jaffa", "serpent"]
+	var us: Array = []
+	for i: int in types.size():
+		var t: String = types[i]
+		var fac: String = "goauld" if t in ["slave", "jaffa", "serpent"] else "tauri"
+		var u: Unit = w.spawn_unit(t, fac, z, c + Vector3(float(i) * 2.6 - 9.0, 0, 0))
+		u.heading = PI
+		u.stance = Unit.STANCE_HOLD_FIRE
+		us.append(u)
+	await _wait(30)
+	_cam(c + Vector3(0, 0, 1.5), 15.0, 0.0)
+	await _wait(40)
+	await _save("dev_units_idle")
+	_cam(c + Vector3(0, 0, 1.5), 15.0, 35.0)
+	for u: Unit in us:
+		if u.vis != null:
+			u.vis.fire()
+	await _wait(9)
+	await _save("dev_units_fire")
+	for u: Unit in us:
+		u.order_move(u.position + Vector3(0, 0, 14))
+	await _wait(25)
+	_cam(c + Vector3(0, 0, 9), 15.0, 90.0)
+	await _wait(5)
+	await _save("dev_units_run")
+	for u: Unit in us:
+		if u.vis != null:
+			u.vis.set_tier(3)
+	await _wait(40)
+	_cam(c + Vector3(0, 0, 14), 13.0, 200.0)
+	await _wait(25)
+	await _save("dev_units_tier3")
 
 func _tour() -> void:
 	# 1. main menu

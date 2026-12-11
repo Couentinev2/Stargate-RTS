@@ -2,9 +2,11 @@ class_name RtsCamera
 extends Node3D
 ## AoE-style camera rig bound to the active planet. Also owns the fog-of-war overlay quad.
 
-const PITCH_DEG: float = 48.0
-const DIST_MIN: float = 16.0
-const DIST_MAX: float = 95.0
+const PITCH_CLOSE: float = 30.0
+const PITCH_FAR: float = 56.0
+const DIST_MIN: float = 9.0
+const DIST_MAX: float = 110.0
+const PAN_ACCEL: float = 9.0
 
 var world: World
 var zone: PlanetZone
@@ -21,6 +23,10 @@ var fog_mat: ShaderMaterial
 var blocked_keys: Dictionary = {}
 var input_enabled: bool = true
 var _drag: bool = false
+var _pan_v: Vector3 = Vector3.ZERO
+var _rotating: bool = false
+## Unit the camera follows (Ctrl+F); any manual pan cancels it.
+var follow: Node3D = null
 # cinematic
 var cine_t: float = -1.0
 var cine_gate: Vector3 = Vector3.ZERO
@@ -68,6 +74,8 @@ func set_zone(z: PlanetZone) -> void:
 	yaw = _t_yaw
 	dist = _t_dist
 	cine_t = -1.0
+	follow = null
+	_pan_v = Vector3.ZERO
 	if fog_mat != null:
 		fog_mat.set_shader_parameter("fog_tex", z.fog_tex)
 		fog_mat.set_shader_parameter("zone_origin", z.global_position)
@@ -106,9 +114,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 			skip_cinematic()
 			return
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
-			_t_dist = maxf(DIST_MIN, _t_dist * 0.9)
+			_t_dist = maxf(DIST_MIN, _t_dist * 0.88)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
-			_t_dist = minf(DIST_MAX, _t_dist * 1.1)
+			_t_dist = minf(DIST_MAX, _t_dist * 1.13)
 		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
 			_drag = mb.pressed
 	elif ev is InputEventMouseMotion and _drag:
@@ -118,6 +126,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		var fwd: Vector3 = Vector3(sin(yaw), 0, cos(yaw))
 		_t_focus -= right * mm.relative.x * k
 		_t_focus -= fwd * mm.relative.y * k * 1.3
+		follow = null
 	elif ev is InputEventKey:
 		var ke: InputEventKey = ev
 		if ke.pressed and not ke.echo:
@@ -153,14 +162,31 @@ func _process(delta: float) -> void:
 				if m.x > vs.x - 6.0: mv.x += 1.0
 				if m.y < 6.0: mv.y -= 1.0
 				if m.y > vs.y - 6.0: mv.y += 1.0
+		# eased panning: velocity ramps toward the input instead of jumping
+		var want_v: Vector3 = Vector3.ZERO
 		if mv != Vector2.ZERO:
 			mv = mv.normalized()
-			var sp: float = dist * 1.15 * dt
+			follow = null
 			var right: Vector3 = Vector3(cos(yaw), 0, -sin(yaw))
 			var fwd: Vector3 = Vector3(sin(yaw), 0, cos(yaw))
-			_t_focus += right * mv.x * sp + fwd * mv.y * sp
-		if _key(KEY_Q): _t_yaw += 1.6 * dt
-		if _key(KEY_E): _t_yaw -= 1.6 * dt
+			want_v = (right * mv.x + fwd * mv.y) * dist * 1.2
+		_pan_v = _pan_v.lerp(want_v, minf(1.0, dt * PAN_ACCEL))
+		_t_focus += _pan_v * dt
+		# Q/E rotate while held; on release the view snaps to the nearest 45 degrees
+		var rot: float = 0.0
+		if _key(KEY_Q): rot += 1.0
+		if _key(KEY_E): rot -= 1.0
+		if rot != 0.0:
+			_t_yaw += 1.8 * rot * dt
+			_rotating = true
+		elif _rotating:
+			_rotating = false
+			_t_yaw = snappedf(_t_yaw, PI / 4.0)
+	if follow != null:
+		if not is_instance_valid(follow) or not bool(follow.get("alive")) or follow.get("zone") != zone:
+			follow = null
+		else:
+			_t_focus = Vector3(follow.position.x, 0, follow.position.z)
 	var lim: float = zone.half - 4.0
 	_t_focus.x = clampf(_t_focus.x, -lim, lim)
 	_t_focus.z = clampf(_t_focus.z, -lim, lim)
@@ -174,11 +200,19 @@ func _apply() -> void:
 	if zone == null:
 		return
 	var gy: float = zone.height_at(focus.x, focus.z)
-	var pitch: float = deg_to_rad(PITCH_DEG)
+	var pitch: float = pitch_for(dist)
 	var base: Vector3 = zone.global_position + Vector3(focus.x, gy, focus.z)
 	var off: Vector3 = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
 	camera.global_position = base + off
 	camera.look_at(base + Vector3(0, 1.0, 0), Vector3.UP)
+
+## Zoom curve: low and close shows character detail, high and far shows the battlefield.
+func pitch_for(d: float) -> float:
+	var k: float = clampf((d - DIST_MIN) / (60.0 - DIST_MIN), 0.0, 1.0)
+	return deg_to_rad(lerpf(PITCH_CLOSE, PITCH_FAR, sqrt(k)))
+
+func toggle_follow(n: Node3D) -> void:
+	follow = null if follow == n or n == null else n
 
 func _cinematic(dt: float) -> void:
 	cine_t += dt
@@ -193,7 +227,7 @@ func _cinematic(dt: float) -> void:
 	var k: float = k_in * (1.0 - k_out)
 	var gate_base: Vector3 = zone.global_position + cine_gate + Vector3(0, 4.2, 0)
 	var normal_base: Vector3 = zone.global_position + Vector3(focus.x, zone.height_at(focus.x, focus.z), focus.z)
-	var pitch: float = deg_to_rad(PITCH_DEG)
+	var pitch: float = pitch_for(dist)
 	var normal_pos: Vector3 = normal_base + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
 	var drift: float = (cine_t - 3.0) * 0.06
 	var close_pos: Vector3 = gate_base + Vector3(sin(0.5 + drift) * 15.0, 2.2, cos(0.5 + drift) * 15.0)

@@ -88,3 +88,8 @@ Modifications: black background square removed, glyph filled white (`#fff`), fil
 | rally.svg | lorc/flying-flag | Lorc | https://github.com/game-icons/icons/blob/master/lorc/flying-flag.svg | CC BY 3.0 |
 | delete.svg | delapouite/trash-can | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/trash-can.svg | CC BY 3.0 |
 | idle.svg | delapouite/night-sleep | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/night-sleep.svg | CC BY 3.0 |
+
+## Characters — KayKit Adventurers Character Pack 1.0 by Kay Lousberg (CC0 1.0)
+
+Source: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 (also https://kaylousberg.itch.io/kaykit-adventurers). Licence text: `assets/characters/KAYKIT_LICENSE.txt`.
+Used: `Knight.glb`, `Barbarian.glb`, `Rogue.glb`, `Rogue_Hooded.glb` (rig and animations) and their palette textures. The faction/tier colour variants in `assets/characters/tex/` are generated from those palettes by `tools/gen_char_textures.py`. All Stargate-specific gear (helmets, rifles, staff weapons, serpent helmets) is procedural.

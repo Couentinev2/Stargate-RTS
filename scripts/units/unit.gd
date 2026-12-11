@@ -62,6 +62,17 @@ var _strafe_t: float = 0.0
 var _stuck_t: float = 0.0
 var _last_pos: Vector3 = Vector3.ZERO
 var alt: float = 0.0
+## steering state
+const ACCEL: float = 14.0
+const DECEL: float = 10.0
+const TURN_RATE: float = 9.0
+var _spd: float = 0.0
+var face_heading: float = NAN
+var _gspd: float = 0.0
+var _gpos: Vector3 = Vector3.ZERO
+var speed_mult: float = 1.0
+static var stuck_events: int = 0
+static var prof_anim_us: int = 0
 
 func setup(z: PlanetZone, type: String, fac: String, p: Vector3) -> void:
 	zone = z
@@ -170,12 +181,18 @@ func order_hold() -> void:
 func _start(o: Dictionary) -> void:
 	cur = o
 	resume_order = {}
+	_gspd = 0.0
+	if str(o["type"]) != "move":
+		face_heading = NAN
 	match str(o["type"]):
 		"move":
 			attack_moving = bool(o.get("amove", false))
 			target = null
 			state = S.MOVE
 			anchor = o["pos"]
+			_gspd = float(o.get("gspd", 0.0))
+			_gpos = o.get("gpos", o["pos"])
+			face_heading = float(o.get("face", NAN))
 			_set_path(o["pos"])
 		"attack":
 			var t: Entity = o["target"]
@@ -260,33 +277,60 @@ func _set_path(to: Vector3) -> void:
 	path_i = 0
 	_stuck_t = 0.0
 
-## Advance along the path. Returns true when the end is reached (or there is no path).
+## Advance along the path with acceleration, braking on arrival and a turn rate. Returns true when the end
+## is reached (or there is no path).
 func _follow(dt: float) -> bool:
 	if path_i >= path.size():
 		moving = false
+		_spd = 0.0
 		return true
 	var wp: Vector3 = path[path_i]
 	var dx: float = wp.x - position.x
 	var dz: float = wp.z - position.z
 	var d: float = sqrt(dx * dx + dz * dz)
-	var step: float = speed * dt
-	if d <= maxf(step, 0.25):
-		position.x = wp.x
-		position.z = wp.z
+	var last: bool = path_i == path.size() - 1
+	var reach: float = 0.3 if last else maxf(0.6, _spd * dt * 2.0)
+	if d <= reach:
 		path_i += 1
 		if path_i >= path.size():
+			if last and d < 0.6:
+				position.x = wp.x
+				position.z = wp.z
 			moving = false
+			_spd = 0.0
 			return true
 		return false
 	var want: float = atan2(dx, dz)
+	var top: float = speed * speed_mult
+	# a group keeps the pace of its slowest member until it is close to the destination
+	if _gspd > 0.0 and state == S.MOVE and flat_dist(_gpos) > 12.0:
+		top = minf(top, _gspd)
 	if flying:
 		heading = rotate_toward(heading, want, 2.4 * dt)
-		position.x += sin(heading) * step
-		position.z += cos(heading) * step
-	else:
-		heading = rotate_toward(heading, want, 10.0 * dt)
-		position.x += dx / d * step
-		position.z += dz / d * step
+		_spd = move_toward(_spd, top, ACCEL * dt)
+		position.x += sin(heading) * _spd * dt
+		position.z += cos(heading) * _spd * dt
+		moving = true
+		return false
+	var diff: float = absf(angle_difference(heading, want))
+	var target_spd: float = top
+	if last:
+		target_spd = minf(target_spd, sqrt(2.0 * DECEL * d) + 0.4)
+	if diff > 1.6:
+		target_spd *= 0.1      # mostly turn in place
+	elif diff > 0.7:
+		target_spd *= 0.55
+	heading = rotate_toward(heading, want, TURN_RATE * dt)
+	_spd = move_toward(_spd, target_spd, (ACCEL if target_spd > _spd else DECEL * 1.6) * dt)
+	var step: float = minf(_spd * dt, d)
+	# move along the facing, but never into a blocked cell (fall back to the straight line to the waypoint)
+	var nx: float = position.x + sin(heading) * step
+	var nz: float = position.z + cos(heading) * step
+	if zone.pos_blocked(Vector3(nx, 0, nz)):
+		nx = position.x + dx / d * step
+		nz = position.z + dz / d * step
+	position.x = nx
+	position.z = nz
 	moving = true
 	return false
 
@@ -342,11 +386,18 @@ func tick(dt: float) -> void:
 	_separate(dt)
 	position.y = zone.height_at(position.x, position.z) + alt
 	if vis != null and zone.active:
+		var t0: int = Time.get_ticks_usec()
 		vis.rotation.y = lerp_angle(vis.rotation.y, heading, minf(1.0, dt * 12.0))
 		vis.animate(dt, moving, carry_amt > 0.0)
+		prof_anim_us += Time.get_ticks_usec() - t0
 
 func _tick_idle(dt: float) -> void:
 	idle_time += dt
+	_spd = 0.0
+	if not is_nan(face_heading):
+		heading = rotate_toward(heading, face_heading, TURN_RATE * 0.6 * dt)
+		if absf(angle_difference(heading, face_heading)) < 0.02:
+			face_heading = NAN
 	if flee_t > 0.0:
 		flee_t -= dt
 		if flee_t <= 0.0 and not resume_order.is_empty():
@@ -374,10 +425,17 @@ func _tick_move(dt: float) -> void:
 		return
 	_check_stuck(dt)
 
+## No real progress for 2 s while trying to move: nudge sideways and plan a fresh path.
 func _check_stuck(dt: float) -> void:
 	_stuck_t += dt
-	if _stuck_t > 2.5:
-		if position.distance_to(_last_pos) < 0.6 and path_i < path.size():
+	if _stuck_t > 2.0:
+		if position.distance_to(_last_pos) < 0.7 and path_i < path.size():
+			stuck_events += 1
+			var side: Vector3 = Vector3(cos(heading), 0, -sin(heading)) * (1.0 if randf() < 0.5 else -1.0)
+			var np: Vector3 = position + side * 1.2
+			if not zone.pos_blocked(np):
+				position.x = np.x
+				position.z = np.z
 			_set_path(path[path.size() - 1])
 		_last_pos = position
 		_stuck_t = 0.0

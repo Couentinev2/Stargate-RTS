@@ -20,10 +20,10 @@
       "summary": "Jaffa homeworld. Heavily defended palace near the gate."
     },
     "tollan": {
-      "name": "Tollan", "subtitle": "Dying volcanic homeworld of the Tollan", "designation": "P3X-7763",
+      "name": "P3R-636", "subtitle": "Goa'uld naquadah mine", "designation": "P3R-636",
       "size": 220, "biome": "volcanic", "address": [6, 33, 27, 37, 11, 18], "start_stage": 0,
       "funding_per_min": 40, "map_pos": [0.6, 0.74], "map_color": [0.85, 0.32, 0.16], "map_radius": 34,
-      "summary": "Ash and lava. A Goa'uld mining outpost strips naquadah from the abandoned world."
+      "summary": "Ash and lava. Slaves of the Goa'uld dig naquadah ore here and ship it out through the gate."
     },
     "heliopolis": {
       "name": "Heliopolis", "subtitle": "Storm-battered meeting place of the four races", "designation": "P3X-972",

@@ -178,12 +178,16 @@ func apply_graphics() -> void:
 
 # ------------------------------------------------------------------ simulation
 
+var prof_sim_us: int = 0
+
 func _process(delta: float) -> void:
 	if paused or GameState.over:
 		return
 	var dt: float = fixed_dt if fixed_dt > 0.0 else minf(delta, 0.1)
 	for i: int in sim_steps:
+		var t0: int = Time.get_ticks_usec()
 		sim_tick(dt)
+		prof_sim_us += Time.get_ticks_usec() - t0
 		if GameState.over:
 			break
 	if cam != null:

@@ -275,6 +275,11 @@ func _key(ke: InputEventKey) -> void:
 			EventBus.selection_changed.emit()
 			get_viewport().set_input_as_handled()
 		return
+	if k == KEY_F and ke.ctrl_pressed:
+		cam.toggle_follow(selection[0] if not selection.is_empty() and selection[0] is Unit else null)
+		EventBus.alert.emit("Camera follow " + ("on" if cam.follow != null else "off"), "info", "", Vector3.ZERO)
+		get_viewport().set_input_as_handled()
+		return
 	if k >= KEY_0 and k <= KEY_9:
 		var n: int = k - KEY_0
 		if ke.ctrl_pressed:
@@ -366,27 +371,15 @@ func _ping(p: Vector3, color: Color) -> void:
 	marker.visible = true
 	_marker_t = 0.6
 
-func _order_move(p: Vector3, queue: bool, amove: bool) -> void:
+func _order_move(p: Vector3, queue: bool, amove: bool, fwd: Vector3 = Vector3.ZERO) -> void:
 	var us: Array = own_units()
 	if us.is_empty():
 		return
-	var n: int = us.size()
-	var cols: int = int(ceil(sqrt(float(n))))
-	var centroid: Vector3 = Vector3.ZERO
-	for u: Unit in us:
-		centroid += u.position
-	centroid /= float(n)
-	var fwd: Vector3 = (p - centroid)
-	fwd.y = 0
-	fwd = fwd.normalized() if fwd.length() > 0.5 else Vector3(0, 0, 1)
-	var right: Vector3 = Vector3(fwd.z, 0, -fwd.x)
+	var plan: Dictionary = Formation.plan(us, p, fwd)
 	var i: int = 0
 	for u: Unit in us:
-		var row: int = i / cols
-		var col: int = i % cols
-		var off: Vector3 = right * (float(col) - float(cols - 1) * 0.5) * 1.9 - fwd * float(row) * 1.9
-		var dest: Vector3 = p + (off if n > 1 else Vector3.ZERO)
-		u.order_move(dest, queue, amove)
+		var dest: Vector3 = zone().clamp_pos(plan["dests"][i], 3.0)
+		u.give({"type": "move", "pos": dest, "amove": amove, "face": plan["face"], "gspd": plan["speed"] if us.size() > 1 else 0.0, "gpos": p}, queue)
 		i += 1
 	_ping(p, Color(1.0, 0.45, 0.2) if amove else Color(0.5, 1.0, 0.6))
 	Audio.play_ui("order", 0.4)

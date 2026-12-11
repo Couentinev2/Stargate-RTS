@@ -79,7 +79,7 @@ func _run_all() -> void:
 		["gate", t_gate], ["iris", t_iris], ["kawoosh", t_kawoosh], ["discovery", t_discovery],
 		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
 		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
-		["ai_focus", t_ai_focus], ["ai_wins", t_ai_wins],
+		["ai_focus", t_ai_focus], ["movement", t_movement], ["ai_wins", t_ai_wins],
 	]
 	var t0: int = Time.get_ticks_msec()
 	for t: Array in tests:
@@ -99,6 +99,67 @@ func _run_all() -> void:
 		f.store_string("\n".join(PackedStringArray(log_lines)))
 		f.close()
 	get_tree().quit(1 if fails > 0 else 0)
+
+# ------------------------------------------------------------------ movement
+
+## Cluttered course: 48 mixed units cross a field of buildings in formation.
+func t_movement() -> void:
+	fresh(false)
+	var ab: PlanetZone = z("abydos")
+	var start: Vector3 = ab.gate_pos + ab.gate_dir * 30.0
+	var right: Vector3 = Vector3(ab.gate_dir.z, 0, -ab.gate_dir.x)
+	var goal: Vector3 = ab.clamp_pos(start + ab.gate_dir * 70.0, 20.0)
+	# clutter: a staggered field of buildings between start and goal
+	var placed: int = 0
+	for i: int in 9:
+		var p: Vector3 = start.lerp(goal, 0.3 + 0.2 * float(i / 3)) + right * (float(i % 3) - 1.0) * 14.0 + right * float((i / 3) % 2) * 6.0
+		var cell: Vector2i = ab.cell_of(p)
+		if ab.can_place(DataDB.buildings["quarters"], cell, "tauri") == "":
+			world.place_building("quarters", "tauri", ab, cell, true)
+			placed += 1
+	var types: Array = ["rifleman", "rifleman", "heavy", "missile", "engineer", "rifleman"]
+	var us: Array = []
+	for i: int in 48:
+		us.append(spawn(types[i % types.size()], "tauri", "abydos", start + right * (float(i % 8) - 3.5) * 2.0 - ab.gate_dir * float(i / 8) * 2.0))
+	Unit.stuck_events = 0
+	var plan: Dictionary = Formation.plan(us, goal)
+	for i: int in us.size():
+		var u: Unit = us[i]
+		u.give({"type": "move", "pos": ab.clamp_pos(plan["dests"][i], 3.0), "face": plan["face"], "gspd": plan["speed"], "gpos": goal})
+	run(30.0, 0.05)
+	var stuck: int = 0
+	var spread: float = 0.0
+	for i: int in us.size():
+		var u: Unit = us[i]
+		var d: float = u.flat_dist(ab.clamp_pos(plan["dests"][i], 3.0))
+		spread += d
+		if d > 6.0:
+			stuck += 1
+	spread /= float(us.size())
+	var overlaps: int = 0
+	for i: int in us.size():
+		for j: int in range(i + 1, us.size()):
+			var a: Unit = us[i]
+			var b: Unit = us[j]
+			if a.flat_dist(b.position) < (a.radius + b.radius) * 0.6:
+				overlaps += 1
+	var facing_ok: int = 0
+	for u: Unit in us:
+		if absf(angle_difference(u.heading, float(plan["face"]))) < 0.35:
+			facing_ok += 1
+	out("  course: %d buildings, stuck %d, nudges %d, mean slot error %.2f m, overlapping pairs %d, facing %d/48" % [placed, stuck, Unit.stuck_events, spread, overlaps, facing_ok])
+	check(placed >= 6, "obstacle course built (%d buildings)" % placed)
+	check(stuck == 0, "no unit stuck after 30 s on a cluttered course (%d)" % stuck)
+	check(overlaps <= 2, "units do not overlap on arrival (%d pairs)" % overlaps)
+	check(spread < 1.5, "formation arrival spread within 1.5 m of the slots (%.2f m)" % spread)
+	check(facing_ok >= 40, "units face the travel direction on arrival (%d/48)" % facing_ok)
+	# steering: speed ramps up instead of jumping, and a lone unit brakes into its target
+	var u1: Unit = spawn("rifleman", "tauri", "abydos", start + right * 40.0)
+	u1.order_move(u1.position + ab.gate_dir * 20.0)
+	world.sim_tick(0.05)
+	check(u1._spd > 0.0 and u1._spd < u1.speed * 0.5, "units accelerate smoothly (%.2f m/s after 0.05 s)" % u1._spd)
+	run(8.0, 0.05)
+	check(u1.state == Unit.S.IDLE and u1._spd == 0.0, "unit stops cleanly at its destination")
 
 # ------------------------------------------------------------------ economy
 

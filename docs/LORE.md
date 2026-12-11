@@ -2,7 +2,7 @@
 
 Personal, non-commercial fan project. All facts are paraphrased. Items marked **(verify)** could not be confirmed against a source in this research pass (stargate.fandom.com and gateworld.net both refused automated fetches, so most confirmations come from the rdanderson.com Stargate Lexicon, Wikipedia, and stargate-sg1-solutions.com; the rest is from memory of the episodes).
 
-Episode numbering uses the DVD order with the pilot counted as one episode (so "Politics" = 1x21, "Within the Serpent's Grasp" = 1x22). Some guides count the pilot as two and shift everything by one.
+Episode numbering follows Wikipedia's list, which counts the two-hour pilot as two episodes (1x01-1x02), so "The Enemy Within" = 1x03, "Politics" = 1x21 and "Within the Serpent's Grasp" = 1x22. Guides that count the pilot as one episode shift the rest of S1 down by one. (Corrected in Phase 2: this line previously said "pilot counted as one", which contradicts the examples it gave.)
 
 Sources used:
 - RDA Lexicon: https://www.rdanderson.com/stargate/lexicon/entries/ (abydos, chulak, earth, tollan, heliopolis, iris, gdo, zatniktel, hatak, deathglider, malp, staffcannon, kinsey)
@@ -246,3 +246,112 @@ Tip caveats: #1 date 1928 is from the film/pilot; #12 gold emblem for First Prim
 - Glyph 9 = Scorpius.
 - First appearances of FRED, UAV, tel'tak, P90 (all believed post-S2 except possibly UAV).
 - Whether the remastered pilot ("Final Cut", 2009) shows an iris; the original broadcast does not.
+
+---
+
+## 6. Phase 2 lore (Seasons 1-6)
+
+Same rules as above: paraphrased, original wording, **(unverified)** marks anything not confirmed against a source in this pass. Episode numbers follow the Wikipedia list (S1 pilot = 1x01-02). Sources this pass: Wikipedia (List of Stargate SG-1 episodes; "Redemption"; "Prometheus (Stargate)"), RDA Lexicon entries (alkesh, x301, x302, naquadahgen, healing, area51, hatak, hyperspace, tollan, apophis, weaponstower, abydos) and RDA episode guides (01-17 Enigma, 06-11 Prometheus), stargate-sg1-solutions.com (Al'kesh), GateWorld / StargateWiki snippets via search (Tel'tak, Need/P3R-636, Netu, Erebus, mastadge, cartouche chamber). stargate.fandom.com and gateworld.net wiki pages refused direct fetches again.
+
+Game age to show mapping: **Age I ~S1**, **Age II ~S2-3**, **Age III ~S4-5**, **Age IV ~S5-6**.
+
+### 6.1 Technology timeline
+
+| Tech | Summary | First appearance / key refs | Age |
+|---|---|---|---|
+| Staff weapon | Jaffa polearm firing plasma bolts; frightening, slow, inaccurate. | Film; pilot 1x01-02 | I |
+| Transport rings | Stack of metal hoops that drop around people and swap them with a paired platform (ship to ground, pyramid to ship). | Film (Ra's pyramid); on ha'tak in 1x22 / 2x01 | I |
+| Sarcophagus | Goa'uld golden casket that heals and revives; prolonged use erodes the mind and conscience. | Film; Daniel revived on Klorel's ship 2x01 **(unverified detail)**; "Need" 2x05 (Pyrus kept alive by one) | I |
+| Goa'uld healing device | Palm-worn device with a large red crystal giving off a yellow glow; needs naquadah in the user's blood. Kendra uses one on Cimmeria; the SGC later gets hers. | Earliest listed: "Thor's Hammer" 1x10; also "Thor's Chariot" 2x06, "Fair Game" 3x03 | I |
+| Zat'nik'tel | Folding stun pistol (stun / kill / disintegrate). | "Within the Serpent's Grasp" 1x22 (see section 1) | I end, II common |
+| Ha'tak mothership | Pyramid-shaped warship ("pyramid ship"); the gold pyramid is the core, wrapped by an outer superstructure **(unverified look detail)**. Carries thousands of Jaffa and death gliders, rings, hyperdrive, shields; heavy energy cannons can bombard a planet. Lands on pyramid pedestals like those on Earth/Abydos. | "Within the Serpent's Grasp" 1x22, "The Serpent's Lair" 2x01 | II |
+| Area 51 | Groom Lake facility in Nevada (Nellis AFB) where gate-recovered tech is studied and reverse-engineered: weapons, medicine, metallurgy, later starships. Also used as a detention site. | Earliest found: "Touchstone" 2x14 (Maybourne reassigned there); key: "Point of View" 3x06, "Redemption" 6x01, "Prometheus" 6x11 | II |
+| Naquadah generator | Portable, very powerful power source; can dial a gate with no DHD and can be overloaded into a bomb. Design obtained from the planet **Orban** by cultural exchange, then modified by Carter. | First listed: "Learning Curve" 3x05; key: "New Ground" 3x19, "Nemesis" 3x22, "48 Hours" 5x14 | II |
+| Hathor's weapons towers | Pop-up gate-defence towers hidden underground; one Jaffa in a cockpit with a staff cannon. | "Into the Fire" 3x01 | II |
+| Tel'tak (cargo ship) | Mid-sized Goa'uld cargo / scout ship with rings, hyperdrive and (usually) a cloak; workhorse of the Tok'ra and later the SGC. | First seen "Deadman Switch" 3x07; name given "Jolinar's Memories" 3x12; SGC flies one in "Fail Safe" 5x17 | II |
+| X-301 interceptor | Two-seat craft built at the SGC from **two recovered death gliders** plus a US design, with inertial dampening, stealth and two AIM-120 missiles (naquadah-enhanced warheads) meant to kill a ha'tak. A hidden Goa'uld recall device in the gliders hurls it into deep space on its test flight; project dropped. No hyperdrive. | "Tangent" 4x12 | III |
+| Al'kesh | Goa'uld mid-range bomber and troop carrier: bigger and better armed than a glider, smaller than a ha'tak. Hyperdrive, rings, cloak; two ventral staff cannons and plasma bombs that can crack underground bunkers; apparently no shields in early outings. | First: "Exodus" 4x22; key: "48 Hours" 5x14, "Summit" 5x15, "Last Stand" 5x16, "Full Circle" 6x22 | III |
+| X-302 (later F-302) | Entirely human-built fighter, many systems reverse-engineered from Goa'uld tech. Four engine types: jets, aerospikes, rocket booster and a **naquadria-powered hyperspace window generator**. Built at Area 51. | "Redemption" 6x01-6x02 (Area 51 reveal; aborted hyperspace jump to Abydos; carries the Stargate into hyperspace to stop Anubis's gate weapon) | IV |
+| Prometheus (X-303, later BC-303) | Earth's first warship, built in a secret underground Nevada facility; cover story says it came from a ship crashed in Alaska in 1978. Naquadria hyperdrive, unstable at first. | First mentioned "Redemption" 6x02; first seen and **first flight** in "Prometheus" 6x11 (rogue NID hijack it into orbit and hyperspace, ~1,200 ly out); "Unnatural Selection" 6x12; formal shakedown cruise "Memento" 6x20 (hyperdrive overload, stranded at Tagrea). Renamed BC-303 in S7 ("Enemy Mine" 7x03 per one source **(unverified)**) | IV |
+
+**Hyperspace windows (look):** sources confirm Goa'uld ships (ha'tak, al'kesh, tel'tak) open hyperspace windows, gliders cannot, and Earth's S6 hyperdrives (naquadria) work only in short or unstable bursts; one source says Prometheus rode "rails" projected from its nacelles rather than a classic window. **No source gave colours (unverified).** Suggested art: Goa'uld = warm gold/orange flare with a rippling ring; Tau'ri = harsher blue-white tear that flickers (shows the naquadria instability).
+- Game use: Age gates should follow the table: gliders/rings/sarcophagus at Age I, ha'tak + tel'tak + naquadah generator at Age II, X-301 + Al'kesh at Age III, X-302 + Prometheus at Age IV.
+
+### 6.2 Planet 4: "Tollan" verdict
+
+**Verdict: not consistent with canon.** The Tollan were never a Goa'uld subject people; their homeworld (P3X-7763, "Enigma" 1x17) was dying from volcanism after the neighbouring world Sarita destroyed itself and destabilised Tollan's orbit. The population evacuated to Tollana (off the gate network at the time), the last team stayed to seal the gate, and lava was expected to bury it within days. No Goa'uld or naquadah mine is ever mentioned. The Goa'uld only threaten Tollan on their *new* world: Zipacna in "Pretense" 3x15 **(unverified details)**, and a Goa'uld attack whose ship shields shrug off the ion cannons in "Between Two Fires" 5x09.
+
+Replacements (volcanic/ash friendly, Goa'uld-held, labour/mining):
+1. **P3R-636, Pyrus's world — "Need" 2x05 (top pick).** A Goa'uld overseer (Pyrus) kept alive by a sarcophagus ships raw naquadah out through the Stargate from mines worked by slaves; SG-1 is sentenced to the mines. Only S1-6 canon world that is literally "a Goa'uld naquadah mine with a gate". Its on-screen look is rocky mountains and a cliff castle rather than lava, so the ash/volcanic dressing is a small, defensible art liberty. Fan name "Terella" **(unverified)**; designation P3R-636 is confirmed by GateWorld.
+2. **Netu (Ne'tu), moon of Delmak — "Jolinar's Memories" 3x12 / "The Devil You Know" 3x13.** Sokar terraformed it into a hellish prison of fire and ash; prisoners are dropped from orbit and ruled by the underlord Bynarr. Perfect visual match, but it has **no Stargate** (arrival by pod or ship) and is destroyed in 3x13, so it needs a bigger premise change.
+3. **Erebus — "Orpheus" 7x04 (just past S6).** Ba'al's labour camp where prisoners mine materials for ha'tak construction; Bra'tac and Rya'c are held there. Strong fit thematically, but one season out of range.
+- Game use: rename planet 4 to "P3R-636" (subtitle e.g. "Pyrus's naquadah mines") and keep the volcanic biome; the summary line "A Goa'uld mining outpost strips naquadah..." then becomes canon-adjacent instead of contradicting "Enigma".
+
+### 6.3 Goa'uld AI age names
+
+Lore anchors: S1 Apophis raids through the gate with Jaffa and gliders; S2 he arrives with two ha'tak ("The Serpent's Lair"); in 3x13 he escapes Netu and seizes Sokar's armies, making him the strongest System Lord; in S4 he fields al'kesh ("Exodus"); S5-6 is the era of large System Lord fleets and Anubis.
+
+| Age | Draft | Suggested | Why |
+|---|---|---|---|
+| I | Apophis's Domain | **Reign of the Serpent** | Serpent Guards, Chulak, gate raids |
+| II | Expanding Dominion | **The Serpent's Lair** (or "Pyramid Fleet") | Episode title of the ha'tak assault on Earth |
+| III | Al'kesh Squadrons | **Heir of Sokar** | Apophis takes Sokar's forces; al'kesh debut 4x22 |
+| IV | Ha'tak Armada | **Supreme System Lord** (keep "Ha'tak Armada" as subtitle) | Peak fleet power of the S5-6 System Lords |
+- Game use: drafts are fine; the suggested set adds story beats players can recognise.
+
+### 6.4 Unit and building names
+
+- **Orbital defence battery (Goa'uld):** no canon Goa'uld ground-to-orbit battery was found for S1-6. The closest canon items are Hathor's pop-up **weapons towers** ("Into the Fire" 3x01) and emplaced **staff cannons** (anti-personnel). Ground anti-ship guns in this era are Tollan **ion cannons** (and they fail against new Goa'uld shields in 5x09). Recommendation: call it **"Ha'tak Cannon Spire"** (descriptive, uses canon words) with flavour name **"Tal'kesh Spire"** — *invented* Goa'ulese, not canon.
+- **Tier III Jaffa:** "First Prime's Guard" is plausible but invented (a First Prime is a single commander, not a unit). Lore-grounded alternatives: **"Jaffa Master"** (Bra'tac's standing as a teacher of warriors **(unverified as a formal rank)**) or **"Veteran Jaffa"**. Recommendation: "First Prime's Guard" as the unit name is acceptable; tooltip should say it is the First Prime's hand-picked warriors.
+- **Elite Serpent Guard:** the canon name is simply **Serpent Guard** (Apophis's elite, cobra helmets). "Apophis's Honor Guard" is invented but harmless; prefer **"Serpent Guard"** for the elite unit and keep "Honor Guard" for a hero escort if needed.
+- **Heavy Al'kesh:** no canon heavy variant. Canon roles are bomber and troop carrier, so two variants are justified: **"Al'kesh Bomber"** (plasma bombs, anti-structure) and **"Al'kesh Transport"** (rings troops down). "Heavy Al'kesh" is fan invention; acceptable as a game tier but note it.
+- Game use: label invented names "(fan)" in internal data comments so they are not mistaken for canon later.
+
+### 6.5 Artifacts: where they would be found
+
+| Artifact | Canon location / source | Notes |
+|---|---|---|
+| Cartouche (Abydos) | Cartouche chamber near Ra's pyramid, Abydos ("Children of the Gods") | Wall map of gate addresses; Anubis destroys Abydos in "Full Circle" 6x22 |
+| Staff weapon | Any Jaffa garrison (Chulak, motherships) | From the pilot |
+| Zat'nik'tel | Apophis's ships / Jaffa from 1x22 on | Rare before S2 |
+| Goa'uld healing device | Cimmeria (Kendra), "Thor's Hammer" 1x10; SGC acquires hers by "Thor's Chariot" 2x06 **(unverified exact hand-over)** | Needs naquadah in blood (Carter qualifies after Jolinar) |
+| Naquadah sample | Abydos mines (film); P3R-636 ("Need" 2x05) | Raw ore sent through the gate in 2x05 |
+| Heliopolis repository tablet | Heliopolis castle, P3X-972 ("The Torment of Tantalus" 1x11) | Four-race meeting place; tablet is a game invention (the canon object is the elemental "language" projector) |
+| Death Glider wreckage | Chulak (pilot), Earth orbit after 2x01 | The X-301's two gliders were recovered ~2 years before 4x12, matching the two O'Neill and Teal'c flew out of Apophis's exploding ships in 2x01 **(link inferred, unverified)** |
+| Tel'tak hyperdrive core | Any tel'tak (Tok'ra, Goa'uld traders) from 3x07 on | Plausible Age II-III salvage |
+
+**Hyperdrive origin story:** the X-301 had *no* hyperdrive (glider-derived, sublight; its recall device drags it towards Apophis's world at sublight speed). The X-302's hyperspace generator was Earth-built, reverse-engineered from studied Goa'uld craft (gliders, a tel'tak, ha'tak data) and powered by **naquadria**, the unstable naquadah variant from Kelowna ("Meridian" 5x21 **(unverified as naquadria debut)**). So a Tel'tak hyperdrive core artifact unlocking the X-302 is a fair abstraction.
+- Game use: the "Tel'tak hyperdrive core" + "naquadah sample" pair is a good prerequisite for X-302 research.
+
+### 6.6 Can the Goa'uld AI dial any address?
+
+Mostly yes. The Goa'uld used the gate network as their imperial road system for thousands of years (Ra ruled Earth and moved slaves through the gate in the film), and the Abydos cartouche chamber, a Goa'uld-era wall map, lists a vast set of addresses ("Children of the Gods" 1x01-02). Apophis clearly already held Earth's address when his Jaffa came through the SGC gate in the pilot; the show never spells out how he got it **(unverified)**, but Earth was the Goa'uld's original world (the Tau'ri, "first ones"), so the knowledge is natural. The limit: the Goa'uld did **not** know every address. Heliopolis was not on the cartouche (1x11), and the Ancient repository in "The Fifth Race" 2x15 gave Earth addresses unknown to the Goa'uld.
+- Game use: let the Goa'uld AI dial every "cartouche" (Goa'uld-known) world from the start, but lock Ancient/Asgard sites such as Heliopolis until the AI captures a relevant artifact.
+
+### 6.7 Abydonians and ambient life
+
+- **Abydonians (Nagada):** desert people in hooded robes and wraps, living in a mud-brick walled town near Ra's pyramid; under Ra they worked the naquadah mines and hauled ore, and they still keep a simple farming/herding life. Leaders and faces: Kasuf (elder), Skaara, Sha're. Long 36-hour days, two moons (RDA Lexicon). Spared by Oma Desala and ascended when Anubis destroys Abydos ("Full Circle" 6x22).
+- **Mastadge:** shaggy domestic beast of burden on Abydos, somewhere between a camel and a buffalo-horse in look; used for hauling, food and wool, with a keen nose (film). Ideal ambient herd animal and civilian cargo animal.
+- **Chulak:** temperate forest; no notable named fauna in canon **(unverified)**; use birds and small game only.
+- **Other S1-6 worlds:** horses of the Shavadai steppe ("Emancipation" 1x04 **(unverified)**), Unas on P3X-888 ("The First Ones" 4x08, a sentient species, not ambient), and the giant insect in "Bane" 2x10. Keep wildlife light; the show rarely shows animals.
+- Game use: Abydos civilians mine and lead mastadges between mine and town; mastadges flee when combat starts.
+
+### 6.8 Age-up lines (original wording)
+
+Tau'ri
+- I: "We have a gate, a handful of good people, and a lot to learn. Let's get to work."
+- II: "Area 51 says that thing we brought home can be taken apart. So take it apart."
+- III: "Ladies and gentlemen, Earth is building its own fighters now. The Goa'uld will notice."
+- IV: "She's not pretty, she's not finished, but she flies. Prometheus is ready."
+
+Goa'uld
+- I: "Kneel, Tau'ri. Your gods have returned through the chappa'ai."
+- II: "Let the pyramid ships darken their skies, so they remember who rules them."
+- III: "Sokar's legions answer to me now. Every world will hear it."
+- IV: "The System Lords will bow, or burn beneath my armada."
+
+### 6.9 Phase 2 open items
+- Hyperspace window colours for Goa'uld vs Tau'ri (no source found).
+- Exact ha'tak hull detail (pyramid core inside outer superstructure) and weapon names.
+- How Apophis knew Earth's address in the pilot.
+- BC-303 redesignation episode; naquadria first appearance; Kendra's healing device hand-over episode.
