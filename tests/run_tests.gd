@@ -79,7 +79,7 @@ func _run_all() -> void:
 		["gate", t_gate], ["iris", t_iris], ["kawoosh", t_kawoosh], ["discovery", t_discovery],
 		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
 		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
-		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ships", t_ships], ["ai_fleet", t_ai_fleet], ["save", t_save], ["ux", t_ux], ["worlds", t_worlds], ["jaffa", t_jaffa], ["tutorial", t_tutorial], ["ai_wins", t_ai_wins],
+		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ships", t_ships], ["ai_fleet", t_ai_fleet], ["save", t_save], ["ux", t_ux], ["worlds", t_worlds], ["jaffa", t_jaffa], ["teams", t_teams], ["tutorial", t_tutorial], ["ai_wins", t_ai_wins],
 	]
 	var t0: int = Time.get_ticks_msec()
 	for t: Array in tests:
@@ -1618,6 +1618,33 @@ func t_jaffa() -> void:
 
 
 ## Cimmeria (Thor's Hammer), the Nox world (no fighting, healing), Tollana (contact bonus), Heru'ur's domain.
+func t_teams() -> void:
+	fresh(false)
+	var ab: PlanetZone = z("abydos")
+	var c: Vector3 = ab.gate_pos + ab.gate_dir * 20.0
+	var taken: Dictionary = {}
+	for o: Unit in world.all_units("tauri"):
+		if o.team > 0:
+			taken[o.team] = int(taken.get(o.team, 0)) + 1
+	var free_n: int = 1
+	while taken.has(free_n):
+		free_n += 1
+	var us: Array = []
+	for i: int in 5:
+		us.append(spawn("rifleman" if i < 3 else "heavy", "tauri", "abydos", c + Vector3(float(i) * 2.0, 0, 0)))
+	var first: Unit = us[0]
+	check(first.team == free_n and first.team_name() == "SG-%d" % free_n, "a new soldier founds the lowest free team (%s)" % first.team_name())
+	check((us[1] as Unit).team == first.team and (us[3] as Unit).team == first.team, "the next three soldiers on the planet join that team")
+	check((us[4] as Unit).team != first.team and (us[4] as Unit).team > 0, "the fifth soldier starts another team: a team holds four")
+	check(world.team_members(first.team).size() == 4, "the team has four members")
+	var eng: Unit = spawn("engineer", "tauri", "abydos", c + Vector3(0, 0, 4))
+	check(eng.team == 0 and eng.team_name() == "", "engineers are not in a field team")
+	(us[1] as Unit).take_damage(9999.0, null)
+	run(1.5)
+	var repl: Unit = spawn("rifleman", "tauri", "abydos", c + Vector3(0, 0, 6))
+	check(repl.team == first.team, "a replacement fills the gap left by a fallen soldier")
+	check(SaveGame.UNIT_SKIP.has("_team_tag") and not SaveGame.UNIT_SKIP.has("team"), "the team number is saved with the unit")
+
 func t_worlds() -> void:
 	fresh(false)
 	for id: String in ["cimmeria", "nox", "tollana", "heruur"]:

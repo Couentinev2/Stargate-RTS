@@ -126,6 +126,8 @@ var build_mult: float = 1.0
 var repair_mult: float = 1.0
 var xp: float = 0.0
 var rank: int = 0
+var team: int = 0                 # Tau'ri field team number (0 = none); teams hold up to four soldiers
+var _team_tag: Label3D
 
 ## Rebuild combat stats from the unit's data, its faction's upgrades and its veterancy. Keeps the HP ratio.
 func recompute_stats() -> void:
@@ -182,6 +184,32 @@ func recompute_stats() -> void:
 
 func display_name() -> String:
 	return tier_name if tier_name != "" else str(def["name"])
+
+func team_name() -> String:
+	return "SG-%d" % team if team > 0 else ""
+
+## The team leader carries the team's tag above the head.
+func show_team_tag(on: bool) -> void:
+	if not on or team <= 0:
+		if _team_tag != null:
+			_team_tag.visible = false
+		return
+	if _team_tag == null:
+		_team_tag = Label3D.new()
+		_team_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_team_tag.no_depth_test = true
+		_team_tag.fixed_size = true
+		_team_tag.pixel_size = 0.0011
+		_team_tag.font = UiTheme.font_stencil()
+		_team_tag.font_size = 18
+		_team_tag.outline_size = 6
+		_team_tag.modulate = Color(0.75, 0.88, 1.0)
+		_team_tag.outline_modulate = Color(0.02, 0.05, 0.1, 0.9)
+		_team_tag.position = Vector3(0, 2.95, 0)
+		_team_tag.render_priority = 6
+		add_child(_team_tag)
+	_team_tag.text = team_name()
+	_team_tag.visible = true
 
 func gain_xp(amount: float) -> void:
 	if not alive or rank >= XP_RANKS.size() or worker and dmg <= 0.0:

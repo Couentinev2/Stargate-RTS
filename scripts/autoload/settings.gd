@@ -7,6 +7,7 @@ var graphics: int = 2 # 0 low, 1 medium, 2 high, 3 ultra
 var master_volume: float = 0.8
 var sfx_volume: float = 0.9
 var ambient_volume: float = 0.6
+var music_volume: float = 0.7
 var edge_pan: bool = true
 var ui_scale: float = 1.0
 var cinematic: bool = true
@@ -15,7 +16,7 @@ var worker_flee: bool = true
 var difficulty: int = 1 # 0 easy 1 normal 2 hard
 
 const PATH: String = "user://settings.cfg"
-const KEYS: Array = ["graphics", "master_volume", "sfx_volume", "ambient_volume", "edge_pan", "ui_scale", "cinematic", "iris_auto", "worker_flee", "difficulty"]
+const KEYS: Array = ["graphics", "master_volume", "sfx_volume", "ambient_volume", "music_volume", "edge_pan", "ui_scale", "cinematic", "iris_auto", "worker_flee", "difficulty"]
 
 func _ready() -> void:
 	var cf: ConfigFile = ConfigFile.new()

@@ -467,7 +467,14 @@ func _click_select(pos: Vector2, shift: bool) -> void:
 		var dbl: bool = now - _last_click_t < 350 and _last_click_type == e.type_id
 		_last_click_t = now
 		_last_click_type = e.type_id
-		if dbl and e is Unit and e.faction == FACTION:
+		if e is Unit and e.faction == FACTION and (e as Unit).team > 0 and Input.is_key_pressed(KEY_ALT):
+			# Alt+click: the soldier's whole team on this planet
+			var mates: Array = []
+			for u0: Unit in zone().units:
+				if u0.alive and u0.faction == FACTION and u0.team == (e as Unit).team:
+					mates.append(u0)
+			select(mates, shift)
+		elif dbl and e is Unit and e.faction == FACTION:
 			var same: Array = []
 			for u: Unit in zone().units:
 				if u.alive and u.faction == FACTION and u.type_id == e.type_id and cam.is_on_screen(u.position):

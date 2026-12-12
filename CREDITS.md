@@ -155,6 +155,17 @@ All Stargate-specific gear (helmets, vests, MP5s, M249, launchers, staff weapons
 
 Earlier builds used the KayKit Adventurers pack by Kay Lousberg (CC0). It was removed in graphics pass 3.
 
+## Music — OpenGameArt.org (CC0 1.0 Universal)
+
+Downloaded free (no account). Each page states CC0.
+
+| File (`assets/audio/music/`) | Title | Author | Page |
+|---|---|---|---|
+| march.ogg | Some Militaristic Tune | Spring Spring | https://opengameart.org/content/some-militaristic-tune |
+| war_theme.ogg, war_theme_2.ogg | War Theme (two versions) | Spring Spring | https://opengameart.org/content/war-theme |
+| chest_of_adventure.mp3 | Chest of Adventure | Eldritch Grim | https://opengameart.org/content/chest-of-adventure |
+| treasure_hunter.mp3 | Treasure Hunter | TAD | https://opengameart.org/content/treasure-hunter |
+
 ## Sound effects (CC0 1.0)
 
 Most sounds are still synthesised at runtime (`scripts/autoload/audio_manager.gd`). These recordings replace or add to them:

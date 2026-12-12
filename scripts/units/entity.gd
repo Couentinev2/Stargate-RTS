@@ -63,6 +63,7 @@ func take_damage(amount: float, attacker: Entity) -> void:
 	if attacker != null and is_instance_valid(attacker):
 		last_attacker = attacker
 	zone.combat_timer = 6.0
+	Audio.note_combat(zone.id)
 	zone.last_attack_pos = position
 	_update_bar()
 	if faction == "tauri" and GameState.world != null:

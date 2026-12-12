@@ -9,7 +9,7 @@ const VERSION: int = 1
 const DIR: String = "user://saves/"
 const SLOTS: Array = ["slot1", "slot2", "slot3", "autosave"]
 
-const UNIT_SKIP: Array = ["vis", "squad", "zone", "def", "selected", "_ring", "_bar", "uid"]
+const UNIT_SKIP: Array = ["vis", "squad", "zone", "def", "selected", "_ring", "_bar", "uid", "_team_tag"]
 const BUILDING_SKIP: Array = ["vis", "scaffold", "zone", "def", "selected", "_ring", "_bar", "uid", "cell", "size", "cells", "rot"]
 const ARTIFACT_SKIP: Array = ["vis", "beam", "glow", "zone", "def", "site"]
 const GS_SKIP: Array = ["world", "headless"]

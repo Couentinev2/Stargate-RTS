@@ -221,7 +221,7 @@ static func build_settings(vb: VBoxContainer, on_back: Callable) -> void:
 		if GameState.world != null:
 			GameState.world.call("apply_graphics"))
 	grid.add_child(ob)
-	for row: Array in [["Master volume", "master_volume"], ["Effects volume", "sfx_volume"], ["Ambience volume", "ambient_volume"]]:
+	for row: Array in [["Master volume", "master_volume"], ["Effects volume", "sfx_volume"], ["Ambience volume", "ambient_volume"], ["Music volume", "music_volume"]]:
 		grid.add_child(UiTheme.label(str(row[0]), 18))
 		var sl: HSlider = HSlider.new()
 		sl.min_value = 0.0

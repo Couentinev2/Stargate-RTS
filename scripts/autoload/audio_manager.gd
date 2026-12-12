@@ -26,6 +26,74 @@ func _ready() -> void:
 		_players.append(p)
 	_ambient = AudioStreamPlayer.new()
 	add_child(_ambient)
+	for i2: int in 2:
+		var mp: AudioStreamPlayer = AudioStreamPlayer.new()
+		mp.volume_db = -80.0
+		add_child(mp)
+		_music.append(mp)
+	_music_next("calm")
+
+# ------------------------------------------------------------------ music
+## CC0 orchestral tracks (see CREDITS.md). "calm" plays while building and exploring; "battle" takes over
+## when there is fighting on the planet being viewed, and hands back about 15 s after the last shot.
+const MUSIC: Dictionary = {
+	"calm": ["march.ogg", "chest_of_adventure.mp3", "treasure_hunter.mp3"],
+	"battle": ["war_theme.ogg", "war_theme_2.ogg"]}
+const MUSIC_FADE: float = 2.5
+const BATTLE_HOLD: float = 15.0
+
+var _music: Array[AudioStreamPlayer] = []
+var _music_cur: int = 0
+var _music_mood: String = ""
+var _music_idx: Dictionary = {"calm": -1, "battle": -1}
+var _combat_t: float = 0.0
+var _combat_hits: int = 0
+
+## Called when something is hit: sustained fighting on the viewed planet switches to battle music.
+func note_combat(zone_id: String) -> void:
+	if zone_id != active_zone:
+		return
+	_combat_hits += 1
+	if _combat_hits >= 4:
+		_combat_t = BATTLE_HOLD
+
+func music_mood() -> String:
+	return _music_mood
+
+func _music_next(mood: String) -> void:
+	var list: Array = MUSIC[mood]
+	_music_idx[mood] = (int(_music_idx[mood]) + 1) % list.size()
+	var path: String = "res://assets/audio/music/" + str(list[_music_idx[mood]])
+	if not ResourceLoader.exists(path):
+		return
+	var st: AudioStream = load(path)
+	_music_mood = mood
+	_music_cur = 1 - _music_cur
+	var p: AudioStreamPlayer = _music[_music_cur]
+	p.stream = st
+	p.volume_db = -80.0
+	p.play()
+
+func _process(delta: float) -> void:
+	if not enabled or _music.is_empty():
+		return
+	_combat_t = maxf(0.0, _combat_t - delta)
+	if _combat_t <= 0.0:
+		_combat_hits = 0
+	var want: String = "battle" if _combat_t > 0.0 else "calm"
+	var cur: AudioStreamPlayer = _music[_music_cur]
+	if want != _music_mood or not cur.playing:
+		_music_next(want)
+		cur = _music[_music_cur]
+	var target: float = Settings.music_volume * (0.5 if _music_mood == "calm" else 0.62)
+	for i: int in 2:
+		var p: AudioStreamPlayer = _music[i]
+		var lin: float = db_to_linear(p.volume_db)
+		var goal: float = target if i == _music_cur else 0.0
+		lin = move_toward(lin, goal, delta * maxf(target, 0.2) / MUSIC_FADE)
+		p.volume_db = linear_to_db(maxf(lin, 0.0001))
+		if i != _music_cur and lin <= 0.0002 and p.playing:
+			p.stop()
 
 func play_ui(sound: String, vol: float = 1.0) -> void:
 	_play(sound, vol, 1.0)
@@ -220,7 +288,8 @@ func _synth(sound: String) -> AudioStreamWAV:
 		"click":
 			return _make(_gen(0.05, 1300.0, 900.0, 0.4, 0.2, 0.5, 0.5, 0.002, 2.0))
 		"order":
-			return _make(_gen(0.08, 700.0, 950.0, 0.3, 0.0, 0.5, 0.5, 0.005, 1.5))
+			# a radio key-up: a short burst of static and a confirmation beep
+			return _make(_mix(_gen(0.13, 900.0, 900.0, 0.0, 0.45, 0.55, 0.55, 0.002, 0.5), _gen(0.05, 1500.0, 1500.0, 0.25, 0.0, 0.5, 0.5, 0.003, 1.2), 0.09, 0.9))
 		"error":
 			return _make(_gen(0.25, 160.0, 120.0, 0.4, 0.0, 0.1, 0.1, 0.01, 0.6, true))
 		"alert":

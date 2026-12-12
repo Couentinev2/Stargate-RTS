@@ -182,7 +182,55 @@ func spawn_unit(type: String, faction: String, z: PlanetZone, p: Vector3) -> Uni
 	z.ent_root.add_child(u)
 	u.setup(z, type, faction, z.nearest_free_pos(p) if not bool(DataDB.units[type].get("flying", false)) else p)
 	GameState.factions[faction]["pop"] = int(GameState.factions[faction]["pop"]) + u.pop
+	if faction == "tauri" and TEAM_TYPES.has(type):
+		assign_team(u)
 	return u
+
+const TEAM_TYPES: Array = ["rifleman", "heavy", "missile"]
+const TEAM_SIZE: int = 4
+var _team_t: float = 0.0
+
+## Tau'ri soldiers serve in field teams of four. A new soldier fills a short team on the same
+## planet, else founds the lowest free team number.
+func assign_team(u: Unit) -> void:
+	var count: Dictionary = {}
+	var here: Dictionary = {}
+	for o: Unit in all_units("tauri"):
+		if o != u and o.alive and o.team > 0:
+			count[o.team] = int(count.get(o.team, 0)) + 1
+			if o.zone == u.zone:
+				here[o.team] = true
+	var best: int = 0
+	for t: int in here:
+		if int(count[t]) < TEAM_SIZE and (best == 0 or t < best):
+			best = t
+	if best == 0:
+		best = 1
+		while count.has(best):
+			best += 1
+	u.team = best
+	_team_t = 0.0
+
+func team_members(team: int) -> Array:
+	var out: Array = []
+	for o: Unit in all_units("tauri"):
+		if o.alive and o.team == team:
+			out.append(o)
+	return out
+
+## Once a second: the senior member of each team (highest rank, then oldest) carries its tag.
+func _refresh_team_tags() -> void:
+	var lead: Dictionary = {}
+	var us: Array = all_units("tauri")
+	for o: Unit in us:
+		if not o.alive or o.team <= 0:
+			continue
+		var l: Unit = lead.get(o.team)
+		if l == null or o.rank > l.rank or (o.rank == l.rank and o.uid < l.uid):
+			lead[o.team] = o
+	for o2: Unit in us:
+		if o2.team > 0:
+			o2.show_team_tag(lead.get(o2.team) == o2)
 
 func place_building(type: String, faction: String, z: PlanetZone, cell: Vector2i, prebuilt: bool) -> Building:
 	var b: Building = Building.new()
@@ -327,6 +375,7 @@ func _second() -> void:
 		loss_timer = 0.0
 	_check_alliance()
 	_persuade()
+	_refresh_team_tags()
 	_world_powers()
 
 func _check_pois() -> void:

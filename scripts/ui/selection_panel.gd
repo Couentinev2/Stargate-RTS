@@ -122,7 +122,7 @@ func _status(u: Unit) -> String:
 
 func _draw_unit(u: Unit) -> void:
 	_icon(str(u.def.get("icon", "rifleman")), Rect2(8, 8, 84, 84), _fcol(u.faction))
-	_text(Vector2(104, 30), u.display_name().to_upper() + ("  " + "^".repeat(u.rank) if u.rank > 0 else ""), 26, UiTheme.YELLOW if u.faction == "tauri" else UiTheme.GOLD, UiTheme.font_stencil())
+	_text(Vector2(104, 30), (u.team_name() + "  " if u.team > 0 else "") + u.display_name().to_upper() + ("  " + "^".repeat(u.rank) if u.rank > 0 else ""), 26, UiTheme.YELLOW if u.faction == "tauri" else UiTheme.GOLD, UiTheme.font_stencil())
 	var f: float = u.hp / u.max_hp
 	_bar(Rect2(104, 40, 300, 14), f, _hp_col(f))
 	_text(Vector2(412, 53), "%d / %d" % [int(ceil(u.hp)), int(u.max_hp)], 16)
