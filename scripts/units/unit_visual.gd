@@ -3,7 +3,9 @@ extends Node3D
 ## Unit models. Infantry use rigged, animated CC0 KayKit characters (assets/characters/) recoloured per
 ## faction and tier, with procedural Stargate-specific gear attached to bones. Vehicles and gliders are procedural.
 
-const HEAD_SCALE: float = 0.66
+const HEAD_SCALE: float = 0.5
+## Taller, slimmer bodies than the stock toy proportions (applied to the model root, so joints are not sheared).
+const BODY_STRETCH: Vector3 = Vector3(0.86, 1.24, 0.86)
 const MODEL_SCALE: float = 1.12
 ## Native ground speed of the walk / run cycles at scale 1 (m/s), used to sync leg speed with movement.
 const WALK_NATIVE: float = 0.95
@@ -73,6 +75,8 @@ func build(type: String, faction: String) -> void:
 		"malp": _build_malp()
 		_: _build_rigged(type)
 	scale = Vector3.ONE * _base_scale
+	if humanoid and _model != null:
+		_model.scale = BODY_STRETCH
 	set_process(false)
 
 func _pivot(parent: Node3D, p: Vector3) -> Node3D:

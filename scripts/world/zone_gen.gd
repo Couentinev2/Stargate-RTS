@@ -6,7 +6,7 @@ const BIOMES: Dictionary = {
 	"desert": {"layers": ["sand_dunes", "sand_flat", "sandstone", "dirt_path"],
 		"tints": [Color(1.0, 0.84, 0.58), Color(0.98, 0.82, 0.6), Color(1.0, 0.88, 0.76), Color(1.25, 1.0, 0.72)], "uv": [0.085, 0.11, 0.07, 0.13]},
 	"forest": {"layers": ["grass", "forest_floor", "rock_grey", "dirt_path"],
-		"tints": [Color(0.78, 0.92, 0.6), Color(0.8, 0.75, 0.62), Color(0.9, 0.9, 0.88), Color(0.85, 0.75, 0.62)], "uv": [0.11, 0.1, 0.07, 0.12]},
+		"tints": [Color(0.7, 0.8, 0.56), Color(0.78, 0.72, 0.6), Color(0.88, 0.88, 0.86), Color(0.82, 0.72, 0.6)], "uv": [0.11, 0.1, 0.07, 0.12]},
 	"volcanic": {"layers": ["ash_ground", "volcanic_rock", "rock_wet_dark", "dirt_path"],
 		"tints": [Color(0.95, 1.0, 1.1), Color(1.5, 1.45, 1.5), Color(2.2, 1.8, 1.7), Color(0.8, 0.82, 0.9)], "uv": [0.1, 0.07, 0.08, 0.12]},
 	"storm": {"layers": ["rock_grey", "rock_wet_dark", "snow", "grass"],
@@ -188,12 +188,12 @@ static func _raw_height(z: PlanetZone, wx: float, wz: float) -> float:
 	var zz: float = wz / _k
 	match z.biome:
 		"desert":
-			var d: float = _n1.get_noise_2d(x * 0.011, zz * 0.011) * 5.5
+			var d: float = _n1.get_noise_2d(x * 0.011, zz * 0.011) * 5.5 + _n2.get_noise_2d(x * 0.004 - 90.0, zz * 0.004) * 4.0
 			d += absf(_n2.get_noise_2d(x * 0.02 + 40.0, zz * 0.008)) * 3.5
 			d += _n2.get_noise_2d(x * 0.06, zz * 0.06) * 0.35
 			return d + 1.5
 		"forest":
-			var f: float = _n1.get_noise_2d(x * 0.009, zz * 0.009) * 6.0 + _n2.get_noise_2d(x * 0.03, zz * 0.03) * 1.2 + 2.0
+			var f: float = _n1.get_noise_2d(x * 0.009, zz * 0.009) * 6.0 + _n2.get_noise_2d(x * 0.03, zz * 0.03) * 1.2 + 2.0 + _n2.get_noise_2d(x * 0.004 + 60.0, zz * 0.004) * 4.5
 			var lake: Vector3 = (z.poi["lake"] as Vector3) / _k
 			var ld: float = Vector2(x - lake.x, zz - lake.z).length()
 			f -= 9.0 * (1.0 - smoothstep(18.0, 44.0, ld))
@@ -665,8 +665,8 @@ static func make_env(biome: String) -> Dictionary:
 			e.volumetric_fog_density = 0.002
 			e.volumetric_fog_albedo = Color(0.95, 0.82, 0.62)
 			e.volumetric_fog_length = 220.0
-			e.adjustment_saturation = 1.12
-			e.adjustment_contrast = 1.06
+			e.adjustment_saturation = 0.98
+			e.adjustment_contrast = 1.08
 			p["sun_rot"] = Vector3(-42, 40, 0)
 			p["sun_color"] = Color(1.0, 0.9, 0.72)
 			p["sun_energy"] = 2.1
@@ -682,7 +682,7 @@ static func make_env(biome: String) -> Dictionary:
 			e.volumetric_fog_density = 0.0016
 			e.volumetric_fog_albedo = Color(0.82, 0.9, 0.9)
 			e.volumetric_fog_length = 200.0
-			e.adjustment_saturation = 1.18
+			e.adjustment_saturation = 0.96
 			e.adjustment_contrast = 1.1
 			p["sun_rot"] = Vector3(-38, -50, 0)
 			p["sun_color"] = Color(1.0, 0.94, 0.8)

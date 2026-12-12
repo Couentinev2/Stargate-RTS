@@ -427,11 +427,31 @@ func _build() -> void:
 	glow = Kit.omni(rig, c + Vector3(0, 0, 2.5), Color(0.35, 0.65, 1.0), 0.0, 26.0, true)
 	# plinth and steps
 	var plinth_m: Material = Kit.tmat("gate_plinth", "concrete_wall" if zone.id == "earth" else "sandstone", Color(0.6, 0.6, 0.62) if zone.id == "earth" else _plinth_tint(), 0.25)
-	Kit.box(rig, Vector3(11.0, 1.1, 3.2), Vector3(0, 0.25, -0.2), plinth_m)
-	Kit.box(rig, Vector3(7.0, 0.5, 2.2), Vector3(0, 0.05, 1.9), plinth_m)
-	for sx: float in [-4.9, 4.9]:
-		Kit.box(rig, Vector3(1.3, 2.6, 2.4), Vector3(sx, 1.2, -0.2), plinth_m)
-		Kit.box(rig, Vector3(1.5, 0.3, 2.6), Vector3(sx, 2.6, -0.2), stone)
+	if zone.id == "earth":
+		# gate-room embarkation ramp: steel deck, side rails, bolted cradle under the ring
+		var steel: Material = Kit.tmat("gate_ramp", "diamond_plate", Color(0.55, 0.57, 0.6), 0.5, 0.8, 0.7)
+		Kit.box(rig, Vector3(9.6, 0.9, 2.8), Vector3(0, 0.2, -0.2), plinth_m)
+		Kit.box(rig, Vector3(4.2, 0.12, 7.0), Vector3(0, 0.55, 3.6), steel, Vector3(-6.5, 0, 0))
+		for sx: float in [-2.1, 2.1]:
+			Kit.box(rig, Vector3(0.08, 1.0, 7.0), Vector3(sx, 1.1, 3.6), dark, Vector3(-6.5, 0, 0))
+			for k: int in 4:
+				Kit.cyl(rig, 0.04, 1.0, Vector3(sx, 0.9 - float(k) * 0.2, 1.0 + float(k) * 1.8), dark, 6)
+		for sx2: float in [-4.3, 4.3]:
+			Kit.box(rig, Vector3(1.1, 2.0, 2.2), Vector3(sx2, 1.0, -0.2), steel, Vector3(0, 0, -12.0 if sx2 < 0.0 else 12.0))
+	else:
+		# a stepped stone dais with stairs to the event horizon and raked buttresses holding the ring
+		for t: int in 3:
+			var wt: float = 12.0 - float(t) * 1.8
+			var dt: float = 5.6 - float(t) * 1.3
+			Kit.box(rig, Vector3(wt, 0.42, dt), Vector3(0, 0.05 + float(t) * 0.4, -0.2 + float(t) * 0.1), plinth_m)
+		for k2: int in 4:
+			Kit.box(rig, Vector3(4.6, 0.3, 0.7), Vector3(0, 0.12 + float(k2) * 0.28, 4.6 - float(k2) * 0.55), plinth_m)
+		for sx3: float in [-1.0, 1.0]:
+			var bp: Vector3 = Vector3(sx3 * 4.5, 1.6, -0.2)
+			Kit.box(rig, Vector3(1.2, 3.2, 2.0), bp, plinth_m, Vector3(0, 0, sx3 * 14.0))
+			Kit.box(rig, Vector3(1.5, 0.35, 2.3), bp + Vector3(sx3 * 0.35, 1.6, 0), stone, Vector3(0, 0, sx3 * 14.0))
+			# glyph band on each buttress
+			Kit.box(rig, Vector3(0.9, 0.18, 0.05), bp + Vector3(0, 0.4, 1.02), glyph_m, Vector3(0, 0, sx3 * 14.0))
 	# ground warning marker over the kawoosh zone
 	var mq: QuadMesh = QuadMesh.new()
 	mq.size = Vector2(6.4, 8.0)

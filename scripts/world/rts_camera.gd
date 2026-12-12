@@ -2,8 +2,8 @@ class_name RtsCamera
 extends Node3D
 ## AoE-style camera rig bound to the active planet. Also owns the fog-of-war overlay quad.
 
-const PITCH_CLOSE: float = 30.0
-const PITCH_FAR: float = 56.0
+const PITCH_CLOSE: float = 24.0
+const PITCH_FAR: float = 50.0
 const DIST_MIN: float = 9.0
 const DIST_MAX: float = 110.0
 const PAN_ACCEL: float = 9.0
@@ -13,10 +13,10 @@ var zone: PlanetZone
 var camera: Camera3D
 var focus: Vector3 = Vector3.ZERO      # zone-local
 var yaw: float = 0.0
-var dist: float = 48.0
+var dist: float = 40.0
 var _t_focus: Vector3 = Vector3.ZERO
 var _t_yaw: float = 0.0
-var _t_dist: float = 48.0
+var _t_dist: float = 40.0
 var _saved: Dictionary = {}
 var fog_quad: MeshInstance3D
 var fog_mat: ShaderMaterial
