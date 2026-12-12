@@ -268,8 +268,9 @@ func order_pickup(a: Node3D, queue: bool = false) -> void:
 func order_deliver(queue: bool = false) -> void:
 	give({"type": "deliver"}, queue)
 
+## Any foot soldier can cut a wreck free and carry it home; only engineers build.
 func order_salvage(a: Node3D, queue: bool = false) -> void:
-	if worker:
+	if can_carry():
 		give({"type": "salvage", "a": a}, queue)
 
 func stun(t: float) -> void:

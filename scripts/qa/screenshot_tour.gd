@@ -104,7 +104,7 @@ func _units_test() -> void:
 		var t: String = types[i]
 		var fac: String = "goauld" if t in ["slave", "jaffa", "serpent"] else "tauri"
 		var u: Unit = w.spawn_unit(t, fac, z, c + Vector3(float(i) * 2.6 - 9.0, 0, 0))
-		u.heading = PI
+		u.heading = 0.0
 		u.stance = Unit.STANCE_HOLD_FIRE
 		us.append(u)
 	await _wait(30)
@@ -120,14 +120,20 @@ func _units_test() -> void:
 	for u: Unit in us:
 		u.order_move(u.position + Vector3(0, 0, 14))
 	await _wait(25)
-	_cam(c + Vector3(0, 0, 9), 15.0, 90.0)
+	var mid0: Vector3 = Vector3.ZERO
+	for u: Unit in us:
+		mid0 += u.position / float(us.size())
+	_cam(mid0, 15.0, 90.0)
 	await _wait(5)
 	await _save("dev_units_run")
 	for u: Unit in us:
 		if u.vis != null:
 			u.vis.set_tier(3)
 	await _wait(40)
-	_cam(c + Vector3(0, 0, 14), 13.0, 200.0)
+	var mid: Vector3 = Vector3.ZERO
+	for u: Unit in us:
+		mid += u.position / float(us.size())
+	_cam(mid, 15.0, 180.0)
 	await _wait(25)
 	await _save("dev_units_tier3")
 
@@ -309,7 +315,7 @@ func _lines_test() -> void:
 		var u: Unit = w.spawn_unit(t, "tauri", ab, c + Vector3(float(i) * 2.2 - 3.0, 0, 0))
 		u.rank = i % 4
 		u.recompute_stats()
-		u.heading = PI
+		u.heading = 0.0
 		i += 1
 	i = 0
 	for t: String in ["jaffa", "jaffa", "serpent", "serpent"]:
@@ -755,6 +761,66 @@ func _input_test() -> void:
 		await _wait(4)
 	_report(found_g1 and c.selection.size() == army_n, "clicking the group's number selects it again (%d)" % c.selection.size())
 	await _save("input_group_bar")
+	# context action cursor: an engineer over a resource shows "Gather", over an enemy "Attack"
+	var ez: PlanetZone = w.active_zone
+	var wk: Unit = null
+	for u9: Unit in ez.units:
+		if u9.alive and u9.faction == "tauri" and u9.worker:
+			wk = u9
+	var rn: ResourceNode = null
+	for r9: ResourceNode in ez.resources:
+		if r9.alive and (rn == null or r9.position.distance_to(wk.position) < rn.position.distance_to(wk.position)):
+			rn = r9
+	if wk != null and rn != null:
+		c.select([wk])
+		w.cam.focus_on(rn.position)
+		await _wait(6)
+		var rp: Vector2 = w.cam.to_screen(rn.position)
+		_move(rp)
+		await _wait(8)
+		_report(str(c.hover_action.get("text", "")).begins_with("Gather"), "an engineer over a resource shows the gather action (%s)" % str(c.hover_action))
+		await _save("input_action_cursor")
+		# away from the rock the engineer is mining, so the cursor ray meets the Jaffa and not the rock
+		var away: Vector3 = Vector3(wk.position.x - rn.position.x, 0, wk.position.z - rn.position.z).normalized()
+		var foe: Unit = w.spawn_unit("jaffa", "goauld", ez, wk.position + away * 7.0)
+		foe.stance = Unit.STANCE_HOLD_FIRE
+		foe.order_stop()
+		w.cam.focus_on(foe.position)
+		# the camera eases to the target: keep the cursor on the Jaffa until it settles
+		for _i: int in 40:
+			_move(w.cam.to_screen(foe.position + Vector3(0, 1.2, 0)))
+			await _wait(1)
+			if str(c.hover_action.get("icon", "")) == "attack":
+				break
+		_report(str(c.hover_action.get("icon", "")) == "attack", "over an enemy the cursor shows the attack action (%s)" % str(c.hover_action))
+		foe.queue_free()
+		ez.units.erase(foe)
+	# double-click on a building selects every building of that type on screen, and training spreads over them
+	var bars: Array = []
+	var abz: PlanetZone = w.zones["abydos"]
+	w.set_active_zone("abydos")
+	await _wait(6)
+	for k7: int in 2:
+		var nb: Building = w.place_near("barracks", "tauri", abz, abz.gate_pos + abz.gate_dir * 26.0 + Vector3(float(k7) * 12.0 - 6.0, 0, 0), true)
+		if nb != null:
+			bars.append(nb)
+	c.clear_selection()
+	w.cam.focus_on(((bars[0] as Building).position + (bars[-1] as Building).position) * 0.5)
+	await _wait(8)
+	var bp: Vector2 = w.cam.to_screen((bars[0] as Building).position)
+	_move(bp)
+	for k9: int in 2:
+		_click(bp, MOUSE_BUTTON_LEFT, true)
+		await _wait(1)
+		_click(bp, MOUSE_BUTTON_LEFT, false)
+		await _wait(2)
+	_report(c.building_group().size() >= 2, "double-clicking a barracks selects every barracks on screen (%d)" % c.building_group().size())
+	GameState.factions["tauri"]["res"] = {"supplies": 9999.0, "materials": 9999.0, "naquadah": 999.0}
+	for k8: int in 4:
+		c.train_in_group("rifleman")
+	var q0: int = (bars[0] as Building).queue_len()
+	var q1: int = (bars[1] as Building).queue_len()
+	_report(q0 >= 1 and q1 >= 1, "training with several barracks selected spreads the queue (%d / %d)" % [q0, q1])
 
 ## M9 screens: objectives box, tech tree (both sides), economy overview, save menu, game speed, then a save/load round trip in the real game.
 func _ux_test() -> void:
@@ -1052,8 +1118,10 @@ func _gallery() -> void:
 	await _wait(10)
 	var sets: Array = [["abydos", "tauri", ["fob", "barracks", "quarters", "supply_depot", "armory", "research_lab", "mg_nest", "naq_mine", "plasma_turret"]],
 		["chulak", "goauld", ["garrison", "training_grounds", "slave_quarters", "storehouse", "glider_pad", "staff_cannon", "goauld_mine", "sky_cannon"]],
-		["tollan", "tauri", ["jaffa_camp", "infirmary", "naq_mine"]]]
+		["tollan", "tauri", ["jaffa_camp", "infirmary", "naq_mine"]],
+		["heliopolis", "tauri", ["requisitions", "fabrication", "naq_generator", "research_complex", "barracks", "armory"]]]
 	GameState.flags["freed_tollan"] = true
+	var seen_fac: Dictionary = {}
 	for st: Array in sets:
 		var z: PlanetZone = w.zones[st[0]]
 		z.reveal_all = true
@@ -1069,7 +1137,7 @@ func _gallery() -> void:
 			x += float(sz[0]) + 3.0
 		w.set_active_zone(st[0])
 		await _wait(20)
-		var k: int = 0
+		var k: int = int(seen_fac.get(st[1], 0))
 		for i: int in range(0, placed.size(), 3):
 			var c: Vector3 = Vector3.ZERO
 			var cnt: int = 0
@@ -1080,7 +1148,10 @@ func _gallery() -> void:
 			await _wait(30)
 			await _save("gal_%s_%d" % [st[1], k])
 			k += 1
+		seen_fac[st[1]] = k
 	var pal: Building = w.zones["chulak"].command_building("goauld")
+	w.set_active_zone("chulak")
+	await _wait(10)
 	_cam(pal.position + Vector3(0, 0, 4), 42.0, -25.0)
 	await _wait(30)
 	await _save("gal_goauld_palace")

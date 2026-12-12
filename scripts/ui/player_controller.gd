@@ -59,6 +59,110 @@ func setup(w: World) -> void:
 func zone() -> PlanetZone:
 	return world.active_zone
 
+# ------------------------------------------------------------------ context action cursor
+
+var _act_layer: CanvasLayer
+var _act_icon: TextureRect
+var _act_label: Label
+var _act_frame: int = 0
+## The action a right-click would give right now: {"icon", "text"} or {} (QA reads it).
+var hover_action: Dictionary = {}
+
+func _ensure_action_cursor() -> void:
+	if _act_layer != null:
+		return
+	_act_layer = CanvasLayer.new()
+	_act_layer.layer = 90
+	add_child(_act_layer)
+	var bg: PanelContainer = PanelContainer.new()
+	bg.name = "ActionBadge"
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.add_theme_stylebox_override("panel", UiTheme.box(Color(0.05, 0.07, 0.1, 0.82), UiTheme.YELLOW, 1, 4, 4))
+	_act_layer.add_child(bg)
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_theme_constant_override("separation", 5)
+	bg.add_child(hb)
+	_act_icon = TextureRect.new()
+	_act_icon.custom_minimum_size = Vector2(26, 26)
+	_act_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_act_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_act_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(_act_icon)
+	_act_label = Label.new()
+	_act_label.add_theme_font_size_override("font_size", 15)
+	_act_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.8))
+	_act_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(_act_label)
+	bg.visible = false
+
+## What a right-click on the thing under the cursor would do for the current selection (mirrors _context_order).
+func action_at(screen: Vector2) -> Dictionary:
+	if mode != "normal" or selection.is_empty():
+		return {}
+	var t: Node3D = pick(screen)
+	var us: Array = own_units()
+	if us.is_empty():
+		var b: Building = command_building()
+		if b != null and b.faction == FACTION and b.def.has("trains") and b.built:
+			if t is ResourceNode:
+				return {"icon": _res_icon(t as ResourceNode), "text": "Rally: gather"}
+			return {"icon": "rally", "text": "Set rally point"}
+		return {}
+	var workers: bool = us.any(func(u: Unit) -> bool: return u.worker)
+	if t is Stargate:
+		return {"icon": "dial", "text": "Go through the Stargate"}
+	if t is Artifact:
+		var art: Artifact = t
+		if art.wreck and us.any(func(u: Unit) -> bool: return u.can_carry()):
+			return {"icon": "artifact", "text": "Salvage the wreck"}
+		if not art.wreck and art.carrier == null and us.any(func(u: Unit) -> bool: return u.can_carry() and u.carrying == null):
+			return {"icon": "artifact", "text": "Pick up"}
+	if t is ResourceNode and workers and Unit.can_gather(t, zone()):
+		return {"icon": _res_icon(t as ResourceNode), "text": "Gather %s" % (t as ResourceNode).kind}
+	if t is Building:
+		var b2: Building = t
+		if b2.faction == FACTION or b2.dropoff_allied:
+			if b2.def.get("research", false) and b2.faction == FACTION and us.any(func(u: Unit) -> bool: return u.carrying != null):
+				return {"icon": "lab", "text": "Deliver artifact"}
+			if workers and b2.faction == FACTION:
+				if not b2.built:
+					return {"icon": "build", "text": "Build"}
+				if b2.hp < b2.max_hp:
+					return {"icon": "repair", "text": "Repair"}
+				if b2.staff_slots() > 0:
+					return {"icon": "worker", "text": "Work here"}
+		elif b2.faction != "neutral" and b2.attackable:
+			return {"icon": "attack", "text": "Attack"}
+	if t is Unit and (t as Unit).faction != FACTION and (t as Unit).faction != "neutral":
+		return {"icon": "attack", "text": "Attack"}
+	return {}
+
+static func _res_icon(r: ResourceNode) -> String:
+	match r.kind:
+		"naquadah": return "naquadah"
+		"supplies": return "supplies"
+		_: return "materials"
+
+func _update_action_cursor() -> void:
+	_ensure_action_cursor()
+	var bg: Control = _act_icon.get_parent().get_parent()
+	if world.paused or GameState.over or ui_block or cam.in_cinematic() or dragging:
+		bg.visible = false
+		hover_action = {}
+		return
+	var mp: Vector2 = mouse_pos()
+	# picking walks every unit: refresh every 3rd frame, follow the mouse every frame
+	_act_frame += 1
+	if _act_frame % 3 == 0:
+		hover_action = action_at(mp)
+		if not hover_action.is_empty():
+			_act_icon.texture = Kit.icon(str(hover_action["icon"]))
+			_act_label.text = str(hover_action["text"])
+	bg.visible = not hover_action.is_empty() and not (get_viewport().gui_get_hovered_control() != null)
+	bg.position = mp + Vector2(18, 14)
+	bg.reset_size()
+
 func _on_zone_changed(_id: String) -> void:
 	cancel_mode()
 	# keep only what is on the new planet selected
@@ -207,6 +311,40 @@ func single_building() -> Building:
 		return selection[0]
 	return null
 
+## Several of our own buildings of one type (double-click selects them): returned in selection order.
+func building_group() -> Array:
+	if selection.is_empty() or not (selection[0] is Building):
+		return []
+	var t: String = (selection[0] as Building).type_id
+	for e: Entity in selection:
+		if not (e is Building) or e.type_id != t or e.faction != FACTION:
+			return []
+	return selection.duplicate()
+
+## The building whose commands the panel shows: the single selection, or the first of a same-type group.
+func command_building() -> Building:
+	var b: Building = single_building()
+	if b != null:
+		return b
+	var grp: Array = building_group()
+	return grp[0] if not grp.is_empty() else null
+
+## Train one unit across the selected buildings of a type: it goes to the built one with the shortest queue.
+## Returns "" or the last refusal when none could take it.
+func train_in_group(id: String) -> String:
+	var grp: Array = building_group()
+	if grp.is_empty():
+		var b: Building = single_building()
+		return b.queue_unit(id) if b != null else "Nothing selected"
+	var cands: Array = grp.filter(func(x: Building) -> bool: return x.alive and x.built)
+	cands.sort_custom(func(a1: Building, b1: Building) -> bool: return a1.queue_len() < b1.queue_len())
+	var err: String = "Nothing selected"
+	for bb: Building in cands:
+		err = bb.queue_unit(id)
+		if err == "":
+			return ""
+	return err
+
 ## What is under the cursor: a unit, building, resource node, or the gate (returned as the Stargate node).
 func pick(screen: Vector2) -> Node3D:
 	var z: PlanetZone = zone()
@@ -335,6 +473,18 @@ func _click_select(pos: Vector2, shift: bool) -> void:
 				if u.alive and u.faction == FACTION and u.type_id == e.type_id and cam.is_on_screen(u.position):
 					same.append(u)
 			select(same, shift)
+		elif dbl and e is Building and e.faction == FACTION:
+			# like units: every building of that type on screen
+			var same_b: Array = []
+			for bb: Building in zone().buildings:
+				if bb.alive and bb.faction == FACTION and bb.type_id == e.type_id and cam.is_on_screen(bb.position):
+					same_b.append(bb)
+			if not same_b.has(e):
+				same_b.push_front(e)
+			else:
+				same_b.erase(e)
+				same_b.push_front(e)
+			select(same_b, shift)
 		elif shift and e.faction == FACTION and e is Unit and (selection.is_empty() or selection[0] is Unit):
 			if selection.has(e):
 				selection.erase(e)
@@ -503,12 +653,14 @@ func _context_order(screen: Vector2, shift: bool) -> void:
 	var t: Node3D = pick(screen)
 	var us: Array = own_units()
 	if us.is_empty():
-		# rally point for production buildings
-		var b: Building = single_building()
+		# rally point for production buildings (every selected one of a group)
+		var b: Building = command_building()
 		if b != null and b.faction == FACTION and (b.def.has("trains")):
-			b.rally = g
-			b.rally_set = true
-			b.rally_gather = t if t is ResourceNode else null
+			var rb: Array = building_group() if single_building() == null else [b]
+			for r: Building in rb:
+				r.rally = g
+				r.rally_set = true
+				r.rally_gather = t if t is ResourceNode else null
 			_ping(g, Color(0.3, 0.7, 1.0))
 			Audio.play_ui("order", 0.4)
 		return
@@ -532,7 +684,7 @@ func _context_order(screen: Vector2, shift: bool) -> void:
 		if art.wreck:
 			var sal: bool = false
 			for u: Unit in us:
-				if u.worker:
+				if u.can_carry():
 					u.order_salvage(art, shift)
 					sal = true
 			if sal:
@@ -699,6 +851,7 @@ func _process(delta: float) -> void:
 	if world == null or world.active_zone == null:
 		return
 	_prune()
+	_update_action_cursor()
 	if _marker_t > 0.0:
 		_marker_t -= delta
 		marker.scale = Vector3.ONE * (0.6 + _marker_t * 1.6)
@@ -880,14 +1033,14 @@ func get_commands() -> Array:
 					if is_instance_valid(u) and u.alive:
 						u.order_gate(dest)), z.gate != null))
 	else:
-		var b: Building = single_building()
+		var b: Building = command_building()
 		if b != null and b.faction == FACTION and b.built:
 			for id: String in b.def.get("trains", []):
 				var ud: Dictionary = DataDB.units[id]
 				var u_ok: bool = GameState.age(FACTION) >= int(ud.get("age", 1))
 				var u_note: String = "" if u_ok else "\n(Requires Age %s)" % GameState.AGE_ROMAN[int(ud.get("age", 1))]
 				out.append(_cmd("t_" + id, str(ud["name"]), str(ud["icon"]), str(ud["hotkey"]), "%s\nHP %d  Damage %d  Range %d  Pop %d%s" % [str(ud["desc"]), int(ud["hp"]), int(ud["damage"]), int(ud["range"]), int(ud["pop"]), u_note], func() -> void:
-					var err: String = b.queue_unit(id)
+					var err: String = train_in_group(id)
 					if err != "":
 						EventBus.alert.emit(err, "error", "", Vector3.ZERO)
 						Audio.play_ui("error"), u_ok, false, ud["cost"]))

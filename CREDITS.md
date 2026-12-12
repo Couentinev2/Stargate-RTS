@@ -140,10 +140,20 @@ Modifications: black background square removed, glyph filled white (`#fff`), fil
 | delete.svg | delapouite/trash-can | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/trash-can.svg | CC BY 3.0 |
 | idle.svg | delapouite/night-sleep | Delapouite | https://github.com/game-icons/icons/blob/master/delapouite/night-sleep.svg | CC BY 3.0 |
 
-## Characters — KayKit Adventurers Character Pack 1.0 by Kay Lousberg (CC0 1.0)
+## Characters and props — Quaternius (CC0 1.0 Universal)
 
-Source: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 (also https://kaylousberg.itch.io/kaykit-adventurers). Licence text: `assets/characters/KAYKIT_LICENSE.txt`.
-Used: `Knight.glb`, `Barbarian.glb`, `Rogue.glb`, `Rogue_Hooded.glb` (rig and animations) and their palette textures. The faction/tier colour variants in `assets/characters/tex/` are generated from those palettes by `tools/gen_char_textures.py`. All Stargate-specific gear (helmets, rifles, staff weapons, serpent helmets) is procedural.
+Downloaded free (no account) from https://quaternius.itch.io. Licence: CC0 1.0, stated in each pack's `License.txt` / `License_Standard.txt`. Textures were downscaled to 1024 px.
+
+| Pack | Page | Used |
+|---|---|---|
+| Universal Base Characters (Standard) | https://quaternius.itch.io/universal-base-characters | `Superhero_Male_FullBody` (head, hands, eyes, brows and the 65-bone skeleton), light/dark skin textures, hairstyles `Hair_Buzzed`, `Hair_SimpleParted`, `Hair_Beard`, `Eyebrows_Regular` |
+| Universal Animation Library (Standard) | https://quaternius.itch.io/universal-animation-library | `UAL1_Standard.glb`: idle, walk, jog, pistol aim/shoot, sword idle, fixing, interact, death |
+| Modular Character Outfits – Fantasy (Standard) | https://quaternius.itch.io/modular-character-outfits-fantasy | `Male_Ranger` and `Male_Peasant` outfits. `shaders/outfit.gdshader` recolours them into SG-1 fatigues, Jaffa armour and Abydonian robes |
+| Sci-Fi Essentials Kit (Standard) | https://quaternius.itch.io/sci-fi-essentials-kit | crates, tarp crates, barrels, ammo cases, locker, satellite dish (`assets/models/sfe/`) around Tau'ri buildings |
+
+All Stargate-specific gear (helmets, vests, MP5s, M249, launchers, staff weapons, Jaffa armour, serpent and Horus helmets) is procedural.
+
+Earlier builds used the KayKit Adventurers pack by Kay Lousberg (CC0). It was removed in graphics pass 3.
 
 ## Sound effects (CC0 1.0)
 

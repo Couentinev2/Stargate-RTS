@@ -150,7 +150,81 @@ static func _mi(parent: Node3D, mesh: Mesh, m: Material, pos: Vector3, scl: Vect
 	return mi
 
 static func box(parent: Node3D, size: Vector3, pos: Vector3, m: Material, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
-	return _mi(parent, _box_mesh(), m, pos, size, rot_deg)
+	var mn: float = minf(size.x, minf(size.y, size.z))
+	if mn < 0.12 or not bevel_enabled:
+		return _mi(parent, _box_mesh(), m, pos, size, rot_deg)
+	return _mi(parent, bevel_box_mesh(size), m, pos, Vector3.ONE, rot_deg)
+
+## Boxes get chamfered edges so their silhouettes catch the light instead of reading as raw cubes.
+static var bevel_enabled: bool = true
+
+## Box of the given size with 45-degree chamfers on every edge (bevel scales with the box, capped at 8 cm).
+static func bevel_box_mesh(size: Vector3) -> Mesh:
+	var key: String = "bb_%.2f_%.2f_%.2f" % [size.x, size.y, size.z]
+	if _meshes.has(key):
+		return _meshes[key]
+	var b: float = clampf(minf(size.x, minf(size.y, size.z)) * 0.08, 0.012, 0.08)
+	var h: Vector3 = size * 0.5
+	var i: Vector3 = h - Vector3(b, b, b)
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ax: Array = [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
+	# faces
+	for a: int in 3:
+		var u: int = (a + 1) % 3
+		var v: int = (a + 2) % 3
+		for sa: float in [-1.0, 1.0]:
+			var n: Vector3 = ax[a] * sa
+			var q: Array = []
+			for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var p: Vector3 = ax[a] * sa * h[a] + ax[u] * c.x * i[u] + ax[v] * c.y * i[v]
+				q.append(p)
+			_quad(st, q, n, size)
+	# edges
+	for a2: int in 3:
+		var c2: int = (a2 + 1) % 3
+		var d: int = (a2 + 2) % 3
+		for sa2: float in [-1.0, 1.0]:
+			for sc: float in [-1.0, 1.0]:
+				var n2: Vector3 = (ax[a2] * sa2 + ax[c2] * sc).normalized()
+				var p1: Vector3 = ax[a2] * sa2 * h[a2] + ax[c2] * sc * i[c2]
+				var p2: Vector3 = ax[a2] * sa2 * i[a2] + ax[c2] * sc * h[c2]
+				_quad(st, [p1 - ax[d] * i[d], p1 + ax[d] * i[d], p2 + ax[d] * i[d], p2 - ax[d] * i[d]], n2, size)
+	# corners
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				var n3: Vector3 = Vector3(sx, sy, sz).normalized()
+				_tri(st, [Vector3(sx * h.x, sy * i.y, sz * i.z), Vector3(sx * i.x, sy * h.y, sz * i.z), Vector3(sx * i.x, sy * i.y, sz * h.z)], n3, size)
+	var mesh: Mesh = st.commit()
+	_meshes[key] = mesh
+	return mesh
+
+static func _uv(p: Vector3, n: Vector3, size: Vector3) -> Vector2:
+	var an: Vector3 = n.abs()
+	if an.x >= an.y and an.x >= an.z:
+		return Vector2(p.z / size.z + 0.5, 0.5 - p.y / size.y)
+	if an.y >= an.z:
+		return Vector2(p.x / size.x + 0.5, p.z / size.z + 0.5)
+	return Vector2(p.x / size.x + 0.5, 0.5 - p.y / size.y)
+
+## Emit a triangle with Godot's front-face winding for normal n.
+static func _tri(st: SurfaceTool, pts: Array, n: Vector3, size: Vector3) -> void:
+	var a: Vector3 = pts[0]
+	var b: Vector3 = pts[1]
+	var c: Vector3 = pts[2]
+	if (b - a).cross(c - a).dot(n) > 0.0:
+		var t: Vector3 = b
+		b = c
+		c = t
+	for p: Vector3 in [a, b, c]:
+		st.set_normal(n)
+		st.set_uv(_uv(p, n, size))
+		st.add_vertex(p)
+
+static func _quad(st: SurfaceTool, q: Array, n: Vector3, size: Vector3) -> void:
+	_tri(st, [q[0], q[1], q[2]], n, size)
+	_tri(st, [q[0], q[2], q[3]], n, size)
 
 static func sphere(parent: Node3D, radius: float, pos: Vector3, m: Material, squash: Vector3 = Vector3.ONE) -> MeshInstance3D:
 	return _mi(parent, _sphere_mesh(), m, pos, squash * radius * 2.0, Vector3.ZERO)

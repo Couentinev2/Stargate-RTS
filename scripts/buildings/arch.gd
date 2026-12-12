@@ -268,8 +268,41 @@ static func build(n: Node3D, type: String, w: float, d: float) -> bool:
 		"plasma_turret": _plasma_turret(n, w, d)
 		"sky_cannon": _sky_cannon(n, w, d)
 		"infirmary": _infirmary(n, w, d)
+		"sgc_command": _sgc_command(n, w, d)
+		"requisitions": _requisitions(n, w, d)
+		"fabrication": _fabrication(n, w, d)
+		"naq_generator": _naq_generator(n, w, d)
+		"research_complex": _research_complex(n, w, d)
 		_: return false
+	_dress(n, type, w, d)
 	return true
+
+## Extra CC0 sci-fi props (crates, ammo cases, barrels, lockers) around the Tau'ri buildings.
+static func _dress(n: Node3D, type: String, w: float, d: float) -> void:
+	var fx: float = w * 0.5
+	var fz: float = d * 0.5
+	match type:
+		"armory":
+			sfe(n, "Prop_Ammo", Vector3(-fx + 1.0, 0.12, fz - 0.6), 15.0, 0.8)
+			sfe(n, "Prop_Ammo_Closed", Vector3(-fx + 1.0, 0.45, fz - 0.6), 25.0, 0.8)
+			sfe(n, "Prop_Ammo_Closed", Vector3(fx - 1.2, 0.12, fz - 0.7), -30.0, 0.8)
+			sfe(n, "Prop_Locker", Vector3(fx - 0.5, 0.12, 0.6), -90.0, 0.75)
+		"supply_depot":
+			sfe(n, "Prop_Crate_Tarp_Large", Vector3(-fx + 1.4, 0.1, fz - 0.9), 90.0, 0.5)
+			sfe(n, "Prop_Barrel1", Vector3(fx - 0.6, 0.1, fz - 0.5), 0.0, 0.7)
+			sfe(n, "Prop_Barrel1", Vector3(fx - 1.2, 0.1, fz - 0.45), 40.0, 0.7)
+		"fob":
+			sfe(n, "Prop_Crate_Tarp", Vector3(-fx + 1.1, 0.12, -fz + 1.0), 20.0, 0.5)
+			sfe(n, "Prop_Ammo_Closed", Vector3(fx - 1.0, 0.12, -fz + 0.9), 70.0, 0.8)
+			sfe(n, "Prop_Barrel2_Closed", Vector3(fx - 0.8, 0.12, fz - 0.8), 0.0, 0.8)
+		"barracks":
+			sfe(n, "Prop_Locker", Vector3(fx - 0.5, 0.1, fz - 0.6), 180.0, 0.7)
+			sfe(n, "Prop_Ammo_Closed", Vector3(-fx + 0.8, 0.1, fz - 0.6), 10.0, 0.75)
+		"quarters":
+			sfe(n, "Prop_Crate", Vector3(fx - 0.7, 0.1, fz - 0.6), 25.0, 0.38)
+		"research_lab":
+			sfe(n, "Prop_Locker", Vector3(-fx + 0.5, 0.1, fz - 0.5), 180.0, 0.7)
+			sfe(n, "Prop_Crate", Vector3(fx - 0.6, 0.1, fz - 0.5), -15.0, 0.38)
 
 # ---- Tau'ri
 
@@ -729,3 +762,210 @@ static func _infirmary(n: Node3D, w: float, d: float) -> void:
 			Kit.box(n, Vector3(0.5, 0.35, 0.05), sp + Vector3(0, -0.17, sz), BV._dark())
 	Kit.box(n, Vector3(0.9, 0.8, 0.6), Vector3(-w * 0.5 + 0.8, 0.4, d * 0.5 - 0.6), BV._olive())
 	Kit.omni(n, Vector3(0, 2.2, d * 0.5), Color(1.0, 0.95, 0.85), 1.2, 7.0)
+
+
+# ---- graphics pass 3: CC0 Quaternius sci-fi props and the remaining Tau'ri buildings
+
+static var _sfe_scenes: Dictionary = {}
+
+## Instance a CC0 Quaternius Sci-Fi Essentials prop (assets/models/sfe), metres, rotated about y.
+static func sfe(n: Node3D, id: String, pos: Vector3, rot_deg: float = 0.0, s: float = 1.0) -> Node3D:
+	if not _sfe_scenes.has(id):
+		_sfe_scenes[id] = load("res://assets/models/sfe/%s.gltf" % id)
+	var ps: PackedScene = _sfe_scenes[id]
+	if ps == null:
+		return null
+	var inst: Node3D = ps.instantiate()
+	inst.position = pos
+	inst.rotation_degrees.y = rot_deg
+	inst.scale = Vector3.ONE * s
+	n.add_child(inst)
+	return inst
+
+static func _hazard_strip(n: Node3D, c: Vector3, length: float, along_x: bool, h: float = 0.06) -> void:
+	var yel: Material = BuildingVisuals._yellow()
+	var blk: Material = BuildingVisuals._dark()
+	var k: int = maxi(2, int(length / 0.5))
+	for i: int in k:
+		var o: float = -length * 0.5 + (float(i) + 0.5) * length / float(k)
+		var sz: Vector3 = Vector3(length / float(k), h, 0.18) if along_x else Vector3(0.18, h, length / float(k))
+		Kit.box(n, sz, c + (Vector3(o, 0, 0) if along_x else Vector3(0, 0, o)), yel if i % 2 == 0 else blk)
+
+## Window band: dark frame, lit glass panes split by mullions.
+static func _window_band(n: Node3D, c: Vector3, width: float, h: float, panes: int, glass: Material) -> void:
+	Kit.box(n, Vector3(width + 0.2, h + 0.2, 0.12), c, BuildingVisuals._dark())
+	Kit.box(n, Vector3(width, h, 0.06), c + Vector3(0, 0, 0.05), glass)
+	for i: int in panes + 1:
+		var x: float = -width * 0.5 + float(i) * width / float(panes)
+		Kit.box(n, Vector3(0.07, h, 0.1), c + Vector3(x, 0, 0.07), BuildingVisuals._steel())
+	Kit.box(n, Vector3(width + 0.3, 0.1, 0.3), c + Vector3(0, -h * 0.5 - 0.1, 0.12), BuildingVisuals._conc())
+
+static func _blast_door(n: Node3D, c: Vector3, w: float, h: float) -> void:
+	Kit.box(n, Vector3(w + 0.5, h + 0.35, 0.2), c + Vector3(0, h * 0.5, 0), BuildingVisuals._dark())
+	Kit.box(n, Vector3(w * 0.5 - 0.03, h, 0.14), c + Vector3(-w * 0.25, h * 0.5, 0.1), BuildingVisuals._steel())
+	Kit.box(n, Vector3(w * 0.5 - 0.03, h, 0.14), c + Vector3(w * 0.25, h * 0.5, 0.1), BuildingVisuals._steel())
+	for y: float in [h * 0.3, h * 0.7]:
+		Kit.box(n, Vector3(w, 0.08, 0.04), c + Vector3(0, y, 0.18), BuildingVisuals._dark())
+	_hazard_strip(n, c + Vector3(0, h + 0.1, 0.12), w + 0.4, true, 0.16)
+
+## HVAC unit with a fan grille.
+static func _hvac(n: Node3D, p: Vector3) -> void:
+	Kit.box(n, Vector3(1.2, 0.6, 0.9), p + Vector3(0, 0.3, 0), BuildingVisuals._steel())
+	Kit.cyl(n, 0.32, 0.04, p + Vector3(0, 0.62, 0), BuildingVisuals._dark(), 16)
+	Kit.box(n, Vector3(0.62, 0.02, 0.05), p + Vector3(0, 0.65, 0), BuildingVisuals._steel())
+
+## SGC Command: the control-room block overlooking the gate room. Concrete base storey with a blast
+## door and the SGC emblem, the angled control-room window above, roof plant and a dish.
+static func _sgc_command(n: Node3D, w: float, d: float) -> void:
+	var BV := BuildingVisuals
+	var conc: Material = BV._conc()
+	Kit.box(n, Vector3(w, 0.35, d), Vector3(0, 0.08, 0), BV._slab())
+	var fz: float = d * 0.5 - 0.9
+	# lower storey
+	Kit.box(n, Vector3(w - 0.6, 3.0, d - 1.4), Vector3(0, 1.75, -0.45), conc)
+	# pilasters
+	for i: int in 5:
+		var x: float = -w * 0.5 + 0.5 + float(i) * (w - 1.0) / 4.0
+		Kit.box(n, Vector3(0.4, 3.1, 0.3), Vector3(x, 1.8, fz + 0.05), conc)
+	_blast_door(n, Vector3(-w * 0.5 + 1.9, 0.25, fz + 0.1), 1.6, 2.2)
+	# SGC emblem: blue disc, gold ring, a stylised gate
+	var em: Node3D = _grp(n, Vector3(w * 0.12, 2.0, fz + 0.12))
+	Kit.cyl(em, 0.55, 0.06, Vector3.ZERO, Kit.mat("a_sgc_blue", Color(0.1, 0.18, 0.4), 0.5), 24, 1.0, Vector3(90, 0, 0))
+	Kit.torus(em, 0.48, 0.56, Vector3(0, 0, 0.04), BV._gold(), Vector3(90, 0, 0), 32)
+	Kit.torus(em, 0.22, 0.3, Vector3(0, 0, 0.05), Kit.mat("a_sgc_silver", Color(0.8, 0.82, 0.86), 0.3, 0.8), Vector3(90, 0, 0), 24)
+	# small windows on the lower storey
+	for i2: int in 2:
+		_window_band(n, Vector3(w * 0.5 - 1.6 - float(i2) * 1.7, 1.7, fz + 0.06), 1.1, 0.6, 2, BV._window())
+	# upper storey: control room with the long angled window
+	var uz: float = fz - 0.4
+	Kit.box(n, Vector3(w - 0.4, 0.3, d - 1.0), Vector3(0, 3.4, -0.3), BV._steel())
+	Kit.box(n, Vector3(w - 0.8, 2.0, d - 2.0), Vector3(0, 4.5, -0.75), conc)
+	var cr: Node3D = _grp(n, Vector3(0, 4.45, uz + 0.05))
+	cr.rotation_degrees.x = -12.0
+	_window_band(cr, Vector3.ZERO, w - 1.6, 1.3, 7, BV._screen())
+	Kit.box(n, Vector3(w - 0.4, 0.25, d - 1.6), Vector3(0, 5.6, -0.6), BV._olive_dk())
+	# roof plant
+	_hvac(n, Vector3(-w * 0.25, 5.72, -d * 0.25))
+	_hvac(n, Vector3(-w * 0.25 + 1.4, 5.72, -d * 0.25))
+	sfe(n, "Prop_SatelliteDish", Vector3(w * 0.3, 5.72, -d * 0.2), 200.0, 0.55)
+	Kit.cyl(n, 0.03, 2.2, Vector3(w * 0.42, 6.8, -d * 0.35), BV._dark(), 4)
+	Kit.sphere(n, 0.07, Vector3(w * 0.42, 7.9, -d * 0.35), Kit.mat("b_redlight", Color(1, 0.1, 0.1), 0.3, 0.0, Color(1, 0.1, 0.05), 4.0))
+	# cable trays and a stair to the upper level
+	Kit.box(n, Vector3(0.3, 0.1, d - 1.6), Vector3(w * 0.5 - 0.35, 3.2, -0.6), BV._steel())
+	stairs(n, Vector3(w * 0.5 - 0.55, 0.2, fz + 0.5), 0.9, 1.6, 3.2, 8, BV._steel())
+	_hazard_strip(n, Vector3(0, 0.27, d * 0.5 - 0.2), w - 0.4, true)
+	sfe(n, "Prop_Crate", Vector3(-w * 0.5 + 0.6, 0.25, d * 0.5 - 0.5), 10.0, 0.45)
+	sfe(n, "Prop_Ammo_Closed", Vector3(-w * 0.5 + 1.3, 0.25, d * 0.5 - 0.4), -20.0, 0.8)
+	Kit.omni(n, Vector3(0, 4.4, fz + 1.4), Color(0.45, 0.7, 1.0), 2.0, 9.0)
+
+## Requisitions: a loading dock with a roll-up door, stacked crates under tarps, a forklift.
+static func _requisitions(n: Node3D, w: float, d: float) -> void:
+	var BV := BuildingVisuals
+	Kit.box(n, Vector3(w - 0.2, 0.3, d - 0.2), Vector3(0, 0.08, 0), BV._slab())
+	Kit.box(n, Vector3(w - 0.6, 2.8, d * 0.55), Vector3(0, 1.6, -d * 0.2), _m_corr_tan())
+	Kit.box(n, Vector3(w - 0.4, 0.2, d * 0.55 + 0.4), Vector3(0, 3.1, -d * 0.2 + 0.1), BV._steel(), Vector3(-4, 0, 0))
+	# roll-up door with ribs
+	var fz: float = -d * 0.2 + d * 0.275
+	Kit.box(n, Vector3(1.6, 2.0, 0.06), Vector3(-0.3, 1.25, fz + 0.02), BV._steel())
+	for k: int in 7:
+		Kit.box(n, Vector3(1.6, 0.03, 0.04), Vector3(-0.3, 0.35 + float(k) * 0.28, fz + 0.06), BV._dark())
+	_hazard_strip(n, Vector3(-0.3, 2.35, fz + 0.06), 1.8, true, 0.12)
+	Kit.box(n, Vector3(0.5, 0.35, 0.06), Vector3(w * 0.5 - 0.9, 2.3, fz + 0.04), Kit.mat("a_sign_req", Color(0.85, 0.85, 0.8), 0.6))
+	# dock apron with crates
+	sfe(n, "Prop_Crate_Tarp", Vector3(-w * 0.5 + 0.8, 0.23, d * 0.5 - 0.8), 15.0, 0.55)
+	sfe(n, "Prop_Crate", Vector3(0.4, 0.23, d * 0.5 - 0.7), -8.0, 0.45)
+	sfe(n, "Prop_Crate", Vector3(0.4, 0.9, d * 0.5 - 0.7), 12.0, 0.4)
+	sfe(n, "Prop_Barrel1", Vector3(w * 0.5 - 0.5, 0.23, d * 0.5 - 0.5), 0.0, 0.7)
+	sfe(n, "Prop_Ammo", Vector3(w * 0.5 - 0.6, 0.23, 0.2), 80.0, 0.8)
+	# forklift
+	var fk: Node3D = _grp(n, Vector3(1.2, 0.23, 0.6), -30.0)
+	Kit.box(fk, Vector3(0.7, 0.5, 1.0), Vector3(0, 0.4, 0), BV._yellow())
+	Kit.box(fk, Vector3(0.6, 0.05, 0.6), Vector3(0, 1.1, -0.15), BV._dark())
+	for sx: float in [-0.3, 0.3]:
+		Kit.box(fk, Vector3(0.05, 1.4, 0.05), Vector3(sx, 0.9, 0.5), BV._dark())
+		Kit.box(fk, Vector3(0.08, 0.04, 0.7), Vector3(sx * 0.6, 0.12, 0.85), BV._steel())
+		for sz: float in [-0.3, 0.3]:
+			Kit.cyl(fk, 0.14, 0.1, Vector3(sx * 1.1, 0.14, sz), BV._dark(), 10, 1.0, Vector3(0, 0, 90))
+
+## Fabrication: machine shop with a saw-tooth roof of skylights, a gantry crane and stock.
+static func _fabrication(n: Node3D, w: float, d: float) -> void:
+	var BV := BuildingVisuals
+	Kit.box(n, Vector3(w - 0.2, 0.3, d - 0.2), Vector3(0, 0.08, 0), BV._slab())
+	Kit.box(n, Vector3(w - 0.5, 2.6, d - 1.0), Vector3(0, 1.5, -0.3), BV._olive())
+	# saw-tooth roof
+	for k: int in 3:
+		var z: float = -d * 0.5 + 0.9 + float(k) * (d - 1.4) / 3.0
+		Kit.box(n, Vector3(w - 0.4, 0.08, (d - 1.0) / 3.0 + 0.1), Vector3(0, 3.0, z + 0.15), BV._steel(), Vector3(18, 0, 0))
+		Kit.box(n, Vector3(w - 0.5, 0.45, 0.05), Vector3(0, 3.05, z - 0.2), BV._screen())
+	# big door and a gantry crane in front
+	var fz: float = -0.3 + (d - 1.0) * 0.5
+	Kit.box(n, Vector3(1.8, 2.0, 0.06), Vector3(0.4, 1.2, fz + 0.02), BV._dark())
+	Kit.box(n, Vector3(1.7, 1.9, 0.04), Vector3(0.4, 1.2, fz + 0.05), Kit.mat("a_shop_glow", Color(1.0, 0.7, 0.35), 0.5, 0.0, Color(1.0, 0.6, 0.25), 0.8))
+	for sx: float in [-w * 0.5 + 0.35, w * 0.5 - 0.35]:
+		Kit.box(n, Vector3(0.15, 3.2, 0.15), Vector3(sx, 1.75, d * 0.5 - 0.35), BV._yellow())
+	Kit.box(n, Vector3(w - 0.4, 0.2, 0.2), Vector3(0, 3.35, d * 0.5 - 0.35), BV._yellow())
+	Kit.box(n, Vector3(0.3, 0.25, 0.3), Vector3(-0.6, 3.15, d * 0.5 - 0.35), BV._dark())
+	Kit.cyl(n, 0.01, 1.2, Vector3(-0.6, 2.4, d * 0.5 - 0.35), BV._dark(), 4)
+	Kit.box(n, Vector3(0.5, 0.35, 0.5), Vector3(-0.6, 1.65, d * 0.5 - 0.35), BV._steel())
+	# stock: steel beams, a barrel
+	for k2: int in 3:
+		Kit.box(n, Vector3(1.6, 0.1, 0.12), Vector3(-w * 0.5 + 1.1, 0.3 + float(k2) * 0.11, d * 0.5 - 0.5 + float(k2 % 2) * 0.05), BV._steel())
+	sfe(n, "Prop_Barrel2_Closed", Vector3(w * 0.5 - 0.5, 0.23, d * 0.5 - 0.9), 0.0, 0.8)
+	Kit.cyl(n, 0.12, 1.4, Vector3(w * 0.5 - 0.6, 3.6, -d * 0.3), BV._dark(), 10)
+	Kit.omni(n, Vector3(0.4, 1.5, fz + 0.8), Color(1.0, 0.7, 0.4), 1.2, 6.0)
+
+## Naquadah generator: a reactor drum in a cage with glowing coolant lines, cooling fins and a control hut.
+static func _naq_generator(n: Node3D, w: float, d: float) -> void:
+	var BV := BuildingVisuals
+	Kit.box(n, Vector3(w - 0.2, 0.3, d - 0.2), Vector3(0, 0.08, 0), BV._slab())
+	var c: Vector3 = Vector3(-0.3, 0.23, -0.2)
+	Kit.cyl(n, 1.0, 0.4, c + Vector3(0, 0.2, 0), BV._dark(), 20)
+	Kit.cyl(n, 0.85, 2.4, c + Vector3(0, 1.6, 0), BV._steel(), 20)
+	for k: int in 4:
+		Kit.torus(n, 0.84, 0.94, c + Vector3(0, 0.7 + float(k) * 0.6, 0), BV._dark(), Vector3.ZERO, 32)
+	Kit.cyl(n, 0.55, 0.3, c + Vector3(0, 2.95, 0), BV._dark(), 16)
+	Kit.cyl(n, 0.35, 0.12, c + Vector3(0, 3.15, 0), BV._naq(), 16)
+	# glowing coolant pipes to the ground
+	for a: float in [30.0, 150.0, 270.0]:
+		var dv: Vector3 = Vector3(cos(deg_to_rad(a)), 0, sin(deg_to_rad(a)))
+		Kit.cyl(n, 0.07, 1.4, c + dv * 1.1 + Vector3(0, 1.2, 0), BV._naq(), 8, 1.0, Vector3(dv.z * 25.0, 0, -dv.x * 25.0))
+	# cooling fins
+	for k2: int in 5:
+		Kit.box(n, Vector3(0.06, 1.2, 0.9), Vector3(w * 0.5 - 0.5 - float(k2) * 0.16, 0.85, -d * 0.5 + 0.7), BV._steel())
+	# cage
+	for p: Vector3 in [Vector3(-1.4, 0, -1.3), Vector3(0.8, 0, -1.3), Vector3(-1.4, 0, 0.9), Vector3(0.8, 0, 0.9)]:
+		Kit.box(n, Vector3(0.08, 3.0, 0.08), c + p * 0.95 + Vector3(0.3, 1.5, 0.2), BV._yellow())
+	# control hut
+	Kit.box(n, Vector3(1.0, 1.4, 0.9), Vector3(w * 0.5 - 0.7, 0.93, d * 0.5 - 0.7), BV._olive())
+	Kit.box(n, Vector3(0.6, 0.3, 0.04), Vector3(w * 0.5 - 0.7, 1.2, d * 0.5 - 0.23), BV._screen())
+	_hazard_strip(n, Vector3(0, 0.25, d * 0.5 - 0.15), w - 0.4, true)
+	Kit.omni(n, c + Vector3(0, 2.0, 1.2), Color(0.3, 1.0, 0.75), 1.6, 7.0)
+
+## Research complex: a two-storey lab block with window bands, a clean-room annex, a sensor dome and dishes.
+static func _research_complex(n: Node3D, w: float, d: float) -> void:
+	var BV := BuildingVisuals
+	var conc: Material = BV._conc()
+	var white: Material = _m_white()
+	Kit.box(n, Vector3(w - 0.2, 0.3, d - 0.2), Vector3(0, 0.08, 0), BV._slab())
+	# main block
+	Kit.box(n, Vector3(w * 0.62, 4.6, d * 0.55), Vector3(-w * 0.17, 2.5, -d * 0.18), conc)
+	var fz: float = -d * 0.18 + d * 0.275
+	for fl: int in 2:
+		_window_band(n, Vector3(-w * 0.17, 1.4 + float(fl) * 2.0, fz + 0.06), w * 0.55, 0.8, 6, BV._window() if fl == 0 else BV._screen())
+	Kit.box(n, Vector3(w * 0.62 + 0.2, 0.25, d * 0.55 + 0.2), Vector3(-w * 0.17, 4.9, -d * 0.18), BV._steel())
+	_hvac(n, Vector3(-w * 0.3, 5.02, -d * 0.3))
+	_hvac(n, Vector3(-w * 0.05, 5.02, -d * 0.3))
+	# clean-room annex with a dome
+	Kit.box(n, Vector3(w * 0.3, 2.4, d * 0.4), Vector3(w * 0.3, 1.4, -d * 0.1), white)
+	Kit.sphere(n, w * 0.13, Vector3(w * 0.3, 2.6, -d * 0.1), Kit.mat("a_dome", Color(0.88, 0.9, 0.92), 0.35, 0.3), Vector3(1, 0.85, 1))
+	Kit.box(n, Vector3(0.8, 1.9, 0.08), Vector3(w * 0.3, 1.2, -d * 0.1 + d * 0.2 + 0.02), BV._steel())
+	_hazard_strip(n, Vector3(w * 0.3, 2.25, -d * 0.1 + d * 0.2 + 0.05), 1.0, true, 0.1)
+	# entrance canopy with a sign
+	Kit.box(n, Vector3(2.4, 0.15, 1.4), Vector3(-w * 0.17, 2.6, fz + 0.7), BV._steel())
+	for sx: float in [-1.1, 1.1]:
+		Kit.cyl(n, 0.06, 2.4, Vector3(-w * 0.17 + sx, 1.4, fz + 1.3), BV._steel(), 8)
+	Kit.box(n, Vector3(1.6, 1.9, 0.08), Vector3(-w * 0.17, 1.2, fz + 0.04), Kit.mat("a_lab_glass", Color(0.4, 0.6, 0.7), 0.1, 0.3, Color(0.4, 0.7, 0.9), 0.6))
+	sfe(n, "Prop_SatelliteDish", Vector3(w * 0.36, 0.23, d * 0.32), 160.0, 0.45)
+	sfe(n, "Prop_Locker", Vector3(-w * 0.5 + 0.6, 0.23, d * 0.5 - 0.6), 90.0, 0.7)
+	sfe(n, "Prop_Crate", Vector3(w * 0.1, 0.23, d * 0.5 - 0.6), -10.0, 0.4)
+	Kit.omni(n, Vector3(-w * 0.17, 2.4, fz + 1.6), Color(0.6, 0.8, 1.0), 1.6, 8.0)

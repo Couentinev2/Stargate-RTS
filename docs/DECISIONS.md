@@ -233,3 +233,18 @@ The user's design: Earth is the Stargate program, so its base resources are unli
 - Units: the KayKit rigs stay (CC0; the realistic CC0 rigged alternatives found so far sit behind Google Drive folders or download gates), but the proportions are changed: head bone at 0.5 and a (0.86, 1.24, 0.86) stretch on the model root. A stretch on the root does not shear joints, unlike scaling single bones. The result reads as stylised miniatures rather than chibi toys.
 - Stargate: off-world it now stands on a three-tier dais with stairs and raked buttresses; on Earth, on a steel ramp with rails.
 - New Arch models: Naquadah Mine (headframe, winding shed, conveyor, HESCO), Goa'uld Mine (pit, pylon gate, gold derrick), Plasma Turret (HESCO ring), Sky Cannon (stepped platform, obelisks, gimbal) and Infirmary (white quonset, red cross, triage tent). Requisitions, Fabrication, the Naquadah Generator and the Area 51 buildings keep their older models with the textured materials.
+
+## Who picks up and who builds (graphics pass 3)
+- Every Tau'ri foot soldier picks up artifacts (as before) and now also salvages glider/Al'kesh wrecks. Before, only engineers could salvage. Only engineers build, repair, gather and staff mines. The user asked for this rule ("every soldier can pick up, only the scientist can build"). The salvage test now uses a rifleman.
+
+## Building groups and the action cursor
+- Double-clicking one of our buildings selects every building of that type on screen. The command panel then shows the first one's commands. Each Train click goes to the built building with the shortest queue, so the queues fill evenly up to each building's maximum. A right-click sets the rally point of all of them.
+- When something is selected, a badge next to the cursor shows what a right-click would do there (gather, build, repair, work here, attack, salvage, pick up, go through the Stargate, rally). It mirrors the right-click order logic and is refreshed every third frame.
+
+## New characters and buildings (graphics pass 3)
+- The KayKit rigs are replaced by **QRig** (`scripts/units/q_rig.gd`), built from CC0 Quaternius packs: the Universal Base Characters body (head, hands, skeleton), the Modular Character Outfits (Ranger and Peasant) and the Universal Animation Library. All share one 65-bone skeleton, so outfits, hair and animations combine freely. One template per look is built once and duplicated per unit.
+- `shaders/outfit.gdshader` recolours the outfit texture by region (cloth, leather, metal) into SG-1 fatigues, Jaffa armour, Serpent Guard and Abydonian robes. Scale is 1.25, so units read clearly at RTS distance.
+- Gear (helmets, vests, weapons, armour, tier extras) is still procedural and modelled in metres on bone frames. It is then **baked into one skinned mesh per unit**, cached by type and tier. Flat colours share one vertex-coloured material, and glowing parts keep theirs. Eyes, brows and hair are a separate mesh that casts no shadow. Finger and toe tracks are stripped from the animations.
+- Cost: stress 200 v 200 runs at 52 FPS at 2560x1369, against 59 with the KayKit rigs. That is accepted for far more detailed characters. Without the baking it was 35 FPS.
+- New Arch models for SGC Command (control room with a raked window, blast door, emblem, roof plant and dish), Requisitions (loading dock, roll-up door, forklift), Fabrication (saw-tooth skylights, gantry crane), Naquadah Generator (caged reactor drum, glowing coolant lines) and Research Complex (lab block, clean-room dome). Tau'ri buildings are dressed with CC0 Quaternius Sci-Fi Essentials props (crates, ammo cases, barrels, lockers, dishes). `Kit.box` now has chamfered edges.
+- Downloaded textures are downscaled to 1024 px to keep the repository small.

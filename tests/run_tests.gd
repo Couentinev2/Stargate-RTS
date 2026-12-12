@@ -303,10 +303,12 @@ func t_artifacts() -> void:
 			wr = a
 	check(wr != null, "a downed Death Glider leaves a wreck")
 	if wr != null:
-		var eng: Unit = spawn("engineer", "tauri", "abydos", wr.position + Vector3(4, 0, 0))
+		# any foot soldier salvages, not only engineers (only engineers build)
+		var eng: Unit = spawn("rifleman", "tauri", "abydos", wr.position + Vector3(4, 0, 0))
+		eng.stance = Unit.STANCE_HOLD_FIRE
 		eng.order_salvage(wr)
 		run(26.0)
-		check(not wr.wreck and wr.carrier == eng, "Engineers salvage the wreck (20 s) and pick up the Wreckage")
+		check(not wr.wreck and wr.carrier == eng, "a rifleman salvages the wreck (20 s) and picks up the Wreckage")
 	# zat stun
 	GameState.flags["research_zat_sidearms"] = true
 	var sr: Unit = spawn("rifleman", "tauri", "heliopolis", z("heliopolis").gate_pos + Vector3(30, 0, 30))
@@ -1600,6 +1602,9 @@ func t_jaffa() -> void:
 		if u2.type_id == "free_jaffa":
 			fj = u2
 	fj.stance = Unit.STANCE_HOLD_FIRE
+	# stop it walking to the rally point, or it can wander out of talking range
+	fj.order_stop()
+	run(0.3)
 	var p: Vector3 = fj.position + Vector3(4, 0, 0)
 	var hurt: Unit = spawn("jaffa", "goauld", "tollan", p)
 	hurt.stance = Unit.STANCE_HOLD_FIRE
