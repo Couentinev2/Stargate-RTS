@@ -11,3 +11,4 @@ tools/dl/
 tools/ffmpeg/
 tools/_dl/
 tools/scratch/
+docs/media/*.mp4
