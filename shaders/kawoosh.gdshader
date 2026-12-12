@@ -29,8 +29,8 @@ void fragment() {
 	vec3 deep = vec3(0.15, 0.45, 1.0);
 	vec3 hi = vec3(0.85, 0.97, 1.0);
 	vec3 col = mix(deep, hi, clamp(n * 0.8 + streak * 0.5 + core * 0.5, 0.0, 1.0));
-	float tip = smoothstep(0.5, 0.15, lp.z);      // fade toward the plume's tip
+	float tip = 1.0 - smoothstep(0.15, 0.5, lp.z);
 	float fade_in = smoothstep(0.0, 0.06, k) * (1.0 - smoothstep(0.82, 1.0, k));
-	ALBEDO = col * (0.55 + fres * 1.1 + core * 0.7);
+	ALBEDO = mix(vec3(0.025, 0.29, 0.72), col, clamp(n + core * 0.42, 0.0, 1.0)) * (0.45 + fres * 0.9 + core * 0.7);
 	ALPHA = clamp((0.25 + fres * 0.45 + n * 0.3 + streak * 0.3) * (0.45 + core * 0.35), 0.0, 1.0) * fade_in * mix(1.0, tip, 0.6);
 }

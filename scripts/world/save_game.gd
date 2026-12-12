@@ -172,7 +172,7 @@ static func capture(world: World) -> Dictionary:
 		if z.gate != null:
 			var g: Stargate = z.gate
 			gd = {"iris": g.iris_closed, "arrivals": _enc(g.arrivals, ids)}
-		zl[z.id] = {"res": res, "fog": z.fog_exp, "reveal_all": z.reveal_all, "gate": gd}
+		zl[z.id] = {"res": res, "fog": z.fog_exp, "reveal_all": z.reveal_all, "reveals": z.temp_reveals.duplicate(true), "gate": gd}
 	d["zones"] = zl
 	var bl: Array = []
 	for z: PlanetZone in world.zone_list:
@@ -190,6 +190,15 @@ static func capture(world: World) -> Dictionary:
 	d["artifacts"] = al
 	d["orbital"] = {"ships": _enc(world.orbital.ships, ids), "uid": world.orbital._uid}
 	d["digs"] = world.digs.save()
+	d["debris"] = world.debris.save()
+	if world.living():
+		d["freight"] = world.freight.save().duplicate(true)
+		d["distress"] = world.distress.save().duplicate(true)
+		d["trade"] = world.trade.save().duplicate(true)
+		d["rivalry"] = world.rivalry.save().duplicate(true)
+		d["relief"] = world.relief.save()
+		d["echoes"] = world.echoes.save()
+		d["deep"] = world.deep.save()
 	if world.ai != null:
 		var sq: Array = []
 		for s: Variant in world.ai.squads:
@@ -201,7 +210,10 @@ static func capture(world: World) -> Dictionary:
 
 ## First step of a load, before the world is built: resources, ages, research, flags, clock.
 static func apply_game_state(d: Dictionary) -> void:
+	# Keep defaults for planets that didn't exist when this campaign was saved.
+	var planet_defaults := GameState.planets
 	_apply(GameState, d["gs"], {})
+	GameState.planets.merge(planet_defaults, false)
 	GameState.over = false
 
 ## Called by World._ready (instead of the starting setup) when World.load_data is set.
@@ -209,14 +221,15 @@ static func restore(world: World, d: Dictionary) -> void:
 	var objs: Dictionary = {}
 	for z: PlanetZone in world.zone_list:
 		objs["z:" + z.id] = z
-	# blast doors already opened
+	# Opening doors have already been paid for. Complete their animation on load.
 	for id: String in EarthSectors.SECTORS:
-		if id != "A" and GameState.flags.has("sector_" + id):
+		if id != "A" and (GameState.flags.has("sector_" + id) or GameState.flags.has("sector_opening_" + id)):
 			EarthSectors.restore_open(world.zones["earth"], id)
-		GameState.flags.erase("sector_opening_" + id)
 	# resources: drop the ones used up, set the rest
 	for z: PlanetZone in world.zone_list:
-		var zd: Dictionary = d["zones"].get(z.id, {})
+		if not d["zones"].has(z.id):
+			continue  # new world, including its untouched resource deposits
+		var zd: Dictionary = d["zones"][z.id]
 		var res: Dictionary = zd.get("res", {})
 		for r: Node3D in z.resources.duplicate():
 			var k: String = _res_key(z, r)
@@ -228,6 +241,7 @@ static func restore(world: World, d: Dictionary) -> void:
 		if zd.has("fog") and (zd["fog"] as PackedByteArray).size() == z.fog_exp.size():
 			z.fog_exp = zd["fog"]
 		z.reveal_all = bool(zd.get("reveal_all", false))
+		z.temp_reveals = zd.get("reveals",[]).duplicate(true)
 		if z.gate != null and zd.has("gate") and not (zd["gate"] as Dictionary).is_empty():
 			(z.gate as Stargate).iris_closed = bool(zd["gate"]["iris"])
 	var max_uid: int = 0
@@ -268,6 +282,7 @@ static func restore(world: World, d: Dictionary) -> void:
 		var b2: Building = e[0]
 		_apply(b2, e[1]["p"], objs)
 		if b2.vis != null:
+			BuildingVisuals.set_level(b2.vis, b2.type_id, b2.level)
 			b2.refresh_age_look()
 			b2._update_construction_visual()
 		b2._update_bar()
@@ -275,8 +290,13 @@ static func restore(world: World, d: Dictionary) -> void:
 		var u2: Unit = e[0]
 		_apply(u2, e[1]["p"], objs)
 		u2.position = e[1]["pos"]
+		# The old lift was a facade. Clear only the newly occupied strip.
+		if GameState.flags.has(World.BasePlan.FLAG) and u2.zone.id=="earth" and not u2.flying and bool(e[1]["in_zone"]):
+			if World.BasePlan.Wings.LIFT_SHAFT.has_point(Vector2(u2.position.x,u2.position.z)):
+				u2.position = u2.zone.nearest_free_pos(u2.position)
 		u2.squad = null
 		if u2.vis != null:
+			u2.vis.set_tier(u2.tier)
 			u2.vis.set_rank(u2.rank)
 		u2._update_bar()
 	for e: Array in alist:
@@ -290,22 +310,36 @@ static func restore(world: World, d: Dictionary) -> void:
 		for arr: Variant in _dec(gd2.get("arrivals", []), objs):
 			var au: Unit = (arr as Array)[0] if typeof(arr) == TYPE_ARRAY else null
 			if au != null and is_instance_valid(au):
-				world.relocate(au, z, z.nearest_free_pos(z.gate_pos + z.gate_dir * 6.0))
+				# A new incoming rescue can restart immediately after loading.
+				var distance := 10.5 if world.living() else 6.0
+				world.relocate(au, z, z.nearest_free_pos(z.gate_pos + z.gate_dir * distance))
 	var in_world_transit: Array = []
 	for tr: Array in world.transits:
 		in_world_transit.append(tr[0])
+	world.orbital.ships.clear()
+	for s: Variant in _dec(d["orbital"]["ships"], objs):
+		world.orbital.ships.append(s)
+		# Keep passengers in orbit. Older saves may contain the same person
+		# in the ship's manifest and on the ground after a reload.
+		for passenger: Unit in s.get("troops",[])+s.get("docked",[]):
+			if not is_instance_valid(passenger): continue
+			in_world_transit.append(passenger)
+			passenger.in_transit=true
+			passenger.zone.units.erase(passenger)
+			passenger.visible=false
 	for e: Array in ulist:
 		var u3: Unit = e[0]
 		if u3.in_transit and not in_world_transit.has(u3):
 			world.relocate(u3, u3.zone, u3.zone.nearest_free_pos(u3.zone.gate_pos + u3.zone.gate_dir * 6.0))
-	world.orbital.ships.clear()
-	for s: Variant in _dec(d["orbital"]["ships"], objs):
-		world.orbital.ships.append(s)
 	world.orbital._uid = int(d["orbital"]["uid"])
 	if d.has("digs"):
 		world.digs.restore(d["digs"])
 	if d.has("ai") and world.ai != null:
+		var intel: Dictionary = world.ai.known
+		var weights: Dictionary = world.ai.fail_mult
 		_apply(world.ai, d["ai"]["p"], objs)
+		world.ai.known.merge(intel, false)
+		world.ai.fail_mult.merge(weights, false)
 		if world.ai.fleet != null:
 			_apply(world.ai.fleet, d["ai"]["fleet"], objs)
 		world.ai.squads.clear()

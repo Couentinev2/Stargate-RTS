@@ -12,6 +12,10 @@ var _players: Array[AudioStreamPlayer] = []
 var _next: int = 0
 var _last_played: Dictionary = {}
 var _ambient: AudioStreamPlayer
+var _fading: AudioStreamPlayer
+var _crossfade := 1.
+var _power_dip := 0.
+var _arrival_announced := false
 var _loops: Dictionary = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -26,6 +30,9 @@ func _ready() -> void:
 		_players.append(p)
 	_ambient = AudioStreamPlayer.new()
 	add_child(_ambient)
+	_fading = AudioStreamPlayer.new()
+	add_child(_fading)
+	EventBus.gate_state_changed.connect(_sgc_power)
 	for i2: int in 2:
 		var mp: AudioStreamPlayer = AudioStreamPlayer.new()
 		mp.volume_db = -80.0
@@ -77,6 +84,7 @@ func _music_next(mood: String) -> void:
 func _process(delta: float) -> void:
 	if not enabled or _music.is_empty():
 		return
+	_mix_ambience(delta)
 	_combat_t = maxf(0.0, _combat_t - delta)
 	if _combat_t <= 0.0:
 		_combat_hits = 0
@@ -102,6 +110,11 @@ func play_ui(sound: String, vol: float = 1.0) -> void:
 func play(sound: String, zone_id: String, pos: Vector3, vol: float = 1.0) -> void:
 	if not enabled or zone_id != active_zone:
 		return
+	if sound=="splash" and zone_id=="earth" and not _arrival_announced:
+		var gate := _sgc_gate()
+		if gate and gate.state==Stargate.ST_OPEN_IN and gate.dial_faction=="tauri":
+			_arrival_announced = true
+			_play("sgc_return",.44,1.)
 	var d: float = Vector2(pos.x - listener_pos.x, pos.z - listener_pos.z).length()
 	var att: float = clampf(1.0 - (d - 20.0) / 140.0, 0.0, 1.0)
 	if att <= 0.02:
@@ -144,20 +157,68 @@ func loops_stop_all() -> void:
 	for k: String in _loops.keys():
 		loop_stop(k)
 
+func surface_ambience(id: String, biome: String) -> String:
+	if id in ["cimmeria","nox","tollana","heruur"]:
+		return id
+	return "desert" if biome == "nevada" else biome
+
 func set_ambient(biome: String) -> void:
 	if not enabled:
 		return
 	var st: AudioStream = _stream("amb_" + biome)
 	if st == null:
-		_ambient.stop()
+		stop_ambient()
 		return
+	if st==_ambient.stream and _ambient.playing:
+		return
+	_fading.stop()
+	var previous := _ambient
+	_ambient = _fading
+	_fading = previous
+	_power_dip = 0.
+	_crossfade = 0.
 	_ambient.stream = st
-	_ambient.volume_db = linear_to_db(maxf(0.5 * Settings.ambient_volume, 0.0001))
+	_ambient.volume_db = -80.
 	_ambient.play()
 
 func stop_ambient() -> void:
 	if enabled:
 		_ambient.stop()
+		_fading.stop()
+		_arrival_announced = false
+
+func _mix_ambience(dt: float) -> void:
+	if not _ambient.playing:
+		return
+	_crossfade = minf(1.,_crossfade+dt/.78)
+	_power_dip = maxf(0.,_power_dip-dt)
+	var gain := Settings.ambient_volume*.5
+	var energy := 1.-.65*sin(PI*clampf(_power_dip/2.1,0.,1.))
+	_ambient.volume_db = linear_to_db(maxf(.0001,gain*energy*sqrt(_crossfade)))
+	if _fading.playing:
+		_fading.volume_db = linear_to_db(maxf(.0001,gain*sqrt(1.-_crossfade)))
+		if _crossfade>=1.:
+			_fading.stop()
+
+func _sgc_gate() -> Stargate:
+	var w := GameState.world
+	if not is_instance_valid(w) or not w.with_ui or w.paused or w.user_paused or not w.zones.has("earth"):
+		return null
+	return w.zones.earth.gate
+
+func _sgc_power(id: String) -> void:
+	if not enabled or id!="earth":
+		return
+	var gate := _sgc_gate()
+	if not gate:
+		return
+	if gate.state==Stargate.ST_INCOMING:
+		_arrival_announced = false
+		if gate.dial_faction!="tauri" and active_zone=="earth":
+			_power_dip = 2.1
+			_play("sgc_transfer",.64,1.)
+	elif gate.state==Stargate.ST_KAWOOSH and active_zone=="earth":
+		_power_dip = 2.1
 
 ## CC0 recordings that replace or add to the synth set (see CREDITS.md). Several files = random variant.
 const RECORDED: Dictionary = {
@@ -241,6 +302,9 @@ func _loopify(s: PackedFloat32Array) -> PackedFloat32Array:
 func _synth(sound: String) -> AudioStreamWAV:
 	_rng.seed = hash(sound)
 	match sound:
+		"sgc_step":
+			var shoe:=_gen(.138,146.,54.,.54,.48,.21,.016,.005,2.35)
+			return _make(_mix(shoe,_gen(.11,94.,53.,.35,.62,.26,.055,.003,2.3),.089,.53))
 		"chevron":
 			var s: PackedFloat32Array = _gen(0.55, 95.0, 48.0, 0.9, 0.5, 0.25, 0.02, 0.01, 2.2)
 			return _make(_mix(s, _gen(0.12, 900.0, 300.0, 0.25, 0.7, 0.6, 0.2, 0.005, 2.0), 0.0, 0.6))
@@ -295,6 +359,18 @@ func _synth(sound: String) -> AudioStreamWAV:
 		"alert":
 			var al: PackedFloat32Array = _gen(0.16, 880.0, 880.0, 0.35, 0.0, 0.1, 0.1, 0.01, 0.8)
 			return _make(_mix(al, _gen(0.22, 660.0, 660.0, 0.35, 0.0, 0.1, 0.1, 0.01, 1.0), 0.18))
+		"echo_call", "echo_reply":
+			var bells := PackedFloat32Array()
+			var tune := [329.63,493.88,440.] if sound=="echo_call" else [329.63,493.88,440.,587.33,659.26]
+			for i in tune.size():
+				var hz: float = tune[i]
+				var start := .34*i + (.25 if i>2 else 0.)
+				for partial: float in [1.,2.01,3.96]:
+					var f := hz*partial
+					var chime := _gen(1.68,f,f*.999,.25/partial,0.,.3,.1,.008,3.1)
+					bells = _mix(bells,chime,start)
+					bells = _mix(bells,chime,start+.28,.17)
+			return _make(bells)
 		"discovery":
 			var d: PackedFloat32Array = PackedFloat32Array()
 			var notes: Array = [392.0, 523.3, 659.3, 784.0, 1046.5]
@@ -342,13 +418,61 @@ func _synth(sound: String) -> AudioStreamWAV:
 			return _make(_mix(gr, _gen(4.6, 160.0, 120.0, 0.15, 0.4, 0.2, 0.15, 0.3, 0.2, true), 0.0, 0.5))
 		"collapse":
 			return _make(_gen(1.8, 50.0, 30.0, 0.5, 1.0, 0.2, 0.02, 0.02, 1.2))
+		"amb_cimmeria":
+			# Small surf, carried across the bay by a slow, low wind.
+			var bay := _wind(9.,.018,.38)
+			for start: float in [.0,3.62,6.25]:
+				bay = _mix(bay,_gen(2.5,94.,49.,.012,.14,.22,.025,.39,1.1),start)
+			return _make(_loopify(bay),true)
+		"amb_heruur":
+			var dune := _wind(7.,.052,.41)
+			dune = _mix(dune,_gen(4.7,94.,71.,.037,.025,.04,.03,.27,1.),1.2)
+			return _make(_loopify(dune),true)
+		"amb_nox":
+			# A quiet, answering pair of calls, with the second down a fifth.
+			var forest := _birds(_wind(9.,.015,.23))
+			for i in 2:
+				for j in 3:
+					var f := (928. if i==0 else 619.) + 38. * sin(float(j)*2.1)
+					forest = _mix(forest,_gen(.57,f,f*(1.13 if j==1 else .88),.037,.008,.15,.1,.17,1.5),1.08+i*4.2+j*.49)
+			return _make(_loopify(forest),true)
+		"amb_tollana":
+			var city := _wind(8.,.036,.24)
+			city = _mix(city,_gen(5.,134.,106.,.025,.092,.034,.01,.29,1.15),1.66)
+			city = _mix(city,_gen(3.,474.,375.,.012,.013,.22,.11,.26,1.27),2.08)
+			return _make(_loopify(city),true)
 		"amb_desert":
 			return _make(_loopify(_wind(6.0, 0.035, 0.5)), true)
 		"amb_forest":
 			return _make(_loopify(_birds(_wind(7.0, 0.02, 0.3))), true)
+		"gate_shift":
+			var wash := _gen(.63,275.,56.,.13,.54,.21,.027,.17,1.94)
+			return _make(_mix(wash,_gen(.89,409.,429.,.073,.014,.24,.09,.23,2.8)))
+		"sgc_return":
+			# First friendly traveller only. Small loudspeakers and a reflected tail.
+			var pa := _gen(.34,202.,112.,.046,.21,.48,.16,.011,3.)
+			for i in 2:
+				var f := 658. if i==0 else 493.
+				var ding := _gen(.69,f,f*.999,.32,.004,.3,.12,.023,1.94)
+				ding = _mix(ding,_gen(.45,f*2.01,f*2.,.061,.0,.2,.1,.026,2.6))
+				pa = _mix(pa,ding,.11+i*.29)
+				pa = _mix(pa,ding,.28+i*.29,.17)
+			return _make(pa)
+		"sgc_transfer":
+			var relay := _gen(1.44,118.,37.,.31,.47,.12,.02,.086,1.72)
+			for start: float in [.12,.34,.79]:
+				relay = _mix(relay,_gen(.34,267.,71.,.13,.67,.27,.021,.014,3.),start)
+			return _make(_mix(relay,_gen(.88,293.,169.,.017,.24,.34,.025,.08,2.4),.31))
 		"amb_bunker":
-			var b: PackedFloat32Array = _gen(4.0, 60.0, 60.0, 0.12, 0.25, 0.015, 0.015, 0.1, 0.0)
-			return _make(_loopify(_mix(b, _gen(4.0, 120.0, 120.0, 0.05, 0.0, 0.1, 0.1, 0.1, 0.0))), true)
+			# Air-handling ducts, offset fan bearings and a distant pressure valve.
+			var b := _wind(8.,.053,.32)
+			for i in b.size():
+				var t := float(i)/RATE
+				var wobble := .44*sin(TAU*t*.33)
+				b[i] += .066*sin(TAU*60.*t)+.048*sin(TAU*60.27*t+wobble)+.029*sin(TAU*119.9*t)
+				b[i] += .023*sin(TAU*169.4*t+.32*sin(TAU*1.7*t))
+			b = _mix(b,_gen(1.13,248.,122.,.009,.17,.23,.035,.23,1.44),4.51)
+			return _make(_loopify(b),true)
 		"amb_volcanic":
 			return _make(_loopify(_mix(_wind(6.0, 0.012, 0.6), _gen(6.0, 38.0, 42.0, 0.2, 0.0, 0.1, 0.1, 0.2, 0.0))), true)
 		"amb_storm":

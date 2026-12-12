@@ -8,12 +8,15 @@
     "cimmeria",
     "nox",
     "tollana",
-    "heruur"
+    "heruur",
+    "edora",
+    "kheb",
+    "langara"
   ],
   "planets": {
     "earth": {
-      "name": "Earth",
-      "subtitle": "Stargate Command, Cheyenne Mountain",
+      "name": "Terre",
+      "subtitle": "Stargate Command, mont Cheyenne",
       "designation": "P2X-3YZ? (Tau'ri)",
       "size": 200,
       "biome": "bunker",
@@ -37,15 +40,24 @@
         0.95
       ],
       "map_radius": 46,
-      "summary": "Home. No naquadah. Rock walls can be mined for Materials to expand the base."
+      "summary": "Creusez la montagne pour agrandir le SGC. La Terre ne possède pas de naquadah."
     },
     "abydos": {
       "bonus": {
         "naquadah": 40
       },
-      "bonus_text": "+40 Naquadah / min (Nagada miners)",
+      "bonus_text": "+40 naquadah/min (mineurs de Nagada)",
+      "accord": {
+        "name": "Alliance de Nagada",
+        "action": "Envoyer de l’aide",
+        "landmark": "nagada",
+        "objective": "Bâtissez une base avancée sur Abydos, puis traduisez le cartouche ou étudiez les langues extraterrestres. Repousser un raid peut aussi sceller l’alliance.",
+        "benefit": "+45 naquadah/min, six miliciens et un point de dépôt à Nagada.",
+        "trade": 45,
+        "income_source": "Abydonian trade"
+      },
       "name": "Abydos",
-      "subtitle": "Desert world of Ra's pyramid",
+      "subtitle": "La pyramide de Râ",
       "designation": "P8X-873",
       "size": 500,
       "biome": "desert",
@@ -69,12 +81,12 @@
         0.38
       ],
       "map_radius": 40,
-      "summary": "Rich naquadah mines. The Abydonians of Nagada are potential allies.",
+      "summary": "À la fourche, la piste de droite rejoint Nagada. Ses habitants peuvent devenir vos alliés. Les collines regorgent de naquadah.",
       "design_size": 300
     },
     "chulak": {
       "name": "Chulak",
-      "subtitle": "Stronghold of Apophis",
+      "subtitle": "Bastion d’Apophis",
       "designation": "P3X-595?",
       "size": 500,
       "biome": "forest",
@@ -98,7 +110,7 @@
         0.32
       ],
       "map_radius": 44,
-      "summary": "Jaffa homeworld. Heavily defended palace near the gate.",
+      "summary": "Les Jaffas d’Apophis gardent le palais derrière la Porte. Un sentier part vers l’ouest et rejoint le village de la résistance.",
       "design_size": 300,
       "jaffa_world": true
     },
@@ -106,9 +118,9 @@
       "bonus": {
         "naquadah": 30
       },
-      "bonus_text": "+30 Naquadah / min (the old Goa'uld ore mines)",
+      "bonus_text": "+30 naquadah/min (anciennes mines goa’ulds)",
       "name": "P3R-636",
-      "subtitle": "Goa'uld naquadah mine",
+      "subtitle": "Les mines des Goa’uld",
       "designation": "P3R-636",
       "size": 400,
       "biome": "volcanic",
@@ -132,7 +144,7 @@
         0.16
       ],
       "map_radius": 34,
-      "summary": "Ash and lava. Slaves of the Goa'uld dig naquadah ore here and ship it out through the gate.",
+      "summary": "Entre les coulées de lave, les esclaves des Goa’uld extraient le naquadah et l’expédient par la Porte.",
       "design_size": 220,
       "jaffa_world": true
     },
@@ -140,9 +152,9 @@
       "bonus": {
         "research_speed": 0.25
       },
-      "bonus_text": "Research and age advances 25% faster",
-      "name": "Heliopolis",
-      "subtitle": "Storm-battered meeting place of the four races",
+      "bonus_text": "Recherches et passages d’âge 25 % plus rapides",
+      "name": "Héliopolis",
+      "subtitle": "Le sanctuaire des Quatre Races",
       "designation": "P3X-972",
       "size": 400,
       "biome": "storm",
@@ -166,13 +178,13 @@
         0.78
       ],
       "map_radius": 32,
-      "summary": "Unclaimed and rich in resources. Ancient ruins overlook a violent sea.",
+      "summary": "Face à la mer, quatre écritures couvrent les murs du sanctuaire. Personne ne revendique encore les gisements des environs.",
       "design_size": 220
     },
     "area51": {
-      "name": "Area 51",
+      "name": "Zone 51",
       "subtitle": "Groom Lake, Nevada",
-      "designation": "Earth surface (Tau'ri)",
+      "designation": "Surface de la Terre (Tau’ri)",
       "size": 350,
       "biome": "nevada",
       "sub_location": true,
@@ -189,15 +201,24 @@
         0.7
       ],
       "map_radius": 18,
-      "summary": "Air Force test site in the Nevada desert. Research Complex, Hangar and Shipyard. Reached by transport from the SGC (30 s), not by Stargate. Opens in Age III."
+      "summary": "À l’âge III, prenez le transport du SGC pour rejoindre le centre de recherche, le hangar et le chantier spatial en 30 secondes."
     },
     "cimmeria": {
       "bonus": {
         "naquadah": 15
       },
-      "bonus_text": "+15 Naquadah / min (Cimmerian trade)",
-      "name": "Cimmeria",
-      "subtitle": "Northern world under Asgard protection",
+      "bonus_text": "+15 naquadah/min (commerce avec Cimméria)",
+      "accord": {
+        "name": "Accord commercial cimmérien",
+        "landmark": "village",
+        "objective": "Amenez un membre de l’expédition au village cimmérien.",
+        "benefit": "+15 naquadah/min. Les livraisons continuent même sans base locale.",
+        "trade": 15,
+        "replaces_control_trade": true,
+        "income_source": "Cimmerian trade"
+      },
+      "name": "Cimméria",
+      "subtitle": "Sous la protection des Asgards",
       "designation": "P3X-974?",
       "size": 320,
       "biome": "storm",
@@ -223,12 +244,12 @@
       ],
       "map_radius": 32,
       "design_size": 260,
-      "summary": "Cold coast, longhouses and a stone arch: Thor's Hammer. Any Goa'uld soldier who sets foot near the gate is beamed away by the Asgard device.",
+      "summary": "Devant la Porte, le Marteau de Thor téléporte les soldats Goa’uld qui approchent. À l’ouest, les villageois vous attendent.",
       "no_kinsey": true
     },
     "nox": {
-      "name": "Nox world",
-      "subtitle": "Old forest of a race that never fights",
+      "name": "Monde des Nox",
+      "subtitle": "La forêt des Nox",
       "designation": "P3C-249?",
       "size": 300,
       "biome": "forest",
@@ -256,11 +277,17 @@
       "design_size": 260,
       "sanctuary": true,
       "pacifist": true,
-      "summary": "The Nox allow no fighting and no building here: weapons do nothing, and wounded Tau'ri heal quickly. They know where the Tollan went."
+      "accord": {
+        "name": "Accord médical nox",
+        "landmark": "grove",
+        "objective": "Amenez un membre de l’expédition au bosquet des Nox.",
+        "benefit": "Vos troupes au sol récupèrent 5 PV/s près d’une base avancée après 8 s sans subir de dégâts."
+      },
+      "summary": "Les Nox soignent les blessés. Ici, les armes sont inopérantes et la construction est interdite. Les Nox savent où vivent les Tollans."
     },
     "tollana": {
       "name": "Tollana",
-      "subtitle": "New home of the Tollan",
+      "subtitle": "La nouvelle patrie des Tollans",
       "designation": "Tollana",
       "size": 320,
       "biome": "forest",
@@ -287,16 +314,86 @@
       "map_radius": 30,
       "design_size": 260,
       "sanctuary": true,
-      "summary": "A neutral, far more advanced people. They will not share weapons or allow foreign bases, but once you make contact their scientists speed up your research by 20%."
+      "accord": {
+        "name": "Accord scientifique tollan",
+        "landmark": "city",
+        "objective": "Amenez un membre de l’expédition à la cité tollane.",
+        "benefit": "Recherche et passage d’âge accélérés de 15 % en plus du bonus de premier contact.",
+        "research_speed": 0.15
+      },
+      "summary": "Les Tollans refusent les bases étrangères et gardent leurs armes. Le premier contact accélère vos recherches de 20 %."
+    },
+    "edora": {
+      "name": "Édora",
+      "subtitle": "La pluie de feu",
+      "designation": "P5C-768",
+      "size": 260,
+      "biome": "forest",
+      "layout": "edora",
+      "address": [31, 13, 25, 2, 17, 36],
+      "start_stage": 0,
+      "funding_per_min": 25,
+      "map_pos": [0.265, 0.12],
+      "map_color": [0.98, 0.72, 0.35],
+      "map_radius": 33,
+      "no_kinsey": true,
+      "summary": "Deux pistes traversent les moissons. À l’ouest, le hameau conserve les coordonnées de Langara. À l’est, une météorite émet un signal.",
+      "accord": {
+        "name": "Pacte des moissons",
+        "landmark": "village",
+        "objective": "Envoyez un membre de l’expédition au hameau à l’ouest, puis concluez le pacte.",
+        "benefit": "L’adresse de Langara et 12 naquadah par minute.",
+        "trade": 12,
+        "income_source": "Échanges avec Édora"
+      }
+    },
+    "kheb": {
+      "name": "Kheb",
+      "subtitle": "Le chemin des lanternes",
+      "designation": "P9C-292",
+      "size": 260,
+      "biome": "forest",
+      "layout": "kheb",
+      "address": [8, 18, 29, 12, 30, 23],
+      "start_stage": 0,
+      "funding_per_min": 25,
+      "map_pos": [0.377, 0.86],
+      "map_color": [0.35, 0.85, 0.72],
+      "map_radius": 31,
+      "no_kinsey": true,
+      "summary": "Deux lueurs se répondent sur les rives du lac. Une lanterne brille à l’ouest et un temple se dresse à l’est."
+    },
+    "langara": {
+      "name": "Langara",
+      "subtitle": "Les lumières de Kelowna",
+      "designation": "P2S-4C3",
+      "size": 300,
+      "biome": "forest",
+      "layout": "langara",
+      "address": [7, 28, 11, 26, 17, 3],
+      "start_stage": 0,
+      "funding_per_min": 30,
+      "map_pos": [0.624, 0.415],
+      "map_color": [0.64, 0.7, 0.95],
+      "map_radius": 35,
+      "no_kinsey": true,
+      "summary": "Une panne a isolé la gare de Kelowna. Sur la rive est, les techniciens attendent un ingénieur du SGC.",
+      "accord": {
+        "name": "Coopération avec Kelowna",
+        "landmark": "village",
+        "objective": "Rétablissez le courant à la centrale, puis amenez un membre de l’expédition devant la gare à l’ouest.",
+        "benefit": "Recherches et passages d’âge accélérés de 10 %.",
+        "research_speed": 0.1
+      }
     },
     "heruur": {
       "bonus": {
         "naquadah": 30
       },
-      "bonus_text": "+30 Naquadah / min (Heru'ur's mines)",
-      "name": "Domain of Heru'ur",
-      "subtitle": "Fortress of a rival System Lord",
-      "designation": "unknown",
+      "bonus_text": "+30 naquadah/min (mines de Heru’ur)",
+      "name": "Domaine de Heru’ur",
+      "subtitle": "La forteresse du fils de Râ",
+      "designation": "Inconnu",
       "size": 400,
       "biome": "desert",
       "layout": "heruur",
@@ -322,7 +419,7 @@
       "map_radius": 34,
       "design_size": 260,
       "jaffa_world": true,
-      "summary": "Heru'ur, son of Ra, holds this desert with his Horus Guards. Take it to free its Jaffa.",
+      "summary": "Les gardes d’Horus tiennent la forteresse. Prenez le contrôle du territoire pour libérer les Jaffas de Heru’ur.",
       "rival": true
     }
   },

@@ -1,0 +1,118 @@
+STARGATE EXPÉDITION
+La Galaxie vivante  •  Guide du premier départ
+
+Lance Stargate-Expedition.exe. Choisis Français ou English en haut à droite de l’accueil. En partie, va dans Menu → Paramètres → Langue. Le jeu garde ton choix pour la prochaine session.
+
+Choisis « Lancer l’expédition » ou « Nouvelle expédition » pour découvrir onze mondes hors Terre et les six âges. Les anciennes parties conservent leur progression.
+
+CONSTRUIRE DÈS LE DÉPART
+
+Sur Terre, clique sur « Aile nord » ou appuie sur F12. Les six parcelles sont libres dès le départ. Si un ingénieur est disponible, le menu de construction s’ouvre. Choisis un bâtiment et pose-le à l’intérieur d’une parcelle. Les deux accès et l’allée centrale restent libres. F12 te ramène à la Porte. Une partie antérieure à la visite du SGC garde son ancien plan.
+
+VISITER LE SGC
+
+Pour les deux niveaux, commence une nouvelle expédition. Si tu reprends une ancienne partie, tu retrouves la base que tu avais aménagée.
+
+Sur Terre, clique sur « Visiter le SGC » au-dessus de la minicarte ou appuie sur F11. Ta partie se met en pause.
+
+ZQSD ou WASD   Marcher. Maintiens Maj pour accélérer.
+Clic maintenu  Regarder autour de toi. Les flèches permettent aussi de te déplacer et de tourner.
+Tab            Passer du niveau 28 au 27 et revenir au même endroit.
+E              Prendre l’ascenseur ou l’escalier à proximité.
+Échap ou F11   Reprendre le commandement.
+
+Pour un premier tour, entre dans la salle de contrôle par le couloir à droite de la rampe. L’escalier en colimaçon dessert le briefing. La Porte est visible depuis la baie vitrée. Les boutons en bas te permettent aussi de rejoindre directement chaque pièce.
+
+En vue tactique, sélectionne le poste de commandement et choisis « Ouvrir » pour le secteur B (âge I), C (âge II) ou D (âge III). Clique sur l’alerte pour voir la bâche se retirer. Tu peux ensuite y construire et t’y promener. Le laboratoire visible pendant la visite est un décor. Construis le laboratoire de recherche pour étudier tes artefacts.
+
+L’INCURSION AU NIVEAU 28
+
+Commence une nouvelle expédition pour voir la scène. Sékhem est protégé par son bouclier. Sélectionne les fusiliers à droite de la rampe et fais un clic droit sur les Jaffas. Quand les trois sont tombés, Sékhem retourne dans le vortex. Le temps de jeu s’arrête pour le briefing de Valmont. Espace ou Échap permet de le passer.
+
+ÉQUIPE SG-1
+
+La générale Ariane Valmont envoie quatre spécialistes après l’incursion. F9 sélectionne l’équipe. G ouvre la liste des destinations. Clique sur un portrait pour rejoindre un membre précis. Tu peux aussi cliquer sur les compétences du groupe en bas de l’écran.
+
+J   Capitaine Maëlle Vasseur  •  Marche rapide pour les troupes proches.
+I   Dr Sami Nadir  •  Localiser des vestiges hors Terre.
+K   Dr Inès Kouri  •  Soins d’urgence dans un rayon de 14 m.
+L   Lieutenant Elias Park  •  Balayage de 65 m pendant 12 secondes.
+Y   Rejoindre la fouille connue la plus proche. Les autres unités sélectionnées escortent l’équipe.
+
+Clique sur la générale, sous les portraits, pour demander un appui. Elle peut accélérer de 50 % les chantiers et les réparations ou la formation sur la planète à l’écran pendant 40 secondes. Elle peut aussi avancer de 40 secondes le retour des blessés de SG-1. Tu peux lui demander un nouvel appui toutes les 100 secondes.
+
+Chaque spécialiste revient au SGC avec son expérience. Le délai après une perte augmente séparément pour chacun, de 75 à 105, puis 135, puis 165 secondes maximum. Une infirmerie déjà construite retire 30 secondes. Survole le portrait pour connaître le coût de la prochaine évacuation. Le numéro SG-1 est réservé à l’équipe principale.
+
+LES MISSIONS DE VALMONT    [O]
+
+Après le briefing, clique sur Missions au-dessus des portraits, ou appuie sur O en vue tactique. Si ton menu de construction ou de recherche utilise déjà O, clique sur le bouton. Clique sur une alerte de Valmont pour lire la mission correspondante. Les missions sont facultatives. Accepter une mission laisse tes troupes sur place jusqu’à ton ordre. P suspend le temps de jeu. Classe les rapports terminés.
+
+Les voix du sable   •   Accepte la mission avant de terminer ta première fouille sur Abydos. Tu recevras 40 naquadah en plus de tes découvertes. Un archéologue du laboratoire peut remplacer Nadir.
+
+La route du naquadah   •   Envoie un MALP sur Chulak, Tollan ou le monde d’Heru’ur. Forme une équipe de 1 à 4 personnes à pied au SGC, sans artefact. Appuie sur G et active le passage discret avant de choisir un monde hostile reconnu. Chaque membre reste camouflé 22 secondes à l’arrivée tant qu’il marche ou attend. Une attaque, une compétence ou un travail rompt le camouflage. La Porte recharge cette option en 80 secondes.
+
+Sur la planète, le losange rouge indique où surveiller la route. Une fois la barge en vue, sélectionne tes soldats et fais un clic droit dessus ou appuie sur U. Bats les deux ou trois gardes et maintiens au moins un soldat à moins de 10 m durant 6 secondes sans interruption. Chaque prise vaut 75 naquadah, avec une prime de 25 pour la première prise sous contrat sur ce monde. Les militaires hors SG-1 à moins de 10 m reçoivent 40 XP. Le symbole doré désigne une caravane civile à protéger.
+
+Veine noire   •   Accepte le contrat et clique sur Localiser. Détruis la mine désignée pour recevoir 90 naquadah. Même sans contrat, cette destruction coupe les convois de ce monde. Si tu veux remplir les deux missions, intercepte d’abord une cargaison.
+
+Défense alliée   •   Une fois un accord conclu avec Abydos, Cimméria, Édora ou Langara, surveille les appels de la générale. Le délai commence quand tu acceptes. Tu disposes de 90 secondes sur Abydos, 65 ailleurs, pour préparer la défense. Repousse les Jaffas ou tiens 90 secondes. Une occupation ennemie de 15 secondes fait tomber le village. Une victoire rapporte 90 naquadah et 40 XP aux défenseurs proches. En cas d’échec, la reconstruction coûte jusqu’à 25 naquadah et ton alliance tient. Classe le rapport pour permettre un nouvel appel après 7 minutes.
+
+LE PREMIER VOYAGE
+
+1. Au niveau 28 du SGC, dégage la rampe de la Porte. Après l’incursion, ouvre l’Atlas avec Tab. Sélectionne Abydos et envoie un MALP.
+
+2. Sur Abydos, écoute la radio. Le repère bleu de la minicarte mène à un signal. Fais traverser le pont ouest à la sonde et laisse-la cinq secondes près du cadran. Une équipe à pied peut aussi faire le relevé.
+
+3. Sur Terre, sélectionne des ingénieurs et des soldats. Fais un clic droit sur la Porte et choisis Abydos. Sur le plateau au sud-ouest de la Porte, construis ton avant-poste avec B puis F. Pour extraire du naquadah, construis une mine près des cristaux avec B puis K et affecte-lui un ingénieur.
+
+4. Pour passer à l’âge II, rapporte un artefact au laboratoire du SGC. Les ruines du cartouche, à l’ouest, sont un bon départ. À l’est, approche-toi de Nagada pour faire connaissance avec les habitants.
+
+FOUILLES
+
+Sur Abydos, sélectionne SG-1 avec F9 puis appuie sur I et Y. Laisse Nadir travailler une dizaine de secondes sur place. F6 ouvre les archives et l’onglet Fouilles. Tu peux aussi recruter un archéologue au laboratoire avec U pour 15 naquadah. Sur les ruines, un archéologue met 15 s et un ingénieur 30 s. Trois chercheurs peuvent coopérer.
+
+DEMANDER LE CHEMIN
+
+Sur Abydos, Édora, Chulak, Cimméria, Langara et Tollana, clique sur « Parler » ou sur un habitant visible. Choisis une destination pour la repérer sur la carte. Le clic droit au sol reste ton ordre de déplacement. Le repère s’efface avec la croix. Le MALP peut servir de radio. L’arrivée d’une équipe humaine provoque un accueil différent selon le peuple et le contrôle de la planète.
+
+TROIS MONDES À DÉCOUVRIR
+
+Édora apparaît dans l’Atlas après la reconnaissance d’Abydos. Sur Édora, deux pistes sont ouvertes. À l’est, une sonde ou une équipe peut étudier la météorite pour découvrir Kheb. À l’ouest, envoie une équipe au moulin et signe un accord dans l’Atlas pour obtenir l’adresse de Langara.
+
+Sur Kheb, conduis une équipe à pied à la lanterne de la rive ouest, puis au temple de la rive est. Sur Langara, envoie un ingénieur à la centrale avant de rejoindre les délégués à la gare.
+
+SUR LE TERRAIN
+
+Tab   Atlas, pistes, demandes d’aide, accords et opérations intergalactiques.
+F     Avec plusieurs soldats sélectionnés, passe du groupe à la ligne, à la colonne ou à l’ordre dispersé. Ce choix vaut pour la session.
+R     Patrouille. Clique ensuite sur le terrain ou la minicarte pour fixer le point de demi-tour. S arrête la patrouille.
+Maj   Maintiens la touche pour enchaîner les ordres au clic droit.
+F7    Technologies et conditions de passage d’âge.
+F8    Économie.
+
+Dans une file de production, clique sur une tâche pour la faire passer en premier. Le travail déjà fait est conservé. Le clic droit annule et rembourse la tâche choisie. Sélectionne un bâtiment puis fais un clic droit au sol pour fixer le ralliement de ses recrues.
+
+Un point d’exclamation doré annonce un appel civil. Tu peux attendre avant de répondre. La fiche de la planète permet de retrouver le lieu, de localiser les convois et de consulter les accords.
+
+Les livraisons alliées rapportent du naquadah quand les caravanes arrivent à la Porte. Si une cargaison est menacée, envoie une escorte. Aux filons disputés, garde une unité terrestre près de la bannière pendant 12 secondes une fois la garde écartée. Maintiens une présence pour recevoir le minerai.
+
+Une structure détruite laisse des décombres franchissables. Tu peux reconstruire au même endroit. La partie conserve les 32 dernières ruines de chaque monde.
+
+AU-DELÀ DE LA VOIE LACTÉE
+
+À l’âge III, la Zone 51 ouvre le programme spatial. À l’âge IV, les Asgards accélèrent les voyages et les réparations. Aux âges V et VI, les boutons Atlantis et Destinée apparaissent dans l’Atlas. Ces expéditions se commandent à distance. Fais glisser la maquette pour l’examiner, garde la Porte du SGC libre et suis la transmission. Chaque mission propose un choix permanent.
+
+Si tu sécurises le réseau avant d’avoir tout exploré, clique sur « Poursuivre l’expédition » à l’écran de victoire. Ton univers reste jouable et sauvegardable.
+
+PRÉSENTATION
+
+Stargate-RTS-FR.mp4 et Stargate-RTS-EN.mp4   •   60 secondes
+Bande-annonce en français ou en anglais. Les fichiers vidéo sont générés localement dans builds. Le README du dépôt explique comment recréer les deux versions.
+
+Stargate-Expedition-Trailer.mp4   •   60 secondes
+Bande-annonce capturée dans le moteur, avec des scènes mises en place pour la présentation. Musique « Chest of Adventure » d’Eldritch Grim, CC0.
+
+Stargate-Visite-SGC.mp4   •   37 secondes
+L’activation de la Porte est mise en scène dans le moteur. En jeu, la visite suspend la simulation.
+Stargate-Galaxie-vivante.mp4   •   56 secondes
+Images du jeu et scènes mises en place dans le moteur avec une caméra libre. Musique « Chest of Adventure » d’Eldritch Grim, CC0.

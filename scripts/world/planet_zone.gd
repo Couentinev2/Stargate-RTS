@@ -15,6 +15,7 @@ var n: int = 150
 var heights: PackedFloat32Array = PackedFloat32Array()
 var solid: PackedByteArray = PackedByteArray()      # terrain / decor blocking
 var occ: PackedByteArray = PackedByteArray()        # buildings & resource nodes
+const ROAD := 2
 var nobuild: PackedByteArray = PackedByteArray()    # walkable but not buildable (gate plaza, roads)
 var astar: AStarGrid2D = AStarGrid2D.new()
 var water_level: float = -999.0
@@ -163,6 +164,25 @@ func set_nobuild_disc(center: Vector3, r: float) -> void:
 			if cell_center(Vector2i(x, y)).distance_to(snap(center)) <= r + 1.0:
 				nobuild[y * n + x] = 1
 
+## Keep painted roads clear without altering the navigation grid, the placement
+## of mineral veins or the scripted initial layouts of neutral and enemy bases.
+func reserve_roads(roads: Array) -> void:
+	for segment: Array in roads:
+		var a: Vector3=segment[0]
+		var b: Vector3=segment[1]
+		var radius:=float(segment[2])+CELL*.4
+		var lo:=cell_of(a.min(b)-Vector3.ONE*radius)
+		var hi:=cell_of(a.max(b)+Vector3.ONE*radius)
+		var start:=Vector2(a.x,a.z)
+		var end:=Vector2(b.x,b.z)
+		for y in range(lo.y,hi.y+1):
+			for x in range(lo.x,hi.x+1):
+				var index:=y*n+x
+				if nobuild[index]!=0: continue
+				var p:=(Vector2(x,y)+Vector2(.5,.5))*CELL-Vector2.ONE*half
+				if Geometry2D.get_closest_point_to_segment(p,start,end).distance_squared_to(p)<radius*radius:
+					nobuild[index]=ROAD
+
 ## Mark / unmark cells occupied by a building or resource node, updating the pathfinder.
 func set_occ(cells: Array, on: bool) -> void:
 	for c: Vector2i in cells:
@@ -240,7 +260,9 @@ func can_place_sized(bdef: Dictionary, cell: Vector2i, faction: String, sz: Vect
 		if c.x < 1 or c.y < 1 or c.x >= n - 1 or c.y >= n - 1:
 			return "Out of bounds"
 		var i: int = c.y * n + c.x
-		if solid[i] != 0 or occ[i] != 0 or nobuild[i] != 0:
+		if nobuild[i]==ROAD and faction=="tauri":
+			return "Road"
+		if solid[i] != 0 or occ[i] != 0 or nobuild[i] == 1:
 			return "Blocked"
 		var h: float = cell_center(c).y
 		hmin = minf(hmin, h)
@@ -382,7 +404,7 @@ func units_near(p: Vector3, r: float) -> Array:
 func enemies_near(p: Vector3, r: float, faction: String, include_buildings: bool = true) -> Array:
 	var out: Array = []
 	for u: Node3D in units_near(p, r):
-		if u.faction != faction and u.faction != "neutral":
+		if u.faction != faction and u.faction != "neutral" and not u.in_phase():
 			out.append(u)
 	if include_buildings:
 		for b: Node3D in buildings:
@@ -440,10 +462,16 @@ func update_fog(upload: bool) -> void:
 	else:
 		for u: Node3D in units:
 			if u.alive and u.faction == "tauri":
-				_fog_stamp(u.position, u.sight)
+				var bonus := 14. if u.probe and GameState.flags.has("echo_survey") else 0.
+				_fog_stamp(u.position, u.sight + bonus)
 		for b: Node3D in buildings:
 			if b.alive and b.faction == "tauri":
 				_fog_stamp(b.position, b.sight)
+		if id=="earth" and poi.has("north"):
+			# The starter construction hall is surveyed when command is handed over.
+			for side: float in [-1.,1.]:
+				_fog_stamp(Vector3(side*20.,0.,-70.),33.)
+				_fog_stamp(Vector3(side*24.,0.,-32.),22.)
 		for tr: Array in temp_reveals:
 			_fog_stamp(tr[0], float(tr[1]))
 	if upload:

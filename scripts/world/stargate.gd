@@ -18,8 +18,11 @@ const CLOSE_TIME: float = 1.3
 const R_OUT: float = 4.3
 const R_IN: float = 3.45
 const CENTER_Y: float = 4.7
-const NUMBER_WORDS: Array = ["one", "two", "three", "four", "five", "six", "seven"]
-# angle (degrees clockwise from top) of chevrons in locking order; the last two are never used
+const DISTANT := {"atlantis":"Atlantis","destiny":"Destinée"}
+const GateSite := preload("res://scripts/world/gate_site.gd")
+const Interior := preload("res://scripts/world/sgc_interior.gd")
+const Incursion := preload("res://scripts/fx/incursion.gd")
+# Clockwise angles. For distant destinations the bottom pair locks before the crown.
 const CHEVRON_ANGLES: Array = [40.0, 80.0, 120.0, 240.0, 280.0, 320.0, 0.0, 160.0, 200.0]
 
 var zone: PlanetZone
@@ -64,6 +67,8 @@ var spin_to: float = 0.0
 var _ripples: Array = [Vector3(0, 0, 99), Vector3(0, 0, 99), Vector3(0, 0, 99)]
 var _ripple_i: int = 0
 var _flash: float = 0.0
+var _inbound: Incursion
+var visitor: Node3D
 
 func setup(z: PlanetZone) -> void:
 	zone = z
@@ -82,15 +87,23 @@ func is_open() -> bool:
 func is_busy() -> bool:
 	return state != ST_IDLE
 
+func address_length() -> int:
+	if dest_id=="atlantis":
+		return 8
+	return 9 if dest_id=="destiny" else 7
+
+func destination_name() -> String:
+	return DISTANT[dest_id] if DISTANT.has(dest_id) else UiTheme.world_name(dest_id)
+
 func status_text() -> String:
 	match state:
-		ST_DIAL: return "Dialing %s..." % str(DataDB.planets[dest_id]["name"])
-		ST_INCOMING: return "Incoming wormhole!"
-		ST_KAWOOSH: return "Wormhole forming"
-		ST_OPEN_OUT: return "Wormhole open to %s (%d s)" % [str(DataDB.planets[dest_id]["name"]), int(maxf(0.0, OPEN_MAX - open_t))]
-		ST_OPEN_IN: return "Incoming wormhole (one-way)"
-		ST_CLOSING: return "Shutting down"
-	return "Idle"
+		ST_DIAL: return "Composition vers %s…" % destination_name()
+		ST_INCOMING: return "Signal entrant !"
+		ST_KAWOOSH: return "Formation du vortex"
+		ST_OPEN_OUT: return "Ouverte vers %s (%d s)" % [destination_name(), int(maxf(0.0, OPEN_MAX - open_t))]
+		ST_OPEN_IN: return "Vortex de Sékhem" if visitor else "Vortex entrant à sens unique"
+		ST_CLOSING: return "Fermeture en cours"
+	return "Au repos"
 
 ## Gathering point beside the gate, just outside the kawoosh zone.
 func staging_point(u: Node3D) -> Vector3:
@@ -133,7 +146,7 @@ func begin_incoming(from_id: String, faction: String) -> void:
 	_arrive_n = 0
 	if zone.id == "earth":
 		if faction != "tauri":
-			EventBus.alert.emit("Unscheduled off-world activation!", "danger", zone.id, zone.gate_pos)
+			EventBus.alert.emit("Activation extérieure non programmée !", "danger", zone.id, zone.gate_pos)
 			Audio.play_ui("klaxon", 0.8)
 			if Settings.iris_auto:
 				iris_closed = true
@@ -161,7 +174,7 @@ func claim_entry_slot(_u: Node3D) -> bool:
 
 ## A unit steps into the event horizon of this (outgoing) gate.
 func enter(u: Unit) -> void:
-	if state != ST_OPEN_OUT:
+	if state != ST_OPEN_OUT or DISTANT.has(dest_id):
 		return
 	var dest: PlanetZone = GameState.world.zones[dest_id]
 	u.in_transit = true
@@ -178,6 +191,8 @@ func enter(u: Unit) -> void:
 func splash_at(world_local: Vector3) -> void:
 	if horizon_mat == null:
 		return
+	if state == ST_OPEN_IN and _inbound != null and _inbound.visible and Incursion.seen(zone,zone.gate_pos):
+		_inbound.burst()
 	var rel: Vector3 = world_local - zone.gate_pos
 	var right: Vector3 = Vector3(zone.gate_dir.z, 0, -zone.gate_dir.x)
 	var x: float = clampf(rel.dot(right) / R_IN, -0.6, 0.6)
@@ -233,7 +248,7 @@ func _kill_zone() -> void:
 	for u: Node3D in zone.units.duplicate():
 		if u.alive and not u.flying and zone.in_kawoosh_zone(u.position):
 			if u.faction == "tauri":
-				EventBus.alert.emit("%s was vaporised by the unstable vortex!" % str(u.def["name"]), "danger", zone.id, u.position)
+				EventBus.alert.emit("%s a disparu dans le vortex instable !" % str(u.def["name"]), "danger", zone.id, u.position)
 			u.die(null)
 
 func _has_pending_travellers() -> bool:
@@ -249,11 +264,11 @@ func tick(dt: float) -> void:
 	_entry_cd -= dt
 	match state:
 		ST_DIAL, ST_INCOMING:
-			var n: int = clampi(int(t / CHEVRON_STEP), 0, 7)
+			var n: int = clampi(int(t / CHEVRON_STEP), 0, address_length())
 			while chevrons_lit < n:
 				chevrons_lit += 1
 				_on_chevron(chevrons_lit)
-			if t >= DIAL_TIME:
+			if t >= DIAL_TIME + (address_length()-7)*CHEVRON_STEP:
 				state = ST_KAWOOSH
 				t = 0.0
 				_kawoosh_done = false
@@ -291,11 +306,13 @@ func tick(dt: float) -> void:
 					iris_closed = false
 				EventBus.gate_state_changed.emit(zone.id)
 				GameState.world.on_gate_idle(zone.id)
+	if visitor != null:
+		visitor.advance(dt)
 	if rig != null:
 		_update_visuals(dt)
 
 func _on_chevron(i: int) -> void:
-	var lock: bool = i == 7
+	var lock: bool = i == address_length()
 	Audio.play("chevron_lock" if lock else "chevron", zone.id, zone.gate_pos, 1.0)
 	if state == ST_DIAL:
 		spin_from = spin_to
@@ -304,60 +321,17 @@ func _on_chevron(i: int) -> void:
 		if zone.active or dial_faction == "tauri":
 			if zone.active:
 				if lock:
-					EventBus.subtitle.emit("Chevron seven... locked!", 1.6)
+					EventBus.subtitle.emit("Chevron %d enclenché !" % i, 1.6)
 				else:
-					EventBus.subtitle.emit("Chevron %s encoded." % str(NUMBER_WORDS[i - 1]), 0.9)
+					EventBus.subtitle.emit("Chevron %d activé." % i, 0.9)
 
 # ------------------------------------------------------------------ visuals
 
 func _build() -> void:
 	rig = Node3D.new()
 	add_child(rig)
-	var stone: Material = Kit.tmat("gate_stone", "volcanic_rock", Color(0.5, 0.52, 0.58), 0.6, 0.75, 0.55)
-	var inner_m: Material = Kit.tmat("gate_inner", "rock_wet_dark", Color(1.6, 1.7, 1.9), 0.9, 0.8, 0.5)
-	var glyph_m: Material = Kit.mat("gate_glyph", Color(0.62, 0.66, 0.74), 0.35, 0.9)
-	var dark: Material = Kit.mat("gate_dark", Color(0.1, 0.1, 0.12), 0.5, 0.8)
 	var c: Vector3 = Vector3(0, CENTER_Y, 0)
-	# outer ring
-	var outer: MeshInstance3D = Kit.torus(rig, R_IN + 0.32, R_OUT, c, stone, Vector3(90, 0, 0), 64)
-	outer.scale = Vector3(1, 1.35, 1)
-	# inner glyph ring (spins about the gate axis)
-	spin = Node3D.new()
-	spin.position = c
-	rig.add_child(spin)
-	var inner: MeshInstance3D = Kit.torus(spin, R_IN - 0.06, R_IN + 0.5, Vector3.ZERO, inner_m, Vector3(90, 0, 0), 64)
-	inner.scale = Vector3(1, 0.9, 1)
-	for i: int in 39:
-		var a: float = TAU * float(i) / 39.0
-		var gp: Vector3 = Vector3(sin(a), cos(a), 0) * (R_IN + 0.22)
-		for side: float in [0.27, -0.27]:
-			var g: MeshInstance3D = Kit.box(spin, Vector3(0.2, 0.3, 0.05), gp + Vector3(0, 0, side), glyph_m)
-			g.rotation.z = -a
-			var g2: MeshInstance3D = Kit.box(spin, Vector3(0.3, 0.07, 0.05), gp + Vector3(0, 0, side) + Vector3(sin(a + 0.02), cos(a + 0.02), 0) * (0.06 * float((i * 7) % 3 - 1)), glyph_m)
-			g2.rotation.z = -a + float((i * 5) % 4) * 0.5
-			Kit.no_shadow(g); Kit.no_shadow(g2)
-	# chevrons
-	for i: int in 9:
-		var a: float = deg_to_rad(float(CHEVRON_ANGLES[i]))
-		var holder: Node3D = Node3D.new()
-		holder.position = c + Vector3(sin(a), cos(a), 0) * (R_OUT - 0.18)
-		holder.rotation.z = -a
-		rig.add_child(holder)
-		Kit.box(holder, Vector3(0.95, 0.62, 1.05), Vector3(0, 0.02, 0), dark)
-		Kit.box(holder, Vector3(1.25, 0.2, 0.9), Vector3(0, 0.34, 0), stone)
-		var m: StandardMaterial3D = StandardMaterial3D.new()
-		m.albedo_color = Color(0.35, 0.1, 0.05)
-		m.roughness = 0.3
-		m.emission_enabled = true
-		m.emission = Color(1.0, 0.36, 0.08)
-		m.emission_energy_multiplier = 0.0
-		chev_mats.append(m)
-		var part: Node3D = Node3D.new()
-		holder.add_child(part)
-		for side: float in [0.5, -0.5]:
-			var v: MeshInstance3D = Kit.cyl(part, 0.36, 0.12, Vector3(0, -0.08, side), m, 3, 1.0, Vector3(90, 0, 0))
-			v.rotation_degrees = Vector3(90, 90, 0)
-		chev_parts.append(part)
+	spin = preload("res://scripts/world/gate_casting.gd").assemble(rig, c, CHEVRON_ANGLES, chev_mats, chev_parts)
 	# event horizon
 	var qm: QuadMesh = QuadMesh.new()
 	qm.size = Vector2(R_IN * 2.0 + 0.1, R_IN * 2.0 + 0.1)
@@ -425,33 +399,12 @@ func _build() -> void:
 	spray.scale_amount_curve = sc
 	rig.add_child(spray)
 	glow = Kit.omni(rig, c + Vector3(0, 0, 2.5), Color(0.35, 0.65, 1.0), 0.0, 26.0, true)
-	# plinth and steps
-	var plinth_m: Material = Kit.tmat("gate_plinth", "concrete_wall" if zone.id == "earth" else "sandstone", Color(0.6, 0.6, 0.62) if zone.id == "earth" else _plinth_tint(), 0.25)
 	if zone.id == "earth":
-		# gate-room embarkation ramp: steel deck, side rails, bolted cradle under the ring
-		var steel: Material = Kit.tmat("gate_ramp", "diamond_plate", Color(0.55, 0.57, 0.6), 0.5, 0.8, 0.7)
-		Kit.box(rig, Vector3(9.6, 0.9, 2.8), Vector3(0, 0.2, -0.2), plinth_m)
-		Kit.box(rig, Vector3(4.2, 0.12, 7.0), Vector3(0, 0.55, 3.6), steel, Vector3(-6.5, 0, 0))
-		for sx: float in [-2.1, 2.1]:
-			Kit.box(rig, Vector3(0.08, 1.0, 7.0), Vector3(sx, 1.1, 3.6), dark, Vector3(-6.5, 0, 0))
-			for k: int in 4:
-				Kit.cyl(rig, 0.04, 1.0, Vector3(sx, 0.9 - float(k) * 0.2, 1.0 + float(k) * 1.8), dark, 6)
-		for sx2: float in [-4.3, 4.3]:
-			Kit.box(rig, Vector3(1.1, 2.0, 2.2), Vector3(sx2, 1.0, -0.2), steel, Vector3(0, 0, -12.0 if sx2 < 0.0 else 12.0))
+		Interior.new().ramp(rig, warn_lights)
 	else:
-		# a stepped stone dais with stairs to the event horizon and raked buttresses holding the ring
-		for t: int in 3:
-			var wt: float = 12.0 - float(t) * 1.8
-			var dt: float = 5.6 - float(t) * 1.3
-			Kit.box(rig, Vector3(wt, 0.42, dt), Vector3(0, 0.05 + float(t) * 0.4, -0.2 + float(t) * 0.1), plinth_m)
-		for k2: int in 4:
-			Kit.box(rig, Vector3(4.6, 0.3, 0.7), Vector3(0, 0.12 + float(k2) * 0.28, 4.6 - float(k2) * 0.55), plinth_m)
-		for sx3: float in [-1.0, 1.0]:
-			var bp: Vector3 = Vector3(sx3 * 4.5, 1.6, -0.2)
-			Kit.box(rig, Vector3(1.2, 3.2, 2.0), bp, plinth_m, Vector3(0, 0, sx3 * 14.0))
-			Kit.box(rig, Vector3(1.5, 0.35, 2.3), bp + Vector3(sx3 * 0.35, 1.6, 0), stone, Vector3(0, 0, sx3 * 14.0))
-			# glyph band on each buttress
-			Kit.box(rig, Vector3(0.9, 0.18, 0.05), bp + Vector3(0, 0.4, 1.02), glyph_m, Vector3(0, 0, sx3 * 14.0))
+		dhd_buttons = Kit.mat("dhd_keys",Color("#625855"),.42,.5,Color("#ff922f"),.01).duplicate()
+		dhd_dome = Kit.mat("dhd_lens",Color("#cf3309"),.16,.26,Color("#ff3909"),.15).duplicate()
+		GateSite.build(rig, zone, dhd_dome, dhd_buttons)
 	# ground warning marker over the kawoosh zone
 	var mq: QuadMesh = QuadMesh.new()
 	mq.size = Vector2(6.4, 8.0)
@@ -459,6 +412,22 @@ func _build() -> void:
 	marker = MeshInstance3D.new()
 	marker.mesh = mq
 	marker.position = Vector3(0, 0.22, 4.2)
+	if zone.id == "earth":
+		marker.position.y = Interior.ramp_elevation(marker.position) + 0.10
+		marker.rotation.x = atan2(1.18, 8.15)
+	else:
+		# Subdivide the danger stripe so it hugs the steps and the plaza.
+		mq.subdivide_depth = 32
+		var surface := SurfaceTool.new()
+		surface.create_from(mq, 0)
+		var arr := surface.commit_to_arrays()
+		var vertices: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for i in vertices.size():
+			vertices[i].y += GateSite.elevation(Vector3(0,0,vertices[i].z + marker.position.z))
+		arr[Mesh.ARRAY_VERTEX] = vertices
+		var bent := ArrayMesh.new()
+		bent.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		marker.mesh = bent
 	var hm: ShaderMaterial = ShaderMaterial.new()
 	hm.shader = load("res://shaders/hazard.gdshader")
 	marker.material_override = hm
@@ -476,67 +445,9 @@ func _build() -> void:
 		iris.material_override = iris_mat
 		iris.visible = false
 		rig.add_child(iris)
-		for sx: float in [-6.2, 6.2]:
-			var post_m: Material = Kit.mat("warn_post", Color(0.2, 0.22, 0.25), 0.5, 0.7)
-			Kit.cyl(rig, 0.18, 5.5, Vector3(sx, 2.75, 0.4), post_m, 8)
-			var lamp_m: StandardMaterial3D = StandardMaterial3D.new()
-			lamp_m.albedo_color = Color(0.5, 0.05, 0.03)
-			lamp_m.emission_enabled = true
-			lamp_m.emission = Color(1, 0.1, 0.05)
-			lamp_m.emission_energy_multiplier = 0.0
-			Kit.cyl(rig, 0.3, 0.45, Vector3(sx, 5.7, 0.4), lamp_m, 10)
-			var sl: SpotLight3D = SpotLight3D.new()
-			sl.position = Vector3(sx, 5.7, 0.4)
-			sl.light_color = Color(1.0, 0.12, 0.06)
-			sl.light_energy = 0.0
-			sl.spot_range = 30.0
-			sl.spot_angle = 38.0
-			sl.rotation_degrees = Vector3(-18, 0, 0)
-			rig.add_child(sl)
-			warn_lights.append([sl, lamp_m])
-	else:
-		_build_dhd(stone)
-
-func _plinth_tint() -> Color:
-	match zone.biome:
-		"forest": return Color(0.62, 0.62, 0.58)
-		"volcanic": return Color(0.4, 0.36, 0.36)
-		"storm": return Color(0.5, 0.56, 0.6)
-	return Color(0.95, 0.82, 0.62)
-
-func _build_dhd(stone: Material) -> void:
-	var d: Node3D = Node3D.new()
-	d.position = Vector3(5.6, 0, 9.5)
-	d.rotation_degrees = Vector3(0, 180, 0)
-	rig.add_child(d)
-	Kit.cyl(d, 0.55, 1.0, Vector3(0, 0.5, 0), stone, 10, 0.75)
-	var top: Node3D = Node3D.new()
-	top.position = Vector3(0, 1.15, 0)
-	top.rotation_degrees = Vector3(-28, 0, 0)
-	d.add_child(top)
-	Kit.cyl(top, 1.15, 0.3, Vector3.ZERO, stone, 20, 0.92)
-	dhd_buttons = StandardMaterial3D.new()
-	dhd_buttons.albedo_color = Color(0.3, 0.24, 0.16)
-	dhd_buttons.roughness = 0.4
-	dhd_buttons.metallic = 0.6
-	dhd_buttons.emission_enabled = true
-	dhd_buttons.emission = Color(1.0, 0.6, 0.2)
-	dhd_buttons.emission_energy_multiplier = 0.0
-	for i: int in 19:
-		var a: float = TAU * float(i) / 19.0
-		Kit.box(top, Vector3(0.22, 0.08, 0.2), Vector3(sin(a) * 0.85, 0.17, cos(a) * 0.85), dhd_buttons, Vector3(0, rad_to_deg(a), 0))
-	for i: int in 12:
-		var a2: float = TAU * float(i) / 12.0
-		Kit.box(top, Vector3(0.18, 0.08, 0.16), Vector3(sin(a2) * 0.55, 0.17, cos(a2) * 0.55), dhd_buttons, Vector3(0, rad_to_deg(a2), 0))
-	dhd_dome = StandardMaterial3D.new()
-	dhd_dome.albedo_color = Color(0.5, 0.12, 0.05)
-	dhd_dome.roughness = 0.15
-	dhd_dome.emission_enabled = true
-	dhd_dome.emission = Color(1.0, 0.25, 0.05)
-	dhd_dome.emission_energy_multiplier = 0.15
-	Kit.sphere(top, 0.3, Vector3(0, 0.18, 0), dhd_dome, Vector3(1, 0.6, 1))
 
 func _update_visuals(dt: float) -> void:
+	_incoming_fx()
 	if not zone.active:
 		Audio.loop_stop("ring_" + zone.id)
 		Audio.loop_stop("hum_" + zone.id)
@@ -551,12 +462,17 @@ func _update_visuals(dt: float) -> void:
 	# chevron lights
 	for i: int in 9:
 		var want: float = 0.0
-		if i < chevrons_lit and state != ST_IDLE:
+		var step := i
+		if address_length()>7 and i>=6:
+			step = address_length()-1 if i==6 else i-1
+			if i>=address_length():
+				step = i
+		if step < chevrons_lit and state != ST_IDLE:
 			want = 3.2
 			if state == ST_CLOSING:
 				# dim in reverse order
 				var k: float = t / CLOSE_TIME
-				want = 3.2 if float(chevrons_lit - 1 - i) / 7.0 > k else 0.0
+				want = 3.2 if float(chevrons_lit - 1 - step) / address_length() > k else 0.0
 		var m: StandardMaterial3D = chev_mats[i]
 		var cur_e: float = m.emission_energy_multiplier
 		# flash brighter at the moment of locking
@@ -628,7 +544,24 @@ func _update_visuals(dt: float) -> void:
 		for wl: Array in warn_lights:
 			var sl: SpotLight3D = wl[0]
 			var lm: StandardMaterial3D = wl[1]
+			var wash: OmniLight3D = wl[2]
+			wash.visible = alarm
+			wash.light_energy = (4.4 + 2.3 * sin(sl.rotation.y)) if alarm else 0.0
 			sl.light_energy = 14.0 if alarm else 0.0
 			sl.visible = alarm
 			sl.rotation.y += dt * 5.0
 			lm.emission_energy_multiplier = 5.0 if alarm else 0.0
+
+func _incoming_fx() -> void:
+	var inbound := dial_faction == "goauld" and (state == ST_INCOMING or (dest_id.is_empty() and state in [ST_KAWOOSH, ST_OPEN_IN]))
+	if not inbound or not Incursion.seen(zone,zone.gate_pos):
+		if _inbound != null:
+			_inbound.queue_free()
+			_inbound = null
+		return
+	if _inbound == null:
+		_inbound = Incursion.new()
+		_inbound.setup(rig)
+	var progress := clampf(t/DIAL_TIME,0.,1.) if state == ST_INCOMING else 1.
+	var intensity := 1. if state == ST_INCOMING else .48
+	_inbound.advance(GameState.time,progress,intensity)

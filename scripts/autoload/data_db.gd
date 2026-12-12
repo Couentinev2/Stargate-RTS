@@ -64,7 +64,7 @@ func cost_text(cost: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	if int(cost.get("naquadah", 0)) > 0:
 		parts.append("%d Naquadah" % int(cost["naquadah"]))
-	return "  ".join(parts) if parts.size() > 0 else "Free"
+	return "  ".join(parts) if parts.size() > 0 else "Gratuit"
 
 func tips() -> Array:
 	var t: Array = lore.get("tips", [])

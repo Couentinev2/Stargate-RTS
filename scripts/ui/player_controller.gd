@@ -1,8 +1,13 @@
 class_name PlayerController
 extends Node
+const French := preload("res://scripts/ui/french.gd")
 ## Mouse / keyboard control: selection, contextual orders, building placement, control groups, command card contents.
 
+const Orion := preload("res://scripts/campaign/orion.gd")
 const FACTION: String = "tauri"
+const FOOTPRINT_SHADER: Shader = preload("res://shaders/build_footprint.gdshader")
+const SITE_CLEAR: Color = Color("#66ead2")
+const SITE_BLOCKED: Color = Color("#ff7767")
 
 const BUILD_MENU: Array = ["fob", "quarters", "supply_depot", "naq_mine", "barracks", "armory", "research_lab", "jaffa_camp", "mg_nest", "plasma_turret", "requisitions", "fabrication", "infirmary", "naq_generator", "research_complex", "hangar", "shipyard", "odb"]
 var world: World
@@ -10,7 +15,7 @@ var cam: RtsCamera
 var selection: Array = []
 var selected_gate: bool = false
 var groups: Dictionary = {}
-var mode: String = "normal"        # normal | attack_move | place | bombard | ring_down | ring_up
+var mode: String = "normal"        # normal | patrol | attack_move | place | bombard | ring_down | ring_up
 var sel_ship: Dictionary = {}      # the selected capital ship (orbital layer), or empty
 var target_ring: Node3D = null
 var menu: String = ""              # "" | "build"
@@ -18,7 +23,11 @@ var place_type: String = ""
 var place_rot: int = 0
 var ghost: Node3D = null
 var ghost_pad: MeshInstance3D = null
+var ghost_range: Node3D = null
 var ghost_ok: bool = false
+var place_issue: String = ""
+var _ghost_cell: Vector2i
+var _ghost_size: Vector2i
 var drag_start: Vector2 = Vector2.ZERO
 var dragging: bool = false
 var drag_rect: Rect2 = Rect2()
@@ -31,6 +40,8 @@ var _last_group_t: int = 0
 var _idle_i: int = 0
 var marker: MeshInstance3D
 var _marker_t: float = 0.0
+var formation: int = Formation.Shape.GROUP
+var _slot_markers: MultiMeshInstance3D
 var ui_block: bool = false         # true while a modal dialog is open
 var qa_mouse: bool = false         # QA: use the last simulated mouse event instead of the OS cursor
 var _mouse: Vector2 = Vector2.ZERO
@@ -106,38 +117,40 @@ func action_at(screen: Vector2) -> Dictionary:
 		var b: Building = command_building()
 		if b != null and b.faction == FACTION and b.def.has("trains") and b.built:
 			if t is ResourceNode:
-				return {"icon": _res_icon(t as ResourceNode), "text": "Rally: gather"}
-			return {"icon": "rally", "text": "Set rally point"}
+				return {"icon": _res_icon(t as ResourceNode), "text": "Ralliement · Récolte"}
+			return {"icon": "rally", "text": "Définir le ralliement"}
 		return {}
+	if _freight_hit(screen):
+		return {"icon":"naquadah","text":"Intercepter le convoi goa’uld  [U]"}
 	var workers: bool = us.any(func(u: Unit) -> bool: return u.worker)
 	if t is Stargate:
-		return {"icon": "dial", "text": "Go through the Stargate"}
+		return {"icon": "dial", "text": "Traverser la Porte"}
 	if t is Artifact:
 		var art: Artifact = t
 		if art.wreck and us.any(func(u: Unit) -> bool: return u.can_carry()):
-			return {"icon": "artifact", "text": "Salvage the wreck"}
+			return {"icon": "artifact", "text": "Récupérer l’épave"}
 		if not art.wreck and art.carrier == null and us.any(func(u: Unit) -> bool: return u.can_carry() and u.carrying == null):
-			return {"icon": "artifact", "text": "Pick up"}
+			return {"icon": "artifact", "text": "Ramasser"}
 	if t is ResourceNode and workers and Unit.can_gather(t, zone()):
 		return {"icon": _res_icon(t as ResourceNode), "text": "Gather %s" % (t as ResourceNode).kind}
 	if t is Building:
 		var b2: Building = t
 		if b2.faction == FACTION or b2.dropoff_allied:
 			if b2.def.get("research", false) and b2.faction == FACTION and us.any(func(u: Unit) -> bool: return u.carrying != null):
-				return {"icon": "lab", "text": "Deliver artifact"}
+				return {"icon": "lab", "text": "Livrer l’artefact"}
 			if workers and b2.faction == FACTION:
 				if not b2.built:
-					return {"icon": "build", "text": "Build"}
+					return {"icon": "build", "text": "Construire"}
 				if b2.hp < b2.max_hp:
-					return {"icon": "repair", "text": "Repair"}
+					return {"icon": "repair", "text": "Réparer"}
 				if b2.staff_slots() > 0:
-					return {"icon": "worker", "text": "Work here"}
+					return {"icon": "worker", "text": "Affecter ici"}
 		elif b2.faction != "neutral" and b2.attackable:
-			return {"icon": "attack", "text": "Attack"}
+			return {"icon": "attack", "text": "Attaquer"}
 	if t is Unit and (t as Unit).faction != FACTION and (t as Unit).faction != "neutral":
-		return {"icon": "attack", "text": "Attack"}
-	if t == null and workers and world.digs != null and not world.digs.site_at(zone(), cam.ground_at(screen)).is_empty():
-		return {"icon": "lab", "text": "Study the ruins"}
+		return {"icon": "attack", "text": "Attaquer"}
+	if t==null and world.digs!=null and us.any(func(u: Unit) -> bool: return DigSites.study_rate(u)>0) and not world.digs.site_at(zone(),cam.ground_at(screen)).is_empty():
+		return {"icon": "lab", "text": "Étudier les ruines"}
 	return {}
 
 static func _res_icon(r: ResourceNode) -> String:
@@ -160,7 +173,7 @@ func _update_action_cursor() -> void:
 		hover_action = action_at(mp)
 		if not hover_action.is_empty():
 			_act_icon.texture = Kit.icon(str(hover_action["icon"]))
-			_act_label.text = str(hover_action["text"])
+			_act_label.text = French.term(str(hover_action["text"]))
 	bg.visible = not hover_action.is_empty() and not (get_viewport().gui_get_hovered_control() != null)
 	bg.position = mp + Vector2(18, 14)
 	bg.reset_size()
@@ -222,7 +235,7 @@ func set_group(n: int) -> void:
 		groups.erase(n)
 		return
 	groups[n] = units
-	EventBus.alert.emit("Group %d: %d selected" % [n, units.size()], "info", "", Vector3.ZERO)
+	EventBus.alert.emit("Groupe %d · %d unités sélectionnées" % [n, units.size()], "info", "", Vector3.ZERO)
 	EventBus.selection_changed.emit()
 
 ## First free group number (1-9, then 0), or -1 when all ten are in use.
@@ -423,6 +436,9 @@ func _mouse_button(mb: InputEventMouseButton) -> void:
 			if mode == "bombard" or mode == "ring_down" or mode == "ring_up":
 				_ship_target(cam.ground_at(mb.position))
 				return
+			if mode == "patrol":
+				_patrol(cam.ground_at(mb.position),shift)
+				return
 			if mode == "attack_move":
 				var g: Vector3 = cam.ground_at(mb.position)
 				var t: Node3D = pick(mb.position)
@@ -457,6 +473,8 @@ func _mouse_button(mb: InputEventMouseButton) -> void:
 
 func _click_select(pos: Vector2, shift: bool) -> void:
 	var t: Node3D = pick(pos)
+	if not shift and not (t is Unit or t is Building) and world.hud!=null and world.hud.contact!=null:
+		if world.hud.contact.try_click(pos): return
 	var now: int = Time.get_ticks_msec()
 	if t is Stargate:
 		clear_selection()
@@ -541,7 +559,7 @@ func _key(ke: InputEventKey) -> void:
 		return
 	if k == KEY_F and ke.ctrl_pressed:
 		cam.toggle_follow(selection[0] if not selection.is_empty() and selection[0] is Unit else null)
-		EventBus.alert.emit("Camera follow " + ("on" if cam.follow != null else "off"), "info", "", Vector3.ZERO)
+		EventBus.alert.emit("Suivi de caméra " + ("activé" if cam.follow != null else "désactivé"), "info", "", Vector3.ZERO)
 		get_viewport().set_input_as_handled()
 		return
 	if k == KEY_A and ke.ctrl_pressed:
@@ -572,7 +590,7 @@ func _key(ke: InputEventKey) -> void:
 			return
 		KEY_DELETE:
 			for e: Entity in selection.duplicate():
-				if e.faction == FACTION and e.type_id != "sgc_command":
+				if e.faction == FACTION and e.type_id != "sgc_command" and not e.def.get("hero",false):
 					e.die(null)
 			return
 		KEY_R:
@@ -594,7 +612,7 @@ func _cycle_idle_worker() -> void:
 		if u.worker and u.is_idle() and not u.in_transit:
 			idle.append(u)
 	if idle.is_empty():
-		EventBus.alert.emit("No idle engineers", "info", "", Vector3.ZERO)
+		EventBus.alert.emit("Aucun ingénieur inoccupé", "info", "", Vector3.ZERO)
 		return
 	_idle_i = (_idle_i + 1) % idle.size()
 	var u2: Unit = idle[_idle_i]
@@ -613,14 +631,20 @@ func cancel_mode() -> void:
 	if target_ring != null and is_instance_valid(target_ring):
 		target_ring.visible = false
 	place_type = ""
+	place_issue = ""
 	if ghost != null:
 		ghost.queue_free()
 		ghost = null
 		ghost_pad = null
+	if ghost_range != null:
+		ghost_range.queue_free()
+		ghost_range = null
 
 # ------------------------------------------------------------------ orders
 
 func _ping(p: Vector3, color: Color) -> void:
+	if _slot_markers != null:
+		_slot_markers.visible = false
 	marker.global_position = zone().global_position + zone().snap(p) + Vector3(0, 0.2, 0)
 	(marker.material_override as ShaderMaterial).set_shader_parameter("color", color)
 	marker.visible = true
@@ -638,17 +662,45 @@ func _upgrade_shown(id: String) -> bool:
 				return false
 	return true
 
+func cycle_formation() -> void:
+	formation = (formation + 1) % Formation.LABELS.size()
+	EventBus.alert.emit("Formation · %s au prochain déplacement" % Formation.LABELS[formation],"info","",Vector3.ZERO)
+	EventBus.selection_changed.emit()
+
+func _show_slots(dests: Array) -> void:
+	if dests.size()<2 or world.headless:
+		return
+	if _slot_markers==null:
+		_slot_markers = MultiMeshInstance3D.new()
+		_slot_markers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_slot_markers.material_override = marker.material_override
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.mesh = marker.mesh
+		_slot_markers.multimesh = batch
+		world.add_child(_slot_markers)
+	var instances := _slot_markers.multimesh
+	if instances.instance_count < dests.size():
+		instances.instance_count = maxi(32,dests.size())
+	instances.visible_instance_count = dests.size()
+	_slot_markers.global_position = zone().global_position
+	for i in dests.size():
+		var p := zone().snap(dests[i])+Vector3.UP*.23
+		instances.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*.48),p))
+	_slot_markers.visible = true
+
 func _order_move(p: Vector3, queue: bool, amove: bool, fwd: Vector3 = Vector3.ZERO) -> void:
 	var us: Array = own_units()
 	if us.is_empty():
 		return
-	var plan: Dictionary = Formation.plan(us, p, fwd)
+	var plan: Dictionary = Formation.plan(us, p, fwd, formation)
 	var i: int = 0
 	for u: Unit in us:
 		var dest: Vector3 = zone().clamp_pos(plan["dests"][i], 3.0)
 		u.give({"type": "move", "pos": dest, "amove": amove, "face": plan["face"], "gspd": plan["speed"] if us.size() > 1 else 0.0, "gpos": p}, queue)
 		i += 1
 	_ping(p, Color(1.0, 0.45, 0.2) if amove else Color(0.5, 1.0, 0.6))
+	_show_slots(plan.dests)
 	Audio.play_ui("order", 0.4)
 
 func _order_attack(t: Entity, queue: bool) -> void:
@@ -656,6 +708,23 @@ func _order_attack(t: Entity, queue: bool) -> void:
 		u.order_attack(t, queue)
 	_ping(t.position, Color(1.0, 0.2, 0.15))
 	Audio.play_ui("order", 0.4)
+
+func _freight_hit(screen: Vector2) -> bool:
+	if not world.living() or not world.freight.visible(zone().id): return false
+	var p:=world.freight.target(zone().id)+Vector3.UP*1.35
+	if cam.is_behind(p): return false
+	var center:=cam.to_screen(p)
+	var edge:=cam.to_screen(p+cam.camera.global_transform.basis.x*2.1)
+	return center.distance_to(screen)<=maxf(16.,center.distance_to(edge))
+
+func _intercept() -> void:
+	var id:=zone().id
+	var error:=world.freight.intercept(id,own_units())
+	if error!="":
+		EventBus.alert.emit(error,"error","",Vector3.ZERO)
+		return
+	_ping(world.freight.target(id),UiTheme.GOLD)
+	Audio.play_ui("order",.45)
 
 func _context_order(screen: Vector2, shift: bool) -> void:
 	_prune()
@@ -675,8 +744,14 @@ func _context_order(screen: Vector2, shift: bool) -> void:
 			_ping(g, Color(0.3, 0.7, 1.0))
 			Audio.play_ui("order", 0.4)
 		return
+	if _freight_hit(screen):
+		_intercept()
+		return
 	if t is Stargate:
 		var gate: Stargate = t
+		if gate.state == Stargate.ST_OPEN_OUT and Stargate.DISTANT.has(gate.dest_id):
+			EventBus.alert.emit("Cette liaison est réservée à l’expédition intergalactique.","info","",Vector3.ZERO)
+			return
 		if gate.state == Stargate.ST_OPEN_OUT:
 			for u: Unit in us:
 				u.order_gate(gate.dest_id, shift)
@@ -684,11 +759,11 @@ func _context_order(screen: Vector2, shift: bool) -> void:
 			Audio.play_ui("order", 0.4)
 		else:
 			var units_snapshot: Array = us.duplicate()
-			world.hud.open_dial_dialog("Send %d unit%s through the Stargate to..." % [us.size(), "" if us.size() == 1 else "s"], func(dest: String) -> void:
+			world.hud.open_dial_dialog("Destination de l’équipe (%d)" % us.size(), func(dest: String) -> void:
 				for u: Unit in units_snapshot:
 					if is_instance_valid(u) and u.alive and u.zone == z:
 						u.order_gate(dest, shift)
-				Audio.play_ui("order", 0.4))
+				Audio.play_ui("order", 0.4), [] if shift else units_snapshot)
 		return
 	if t is Artifact:
 		var art: Artifact = t
@@ -764,7 +839,66 @@ func _context_order(screen: Vector2, shift: bool) -> void:
 	if t is Unit and (t as Unit).faction != FACTION and (t as Unit).faction != "neutral":
 		_order_attack(t, shift)
 		return
+	var site:=world.digs.site_at(z,g)
+	if not site.is_empty() and us.any(func(u: Unit) -> bool: return DigSites.study_rate(u)>0):
+		_send_to_dig(site,shift)
+		return
 	_order_move(g, shift, false)
+
+func _patrol(dest: Vector3, queued:=false) -> void:
+	mode="normal"
+	var group:=own_units().filter(func(u: Unit) -> bool: return World.can_team(u) and not u.worker and u.carrying==null)
+	if group.is_empty(): return
+	var layout:=Formation.plan(group,dest,Vector3.ZERO,formation)
+	for i in group.size():
+		var u: Unit=group[i]
+		u.order_patrol(layout.dests[i],queued)
+	_ping(dest,UiTheme.BLUE)
+	Audio.play_ui("order",.45)
+
+func _send_to_dig(site: Dictionary, queued:=false) -> void:
+	var place:=world.digs.approach(site)
+	var us:=own_units()
+	var formation_plan:=Formation.plan(us,place,Vector3.ZERO,formation)
+	for i in us.size():
+		var u: Unit=us[i]
+		if DigSites.study_rate(u)>0:
+			u.order_move(place,queued)
+		else:
+			u.order_move(zone().clamp_pos(formation_plan.dests[i],3.),queued,true)
+	_ping(place,UiTheme.GOLD)
+	Audio.play_ui("order",.45)
+
+func _nearest_dig() -> void:
+	for u: Unit in own_units():
+		if DigSites.study_rate(u)==0: continue
+		var site:=world.digs.nearest_study(zone(),u.position)
+		if not site.is_empty():
+			_send_to_dig(site)
+		else:
+			EventBus.alert.emit("Aucune ruine repérée à étudier ici. Explorez le terrain ou utilisez les glyphes de Nadir.","info","",Vector3.ZERO)
+		return
+
+func _ability(id: String) -> void:
+	var reason:=world.orion.use(id)
+	if not reason.is_empty():
+		EventBus.alert.emit(reason,"error","",Vector3.ZERO)
+
+func _specialists(out: Array, us: Array) -> void:
+	if not GalaxyCampaign.enabled(): return
+	for id: String in Orion.TEAM:
+		if not us.has(world.orion.get_member(id)): continue
+		if id=="sg_scholar" and zone().id in ["earth","area51"]: continue
+		var i:=Orion.TEAM.find(id)
+		var spec: Array=Orion.ABILITIES[i]
+		var cd:=world.orion.cooldown(id)
+		var tip: String=spec[3]+"\nRecharge · %d s"%int(spec[4])
+		var command:=_cmd(id,Orion.NAMES[i]+" · "+spec[0],spec[1],spec[2],tip,_ability.bind(id),cd==0)
+		command["specialist"]=i
+		command["remaining"]=cd
+		out.append(command)
+	if zone().id not in ["earth","area51"] and us.any(func(u: Unit) -> bool: return DigSites.study_rate(u)>0):
+		out.append(_cmd("study","Fouilles","ruins","Y","Rejoindre les ruines repérées les plus proches et démarrer les fouilles. Les autres unités sélectionnées escortent l’équipe.",_nearest_dig))
 
 func set_stance(s: int) -> void:
 	for u: Unit in own_units():
@@ -775,7 +909,7 @@ func set_stance(s: int) -> void:
 func begin_place(type: String) -> void:
 	var bd: Dictionary = DataDB.buildings[type]
 	if not GameState.can_afford(FACTION, bd["cost"]):
-		EventBus.alert.emit("Not enough resources for %s (%s)" % [str(bd["name"]), DataDB.cost_text(bd["cost"])], "error", "", Vector3.ZERO)
+		EventBus.alert.emit("Ressources insuffisantes pour %s (%s)" % [str(bd["name"]), DataDB.cost_text(bd["cost"])], "error", "", Vector3.ZERO)
 		Audio.play_ui("error")
 		return
 	cancel_mode()
@@ -789,17 +923,28 @@ func begin_place(type: String) -> void:
 	v.name = "V"
 	ghost.add_child(v)
 	Kit.no_shadow(v)
-	var qm: QuadMesh = QuadMesh.new()
-	qm.size = Vector2(1, 1)
-	qm.orientation = PlaneMesh.FACE_Y
+	for part: Node in v.find_children("*", "GeometryInstance3D", true, false):
+		(part as GeometryInstance3D).transparency = 0.22
 	ghost_pad = MeshInstance3D.new()
-	ghost_pad.mesh = qm
+	ghost_pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var sm: ShaderMaterial = ShaderMaterial.new()
-	sm.shader = load("res://shaders/select_ring.gdshader")
-	sm.set_shader_parameter("square", 1.0)
+	sm.shader = FOOTPRINT_SHADER
 	ghost_pad.material_override = sm
-	ghost_pad.position = Vector3(0, 0.25, 0)
 	ghost.add_child(ghost_pad)
+	_ghost_size = Vector2i.ZERO
+	var z: PlanetZone = zone()
+	if bd.has("near_gate") and z.gate != null:
+		var ink: StandardMaterial3D = StandardMaterial3D.new()
+		ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ink.albedo_color = Color(SITE_CLEAR, 0.48)
+		var ring: Node3D = Orbital.ground_ring(float(bd["near_gate"]), ink)
+		ghost_range = Node3D.new()
+		z.fx_root.add_child(ghost_range)
+		ghost_range.position = z.gate_pos
+		ghost_range.add_child(ring)
+		Orbital.fit_ring(ring, z, z.gate_pos)
+	_update_ghost()
 
 func _place_size() -> Vector2i:
 	var bd: Dictionary = DataDB.buildings[place_type]
@@ -818,11 +963,32 @@ func _update_ghost() -> void:
 	if err == "" and not z.area_explored(c, sz):
 		err = "Unexplored"
 	ghost_ok = err == ""
+	place_issue = err
 	ghost.position = z.footprint_center(c, sz)
 	(ghost.get_node("V") as Node3D).rotation.y = float(place_rot) * PI * 0.5
-	ghost_pad.scale = Vector3(float(sz.x) * 2.0 + 0.4, 1, float(sz.y) * 2.0 + 0.4)
-	(ghost_pad.material_override as ShaderMaterial).set_shader_parameter("color", Color(0.3, 1.0, 0.4) if ghost_ok else Color(1.0, 0.2, 0.15))
-	ghost.set_meta("err", err)
+	if c != _ghost_cell or sz != _ghost_size:
+		_ghost_cell = c
+		_ghost_size = sz
+		_update_ghost_pad(z, sz)
+	(ghost_pad.material_override as ShaderMaterial).set_shader_parameter("tone", SITE_CLEAR if ghost_ok else SITE_BLOCKED)
+
+## Align each footprint tile to the same height field used by the building rules.
+func _update_ghost_pad(z: PlanetZone, cells: Vector2i) -> void:
+	var mesh: SurfaceTool = SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var center: Vector3 = ghost.position
+	var cell_count: Vector2 = Vector2(cells)
+	for y: int in cells.y:
+		for x: int in cells.x:
+			var tile: Vector2 = Vector2(x, y)
+			for corner: Vector2 in [Vector2.ZERO, Vector2.DOWN, Vector2.RIGHT, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
+				var grid_pos: Vector2 = tile + corner
+				var local: Vector2 = (grid_pos - cell_count * 0.5) * PlanetZone.CELL
+				var height: float = z.height_at(center.x + local.x, center.z + local.y) - center.y
+				mesh.set_uv(grid_pos / cell_count)
+				mesh.add_vertex(Vector3(local.x, height + 0.16, local.y))
+	ghost_pad.mesh = mesh.commit()
+	(ghost_pad.material_override as ShaderMaterial).set_shader_parameter("cells", cell_count)
 
 func _confirm_place(shift: bool) -> void:
 	if ghost == null:
@@ -836,11 +1002,11 @@ func _confirm_place(shift: bool) -> void:
 		cancel_mode()
 		return
 	if not ghost_ok:
-		EventBus.alert.emit("Can't build there: %s" % str(ghost.get_meta("err", "blocked")), "error", "", Vector3.ZERO)
+		EventBus.alert.emit("Construction impossible · %s" % French.message(place_issue), "error", "", Vector3.ZERO)
 		Audio.play_ui("error")
 		return
 	if not GameState.spend(FACTION, bd["cost"]):
-		EventBus.alert.emit("Not enough resources", "error", "", Vector3.ZERO)
+		EventBus.alert.emit("Ressources insuffisantes", "error", "", Vector3.ZERO)
 		Audio.play_ui("error")
 		cancel_mode()
 		return
@@ -868,6 +1034,8 @@ func _process(delta: float) -> void:
 		marker.scale = Vector3.ONE * (0.6 + _marker_t * 1.6)
 		if _marker_t <= 0.0:
 			marker.visible = false
+			if _slot_markers != null:
+				_slot_markers.visible = false
 	if mode == "place":
 		_update_ghost()
 	if mode == "bombard" or mode == "ring_down" or mode == "ring_up":
@@ -910,19 +1078,19 @@ func _ship_cmds(out: Array) -> void:
 	var here: bool = ship_here(s)
 	var orb: bool = str(s["state"]) == "orbit"
 	var nm: String = str(s["name"])
-	out.append(_cmd("s_hyper", "Hyperspace", "galaxy", "J", "Jump to another world we have coordinates for. 30-60 s in hyperspace.", func() -> void:
+	out.append(_cmd("s_hyper", "Hyperespace", "galaxy", "J", "Rejoindre une planète dont vous connaissez les coordonnées. Trajet de 30 à 60 s.", func() -> void:
 		var snap: Dictionary = sel_ship
-		world.hud.open_dial_dialog("Plot a hyperspace course for the %s to..." % nm, func(dest: String) -> void:
+		world.hud.open_dial_dialog("Destination du %s" % nm, func(dest: String) -> void:
 			var err: String = world.orbital.hyperspace(snap, dest)
 			if err != "":
 				EventBus.alert.emit(err, "error", "", Vector3.ZERO)
 				Audio.play_ui("error")), orb))
 	var bcd: int = int(ceil(float(s["bomb_cd"])))
-	out.append(_cmd("s_bomb", "Bombard", "attack", "B", "Strike a 12 m circle from orbit after a 3 s warning. Heavy damage to everything inside. Recharge %d s.%s" % [int(Orbital.BOMB_CD), "" if bcd <= 0 else "\n(Recharging: %d s)" % bcd], func() -> void: mode = "bombard", here and bcd <= 0, mode == "bombard"))
-	out.append(_cmd("s_rdown", "Rings Down", "move", "R", "Ring the troops aboard (%d pop) down to a spot." % world.orbital.troop_pop(s), func() -> void: mode = "ring_down", here and not (s["troops"] as Array).is_empty(), mode == "ring_down"))
-	out.append(_cmd("s_rup", "Rings Up", "rally", "U", "Lift our infantry inside a 10 m circle aboard (up to %d pop)." % Orbital.RING_POP, func() -> void: mode = "ring_up", here, mode == "ring_up"))
+	out.append(_cmd("s_bomb", "Frappe orbitale", "attack", "B", "Frappe un rayon de 12 m après une alerte de 3 s. Toute unité dans la zone subit de lourds dégâts. Recharge de %d s.%s" % [int(Orbital.BOMB_CD), "" if bcd <= 0 else "\n(Recharge en cours · %d s)" % bcd], func() -> void: mode = "bombard", here and bcd <= 0, mode == "bombard"))
+	out.append(_cmd("s_rdown", "Débarquer", "move", "R", "Déployer les troupes à bord (%d places) avec les anneaux." % world.orbital.troop_pop(s), func() -> void: mode = "ring_down", here and not (s["troops"] as Array).is_empty(), mode == "ring_down"))
+	out.append(_cmd("s_rup", "Embarquer", "rally", "U", "Transporter à bord l’infanterie dans un rayon de 10 m (%d places maximum)." % Orbital.RING_POP, func() -> void: mode = "ring_up", here, mode == "ring_up"))
 	var nf: int = (s["docked"] as Array).size()
-	out.append(_cmd("s_launch", "Launch X-302s", "glider", "L", "Launch the X-302s in the hangar bay (%d aboard). Select X-302s and press K to dock them again." % nf, func() -> void:
+	out.append(_cmd("s_launch", "Lancer les X-302", "glider", "L", "Déployer les X-302 (%d à bord). Sélectionnez-les puis appuyez sur K pour les rappeler." % nf, func() -> void:
 		var err: String = world.orbital.launch_fighters(sel_ship)
 		if err != "":
 			EventBus.alert.emit(err, "error", "", Vector3.ZERO)
@@ -944,17 +1112,17 @@ func can_use_gate(z: PlanetZone) -> bool:
 func _gate_cmds(z: PlanetZone, out: Array) -> void:
 	var g: Stargate = z.gate
 	var usable: bool = can_use_gate(z)
-	out.append(_cmd("dial", "Dial", "dial", "G", "Dial the Stargate. Opens the address list. Once the wormhole is stable, right-click the event horizon with units selected to send them through.", func() -> void:
-		world.hud.open_dial_dialog("Dial the Stargate to...", func(dest: String) -> void:
+	out.append(_cmd("dial", "Composer", "dial", "G", "Choisissez une adresse. Quand la Porte est ouverte, un clic droit y envoie les unités sélectionnées.", func() -> void:
+		world.hud.open_dial_dialog("Adresse de la Porte", func(dest: String) -> void:
 			var err: String = world.dial(z.id, dest, FACTION)
 			if err == "busy":
-				EventBus.alert.emit("The gate is busy. Dial request queued.", "info", "", Vector3.ZERO)
+				EventBus.alert.emit("Porte occupée. Composition ajoutée à la file.", "info", "", Vector3.ZERO)
 			elif err != "":
 				EventBus.alert.emit(err, "error", "", Vector3.ZERO)
 				Audio.play_ui("error")), usable and not g.is_busy()))
-	out.append(_cmd("close", "Close Gate", "close_gate", "X", "Shut the wormhole down early.", func() -> void: world.close_wormhole(z.id), usable and g.state == Stargate.ST_OPEN_OUT and g.dial_faction == FACTION))
-	out.append(_cmd("malp", "Send MALP", "malp", "V", "Send a MALP probe through the gate to scout a world: reveals its summary on the galaxy map and 30 m around the far gate for 60 s.", func() -> void:
-		world.hud.open_dial_dialog("Send a MALP to...", func(dest: String) -> void:
+	out.append(_cmd("close", "Fermer la Porte", "close_gate", "X", "Interrompre la connexion en cours.", func() -> void: world.close_wormhole(z.id), usable and g.state == Stargate.ST_OPEN_OUT and g.dial_faction == FACTION))
+	out.append(_cmd("malp", "Sonde MALP", "malp", "V", "Reconnaît le monde et dévoile les environs de sa Porte pendant 60 s.", func() -> void:
+		world.hud.open_dial_dialog("Destination de la sonde MALP", func(dest: String) -> void:
 			var err: String = world.send_malp(z.id, dest)
 			if err != "":
 				EventBus.alert.emit(err, "error", "", Vector3.ZERO)
@@ -969,58 +1137,69 @@ func get_commands() -> Array:
 	if not sel_ship.is_empty() and world.orbital.ships.has(sel_ship):
 		_ship_cmds(out)
 		if mode == "bombard" or mode == "ring_down" or mode == "ring_up":
-			out.append(_cmd("cancel", "Cancel", "close_gate", "Escape", "Cancel targeting (Esc or right-click).", func() -> void: cancel_mode()))
+			out.append(_cmd("cancel", "Annuler", "close_gate", "Escape", "Échap ou clic droit pour annuler la visée.", func() -> void: cancel_mode()))
 	elif selected_gate:
 		_gate_cmds(z, out)
 	elif mode == "place":
-		out.append(_cmd("cancel", "Cancel", "close_gate", "Escape", "Cancel placement (Esc or right-click). R rotates.", func() -> void: cancel_mode()))
+		out.append(_cmd("cancel", "Annuler", "close_gate", "Escape", "Échap ou clic droit pour annuler. R pour pivoter.", func() -> void: cancel_mode()))
 	elif menu == "build":
 		for id: String in BUILD_MENU:
 			var bd: Dictionary = DataDB.buildings[id]
 			var ok: bool = true
 			var why: String = ""
 			if bd.get("earth_only", false) and z.id != "earth":
-				ok = false; why = "\n(Earth only)"
+				ok = false; why = "\n(Sur Terre uniquement)"
 			if bd.get("offworld_only", false) and (z.id == "earth" or GameState.is_sub(z.id)):
-				ok = false; why = "\n(Offworld only)"
+				ok = false; why = "\n(Hors de la Terre uniquement)"
 			if bd.get("area51_only", false) and z.id != "area51":
-				ok = false; why = "\n(Area 51 only)"
+				ok = false; why = "\n(Zone 51 uniquement)"
 			if bd.get("jaffa_world", false) and not GameState.is_liberated(z.id):
-				ok = false; why = "\n(Only on a liberated Jaffa world)"
+				ok = false; why = "\n(Sur un monde jaffa libéré)"
 			if bd.get("not_sgc", false) and z.id == "earth":
-				ok = false; why = "\n(Not inside the mountain)"
+				ok = false; why = "\n(Impossible sous la montagne)"
 			if z.id == "area51" and (bd.get("earth_only", false) or bd.get("command", false)):
 				continue
 			var lock: String = GameState.building_locked(FACTION, id)
 			if lock != "":
-				ok = false; why = "\n(%s)" % lock
+				ok = false; why = "\n(%s)" % French.message(lock)
 			out.append(_cmd("b_" + id, str(bd["name"]), str(bd["icon"]), str(bd["hotkey"]), str(bd["desc"]) + why, func() -> void: begin_place(id), ok, false, bd["cost"]))
-		out.append(_cmd("back", "Back", "close_gate", "Escape", "Back", func() -> void: menu = ""))
+		out.append(_cmd("back", "Retour", "close_gate", "Escape", "Retour", func() -> void: menu = ""))
 	elif not us.is_empty():
 		var u0: Unit = us[0]
-		out.append(_cmd("amove", "Attack-Move", "attack_move", "A", "Move and engage anything on the way. Press A, then left-click the destination.", func() -> void: mode = "attack_move"))
+		if world.living() and world.freight.visible(z.id):
+			out.append(_cmd("intercept","Intercepter le convoi","naquadah","U","Combattez l’escorte puis gardez un soldat près du fret pendant 6 s. Gain de 75 naquadah et 40 XP aux soldats hors SG-1 sur place.",_intercept))
+		_specialists(out,us)
+		out.append(_cmd("amove", "Marche d’attaque", "attack_move", "A", "Avancer en attaquant les ennemis rencontrés. Appuyez sur A, puis cliquez sur la destination.", func() -> void: mode = "attack_move"))
+		if us.any(func(u: Unit) -> bool: return World.can_team(u) and not u.worker and u.carrying==null):
+			out.append(_cmd("patrol","Patrouiller","patrol","R","Cliquez sur une destination pour faire des allers-retours et défendre le chemin. S pour arrêter.",func() -> void: mode="patrol",true,mode=="patrol"))
 		if us.any(func(u: Unit) -> bool: return World.can_team(u)):
-			out.append(_cmd("team", "Form Team", "jaffa", "M", "Make the selected people one field team with its own SG number: soldiers, engineers, Free Jaffa and allies together. Alt+click any member to select the team.", func() -> void:
+			out.append(_cmd("team", "Former une équipe", "jaffa", "M", "Regrouper les unités sous un même numéro SG, alliés compris. Alt+clic sur un membre pour sélectionner toute l’équipe.", func() -> void:
 				var n: int = world.form_team(own_units())
 				if n > 0:
-					EventBus.alert.emit("SG-%d formed (%d members)." % [n, world.team_members(n).size()], "info", "", Vector3.ZERO)
+					EventBus.alert.emit("Équipe SG-%d créée · %d membres." % [n, world.team_members(n).size()], "info", "", Vector3.ZERO)
 					EventBus.selection_changed.emit()))
-		out.append(_cmd("stop", "Stop", "stop", "S", "Stop and cancel all orders.", func() -> void:
+		out.append(_cmd("stop", "Arrêt", "stop", "S", "S’arrêter et annuler tous les ordres.", func() -> void:
 			for u: Unit in own_units(): u.order_stop()))
-		out.append(_cmd("hold", "Hold Position", "hold", "H", "Stand ground: fire at targets in range without moving.", func() -> void:
+		out.append(_cmd("hold", "Tenir la position", "hold", "H", "Défendre la position sans se déplacer.", func() -> void:
 			for u: Unit in own_units(): u.order_hold(), true, u0.hold))
-		out.append(_cmd("st_a", "Aggressive", "stance_aggressive", "Z", "Stance: chase enemies that come near.", func() -> void: set_stance(Unit.STANCE_AGGRESSIVE), true, u0.stance == Unit.STANCE_AGGRESSIVE))
-		out.append(_cmd("st_d", "Defensive", "stance_defensive", "X", "Stance: answer nearby attacks, then return to post.", func() -> void: set_stance(Unit.STANCE_DEFENSIVE), true, u0.stance == Unit.STANCE_DEFENSIVE))
-		out.append(_cmd("st_h", "Hold Fire", "stance_holdfire", "C", "Stance: never open fire. For scouting.", func() -> void: set_stance(Unit.STANCE_HOLD_FIRE), true, u0.stance == Unit.STANCE_HOLD_FIRE))
+		out.append(_cmd("st_a", "Offensive", "stance_aggressive", "Z", "Poursuivre les ennemis qui approchent.", func() -> void: set_stance(Unit.STANCE_AGGRESSIVE), true, u0.stance == Unit.STANCE_AGGRESSIVE))
+		out.append(_cmd("st_d", "Défensive", "stance_defensive", "X", "Riposter aux attaques proches, puis revenir au poste.", func() -> void: set_stance(Unit.STANCE_DEFENSIVE), true, u0.stance == Unit.STANCE_DEFENSIVE))
+		out.append(_cmd("st_h", "Cessez le feu", "stance_holdfire", "C", "Ne pas engager le combat. Utile en reconnaissance.", func() -> void: set_stance(Unit.STANCE_HOLD_FIRE), true, u0.stance == Unit.STANCE_HOLD_FIRE))
+		if us.size()>1:
+			var label := "Formation · %s" % Formation.LABELS[formation]
+			var tip := "Cliquez ou appuyez sur F pour changer la disposition du prochain déplacement.\nGroupe · Ligne · Colonne · Dispersé\nLes rangs se resserrent dans les passages étroits."
+			var shape_cmd := _cmd("formation",label,"formation","F",tip,cycle_formation,true,formation!=Formation.Shape.GROUP)
+			shape_cmd["shape"] = formation
+			out.append(shape_cmd)
 		if not own_workers().is_empty():
-			out.append(_cmd("build", "Build", "build", "B", "Open the construction menu.", func() -> void: menu = "build"))
+			out.append(_cmd("build", "Construire", "build", "B", "Ouvre le menu de construction.", func() -> void: menu = "build"))
 		var carriers: Array = us.filter(func(cu: Unit) -> bool: return cu.carrying != null)
 		if not carriers.is_empty():
-			out.append(_cmd("deliver", "Deliver Artifact", "artifact", "V", "Take the artifact through the Stargate to Earth and hand it to the Research Lab.", func() -> void:
+			out.append(_cmd("deliver", "Livrer l’artefact", "artifact", "V", "Passer la Porte pour rapporter l’artefact au laboratoire du SGC.", func() -> void:
 				for cu: Unit in own_units():
 					if cu.carrying != null:
 						cu.order_deliver()))
-			out.append(_cmd("drop", "Drop Artifact", "delete", "N", "Put the artifact down here. Carriers move 30% slower and cannot fight.", func() -> void:
+			out.append(_cmd("drop", "Poser l’artefact", "delete", "N", "Poser l’artefact ici. Les porteurs avancent 30 % plus lentement et ne peuvent pas combattre.", func() -> void:
 				for cu: Unit in own_units():
 					if cu.carrying != null:
 						cu.carrying.drop()))
@@ -1030,33 +1209,33 @@ func get_commands() -> Array:
 			for s2: Dictionary in world.orbital.ships_over(Orbital.orbit_of(z.id), FACTION):
 				if DataDB.units[str(s2["type"])].has("carry_fighters"):
 					carrier = s2
-			out.append(_cmd("dock", "Dock in Prometheus", "pad", "K", "Fly the selected X-302s up into the Prometheus hangar bay (6 at most). They travel between worlds aboard it.", func() -> void:
+			out.append(_cmd("dock", "Rejoindre le Prométhée", "pad", "K", "Faire rentrer les X-302 sélectionnés dans le hangar du Prométhée. Il peut en transporter six d’un monde à l’autre.", func() -> void:
 				var err: String = world.orbital.dock(carrier, own_units())
 				if err != "":
 					EventBus.alert.emit(err, "error", "", Vector3.ZERO)
 					Audio.play_ui("error"), not carrier.is_empty() and z.id != "earth"))
 		if z.id == "earth" or z.id == "area51":
 			var dest_t: String = "area51" if z.id == "earth" else "earth"
-			var t_lock: String = "" if world.area51_open() else "\n(Requires Age III)"
-			out.append(_cmd("transport", "Transport to %s" % ("Area 51" if dest_t == "area51" else "SGC"), "dial", "T", "Fly the selected units %s. Takes %d s, no Stargate needed.%s" % ["to Area 51 in Nevada" if dest_t == "area51" else "back to Cheyenne Mountain (aircraft stay at Area 51)", int(World.TRANSPORT_TIME), t_lock], func() -> void:
+			var t_lock: String = "" if world.area51_open() else "\n(Âge III requis)"
+			out.append(_cmd("transport", "Transport · %s" % ("Zone 51" if dest_t == "area51" else "SGC"), "dial", "T", "Envoyer les unités %s en %d s, sans passer par la Porte.%s" % ["à la Zone 51, au Nevada" if dest_t == "area51" else "au mont Cheyenne (les aéronefs restent à la Zone 51)", int(World.TRANSPORT_TIME), t_lock], func() -> void:
 				var err: String = world.transport(own_units(), dest_t)
 				if err != "":
 					EventBus.alert.emit(err, "error", "", Vector3.ZERO)
 					Audio.play_ui("error"), world.area51_open()))
-		out.append(_cmd("gate", "To Stargate", "dial", "G", "Send the selected units through the Stargate: pick a destination and they will dial, wait clear of the vortex, and step through.", func() -> void:
+		out.append(_cmd("gate", "Voyager", "dial", "G", "Choisissez une destination. Les unités se regroupent à la Porte, puis traversent une fois la connexion stable.", func() -> void:
 			var snap: Array = own_units()
-			world.hud.open_dial_dialog("Send %d unit%s through the Stargate to..." % [snap.size(), "" if snap.size() == 1 else "s"], func(dest: String) -> void:
+			world.hud.open_dial_dialog("Destination de l’équipe (%d)" % snap.size(), func(dest: String) -> void:
 				for u: Unit in snap:
 					if is_instance_valid(u) and u.alive:
-						u.order_gate(dest)), z.gate != null))
+						u.order_gate(dest), snap), z.gate != null))
 	else:
 		var b: Building = command_building()
 		if b != null and b.faction == FACTION and b.built:
 			for id: String in b.def.get("trains", []):
 				var ud: Dictionary = DataDB.units[id]
-				var u_ok: bool = GameState.age(FACTION) >= int(ud.get("age", 1))
-				var u_note: String = "" if u_ok else "\n(Requires Age %s)" % GameState.AGE_ROMAN[int(ud.get("age", 1))]
-				out.append(_cmd("t_" + id, str(ud["name"]), str(ud["icon"]), str(ud["hotkey"]), "%s\nHP %d  Damage %d  Range %d  Pop %d%s" % [str(ud["desc"]), int(ud["hp"]), int(ud["damage"]), int(ud["range"]), int(ud["pop"]), u_note], func() -> void:
+				var u_ok: bool = GameState.age(FACTION) >= GameState.unit_age(id)
+				var u_note: String = "" if u_ok else "\n(Âge %s requis)" % GameState.AGE_ROMAN[GameState.unit_age(id)]
+				out.append(_cmd("t_" + id, str(ud["name"]), str(ud["icon"]), str(ud["hotkey"]), "%s\nPV %d  Dégâts %d  Portée %d m  Population %d%s" % [str(ud["desc"]), int(ud["hp"]), int(ud["damage"]), int(ud["range"]), int(ud["pop"]), u_note], func() -> void:
 					var err: String = train_in_group(id)
 					if err != "":
 						EventBus.alert.emit(err, "error", "", Vector3.ZERO)
@@ -1067,9 +1246,9 @@ func get_commands() -> Array:
 					continue
 				var u_lock: String = GameState.upgrade_locked(FACTION, id)
 				var done: bool = u_lock == "Already developed" or u_lock == "In progress"
-				var u_tip: String = "%s\nTime: %d s" % [str(up["desc"]), int(up["time"])]
+				var u_tip: String = "%s\nDurée · %d s" % [str(up["desc"]), int(up["time"])]
 				if u_lock != "":
-					u_tip += "\n(%s)" % ("Done" if u_lock == "Already developed" else u_lock)
+					u_tip += "\n(%s)" % ("Terminé" if u_lock == "Already developed" else French.message(u_lock))
 				out.append(_cmd("u_" + id, str(up["name"]), str(up["icon"]), str(up["hotkey"]), u_tip, func() -> void:
 					var err: String = b.queue_tech("upgrade", id)
 					if err != "":
@@ -1086,10 +1265,10 @@ func get_commands() -> Array:
 						continue
 					var ok2: bool = not known and age_ok and (req == "" or GameState.flags.has(req)) and not GameState.flags.has("researching_" + id)
 					var note: String = ""
-					if known: note = "\n(Address already known)" if rd.has("reveals") else "\n(Done)"
-					elif req != "" and not GameState.flags.has(req): note = "\n(%s)" % str(rd.get("requires_text", "Requirement not met"))
-					elif not age_ok: note = "\n(Requires Age %s)" % GameState.AGE_ROMAN[int(rd.get("age", 1))]
-					out.append(_cmd("r_" + id, str(rd["name"]), str(rd["icon"]), str(rd["hotkey"]), "%s\nTime: %d s%s" % [str(rd["desc"]), int(rd["time"]), note], func() -> void:
+					if known: note = "\n(Adresse déjà connue)" if rd.has("reveals") else "\n(Terminé)"
+					elif req != "" and not GameState.flags.has(req): note = "\n(%s)" % str(rd.get("requires_text", "Condition non remplie"))
+					elif not age_ok: note = "\n(Âge %s requis)" % GameState.AGE_ROMAN[int(rd.get("age", 1))]
+					out.append(_cmd("r_" + id, str(rd["name"]), str(rd["icon"]), str(rd["hotkey"]), "%s\nDurée · %d s%s" % [str(rd["desc"]), int(rd["time"]), note], func() -> void:
 						var err: String = b.queue_tech("research", id)
 						if err != "":
 							EventBus.alert.emit(err, "error", "", Vector3.ZERO)
@@ -1097,24 +1276,24 @@ func get_commands() -> Array:
 			if b.def.has("levels") and b.level < (b.def["levels"] as Array).size():
 				var nxt: Dictionary = b.def["levels"][b.level]
 				var lv_ok: bool = GameState.age(FACTION) >= int(nxt.get("age", 1))
-				var lv_note: String = "" if lv_ok else "\n(Requires Age %s)" % GameState.AGE_ROMAN[int(nxt.get("age", 1))]
+				var lv_note: String = "" if lv_ok else "\n(Âge %s requis)" % GameState.AGE_ROMAN[int(nxt.get("age", 1))]
 				var rates: Array = b.def["production"]["rates"] if b.def.has("production") else []
-				var gain: String = ("\nBase output %d -> %d per minute." % [int(rates[b.level - 1]), int(rates[b.level])]) if rates.size() > b.level else ""
-				out.append(_cmd("lv", "Upgrade to Level %d" % (b.level + 1), "upgrade", "V", "Expand and re-equip the %s.%s\nTime: %d s%s" % [str(b.def["name"]), gain, int(nxt.get("time", 40)), lv_note], func() -> void:
+				var gain: String = ("\nProduction de base de %d à %d par minute." % [int(rates[b.level - 1]), int(rates[b.level])]) if rates.size() > b.level else ""
+				out.append(_cmd("lv", "Passer au niveau %d" % (b.level + 1), "upgrade", "V", "Améliorer le bâtiment « %s ».%s\nDurée · %d s%s" % [str(b.def["name"]), gain, int(nxt.get("time", 40)), lv_note], func() -> void:
 					var err: String = b.queue_level()
 					if err != "":
 						EventBus.alert.emit(err, "error", "", Vector3.ZERO)
 						Audio.play_ui("error"), lv_ok, false, nxt["cost"]))
-			if b.type_id == "sgc_command" and GameState.age(FACTION) < GameState.MAX_AGE:
+			if b.type_id == "sgc_command" and GameState.age(FACTION) < GameState.max_age(FACTION):
 				var na: int = GameState.age(FACTION) + 1
 				var ad: Dictionary = GameState.age_def(FACTION, na)
 				var a_lock: String = GameState.age_locked(FACTION, false)
 				var aging: bool = GameState.flags.has("aging_" + FACTION)
-				var a_tip: String = "Advance to Age %s: %s.\nUnlocks: %s\n" % [GameState.AGE_ROMAN[na], str(ad["name"]), str(ad.get("unlocks", ""))]
+				var a_tip: String = "Âge %s · %s\n%s\n" % [GameState.AGE_ROMAN[na], str(ad["name"]), str(ad.get("unlocks", ""))]
 				for r: Dictionary in GameState.next_age_reqs(FACTION):
 					a_tip += "\n%s %s%s" % ["[x]" if r["done"] else "[ ]", str(r["text"]), (" (%s)" % r["progress"]) if str(r["progress"]) != "" else ""]
-				a_tip += "\nTime: %d s" % int(ad.get("time", 60))
-				out.append(_cmd("age", "Advance to Age %s" % GameState.AGE_ROMAN[na], "age", "Y", a_tip, func() -> void:
+				a_tip += "\nDurée estimée · %d s" % ceili(float(ad.get("time",60))/GameState.research_speed(FACTION))
+				out.append(_cmd("age", "Passer à l’âge %s" % GameState.AGE_ROMAN[na], "age", "Y", a_tip, func() -> void:
 					var err: String = b.queue_age()
 					if err != "":
 						EventBus.alert.emit(err, "error", "", Vector3.ZERO)
@@ -1126,7 +1305,7 @@ func get_commands() -> Array:
 						continue
 					var lock2: String = EarthSectors.locked_reason(sid)
 					var opening: bool = GameState.flags.has("sector_opening_" + sid)
-					out.append(_cmd("sec_" + sid, "Open %s" % str(sd["name"]), "blast_door", ["J", "K", "U"][["B", "C", "D"].find(sid)], "%s\nUnseal the blast door: new floor space and rock walls.%s" % [str(sd["desc"]), "" if lock2 == "" else "\n(%s)" % lock2], func() -> void:
+					out.append(_cmd("sec_" + sid, "Ouvrir · %s" % French.term(str(sd["name"])), "blast_door", ["J", "K", "U"][["B", "C", "D"].find(sid)], "%s\nOuvrez la porte blindée pour libérer de l’espace à aménager.%s" % [French.term(str(sd["desc"])), "" if lock2 == "" else "\n(%s)" % French.message(lock2)], func() -> void:
 						var err: String = EarthSectors.open_sector(world, sid)
 						if err != "":
 							EventBus.alert.emit(err, "error", "", Vector3.ZERO)
@@ -1134,17 +1313,17 @@ func get_commands() -> Array:
 			if b.def.get("command", false):
 				_gate_cmds(z, out)
 				if b.type_id == "sgc_command":
-					out.append(_cmd("iris", "Iris: Auto" if Settings.iris_auto else "Iris: Open", "iris", "I", "Toggle automatic iris closure on unscheduled off-world activations. While closed, anything arriving is destroyed on impact; SG teams send their IDC and are let through.", func() -> void:
+					out.append(_cmd("iris", "Iris automatique" if Settings.iris_auto else "Iris ouvert", "iris", "I", "Fermer automatiquement l’iris lors des activations imprévues. Les équipes SG transmettent leur code de retour pour entrer.", func() -> void:
 						Settings.iris_auto = not Settings.iris_auto
-						EventBus.alert.emit("Iris control: %s" % ("automatic" if Settings.iris_auto else "held open"), "info", "", Vector3.ZERO), true, Settings.iris_auto))
+						EventBus.alert.emit("Iris · %s" % ("automatique" if Settings.iris_auto else "ouvert"), "info", "", Vector3.ZERO), true, Settings.iris_auto))
 				if z.id == "abydos" and not GameState.flags.has("abydos_allied"):
-					out.append(_cmd("gift", "Send Aid", "supplies", "T", "Send medicine, food and tools to Nagada to seal an alliance. Needs someone who can speak with them (Translate the Cartouche or Alien Languages). Allied, they trade %d Naquadah a minute while Abydos is not in Goa'uld hands." % int(World.ABYDOS_TRADE), func() -> void:
+					out.append(_cmd("gift", "Envoyer de l’aide", "supplies", "T", "Aidez Nagada pour conclure une alliance. Traduisez le cartouche ou étudiez les langues extraterrestres pour communiquer. Le commerce rapporte jusqu’à %d naquadah/min tant qu’Abydos reste libre." % int(World.ABYDOS_TRADE), func() -> void:
 						var err: String = world.gift_abydos()
 						if err != "":
 							EventBus.alert.emit(err, "error", "", Vector3.ZERO)
 							Audio.play_ui("error"), true, false, {}))
 			if not b.queue.is_empty():
-				out.append(_cmd("cancel_q", "Cancel Last", "close_gate", "Backspace", "Cancel the last queued item (full refund).", func() -> void: b.cancel_last()))
+				out.append(_cmd("cancel_q", "Annuler le dernier", "close_gate", "Backspace", "Retirer le dernier élément de la file et récupérer son coût total.", func() -> void: b.cancel_last()))
 	# tell the camera which WASD/QE keys are in use as hotkeys right now
 	var blocked: Dictionary = {}
 	for c: Dictionary in out:

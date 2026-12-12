@@ -2,6 +2,10 @@ extends Node
 ## Persistent user settings.
 
 signal changed()
+signal language_changed(code: String)
+const Catalog:=preload("res://scripts/ui/expedition_translation.gd")
+var language: String="fr"
+var _catalogs: Array[Translation]=[]
 
 var graphics: int = 2 # 0 low, 1 medium, 2 high, 3 ultra
 var master_volume: float = 0.8
@@ -16,21 +20,40 @@ var worker_flee: bool = true
 var difficulty: int = 1 # 0 easy 1 normal 2 hard
 
 const PATH: String = "user://settings.cfg"
-const KEYS: Array = ["graphics", "master_volume", "sfx_volume", "ambient_volume", "music_volume", "edge_pan", "ui_scale", "cinematic", "iris_auto", "worker_flee", "difficulty"]
+var _config_path:=PATH
+const KEYS: Array = ["graphics", "master_volume", "sfx_volume", "ambient_volume", "music_volume", "edge_pan", "ui_scale", "cinematic", "iris_auto", "worker_flee", "difficulty", "language"]
 
 func _ready() -> void:
 	var cf: ConfigFile = ConfigFile.new()
-	if cf.load(PATH) == OK:
+	if cf.load(_config_path) == OK:
 		for k: String in KEYS:
 			if cf.has_section_key("s", k):
 				set(k, cf.get_value("s", k))
+	for lang: String in ["fr","en"]:
+		var catalog:=Catalog.new()
+		catalog.configure(lang)
+		_catalogs.append(catalog)
+		TranslationServer.add_translation(catalog)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--lang="): language=arg.trim_prefix("--lang=")
+	set_language(language,false)
 	apply()
+
+func set_language(code: String, persist:=true) -> void:
+	language="en" if code=="en" else "fr"
+	TranslationServer.set_locale(language)
+	language_changed.emit(language)
+	if persist:
+		var cf:=ConfigFile.new()
+		cf.load(_config_path)
+		cf.set_value("s","language",language)
+		cf.save(_config_path)
 
 func save() -> void:
 	var cf: ConfigFile = ConfigFile.new()
 	for k: String in KEYS:
 		cf.set_value("s", k, get(k))
-	cf.save(PATH)
+	cf.save(_config_path)
 	apply()
 	changed.emit()
 

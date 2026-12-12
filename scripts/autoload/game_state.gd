@@ -150,6 +150,20 @@ func bonus_faction(planet: String) -> String:
 		return "goauld"
 	return ""
 
+## Accords are separate from military control and kept in flags for older save compatibility.
+func has_accord(planet: String) -> bool:
+	return flags.has("abydos_allied" if planet == "abydos" else "accord_" + planet)
+
+func accord_active(planet: String) -> bool:
+	if not has_accord(planet):
+		return false
+	if owner_of(planet) in ["goauld", "contested"]:
+		return false
+	return world == null or world.blockaded_faction(planet) != "tauri"
+
+func accord_trade(planet: String) -> float:
+	return float(DataDB.planets[planet]["accord"].get("trade", 0.0)) if accord_active(planet) else 0.0
+
 ## Multiplier on research and age-advance speed from held planets.
 ## Research and age costs after Alien Languages (20% cheaper).
 func research_cost(faction: String, cost: Dictionary) -> Dictionary:
@@ -171,18 +185,22 @@ func research_speed(faction: String) -> float:
 	for id: String in planets:
 		if bonus_faction(id) == faction:
 			m += float(DataDB.planets[id].get("bonus", {}).get("research_speed", 0.0))
+		if faction == "tauri" and accord_active(id):
+			m += float(DataDB.planets[id]["accord"].get("research_speed", 0.0))
 	return m
 
 ## One line per active planet bonus, for tooltips.
 func bonus_lines(faction: String) -> PackedStringArray:
 	var out: PackedStringArray = []
 	for id: String in planets:
-		if bonus_faction(id) == faction:
-			var pd: Dictionary = DataDB.planets[id]
-			if pd.has("bonus_text"):
-				out.append("%s: %s" % [str(pd["name"]), str(pd["bonus_text"])])
-			if int(pd.get("funding_per_min", 0)) > 0 and faction == "tauri":
-				out.append("%s: +%d Supplies / min (funding)" % [str(pd["name"]), int(pd["funding_per_min"])])
+		var pd: Dictionary = DataDB.planets[id]
+		var pact: Dictionary = pd.get("accord", {})
+		var treaty_trade: bool = faction == "tauri" and accord_trade(id) > 0.0
+		if bonus_faction(id) == faction and pd.has("bonus_text") and not (treaty_trade and pact.get("replaces_control_trade", false)):
+			var blockaded: bool = world != null and world.blockaded_faction(id) == faction and pd.get("bonus", {}).has("naquadah")
+			out.append("%s: %s%s" % [str(pd["name"]), str(pd["bonus_text"]), " (blockaded)" if blockaded else ""])
+		if faction == "tauri" and accord_active(id):
+			out.append("%s: %s" % [str(pact["name"]), str(pact["benefit"])])
 	return out
 
 func artifact_known(t: String) -> bool:
@@ -199,12 +217,30 @@ func artifact_types_delivered() -> int:
 func age(faction: String) -> int:
 	return int(factions[faction].get("age", 1)) if factions.has(faction) else 1
 
-const AGE_ROMAN: Array = ["", "I", "II", "III", "IV"]
+const AGE_ROMAN: Array = ["", "I", "II", "III", "IV", "V", "VI"]
+# Older saves and the Goa'uld economy retain their original four ages.
 const MAX_AGE: int = 4
 
+func expedition_ages() -> bool:
+	return bool(flags.get("living_galaxy_v1",false)) and GalaxyCampaign.enabled()
+
+func max_age(faction: String) -> int:
+	return 6 if faction=="tauri" and expedition_ages() else MAX_AGE
+
 func age_def(faction: String, n: int) -> Dictionary:
-	var arr: Array = DataDB.ages.get(faction, [])
+	var key := "living_"+faction if expedition_ages() else faction
+	var arr: Array = DataDB.ages.get(key, [])
 	return arr[n - 1] if n >= 1 and n <= arr.size() else {}
+
+func building_age(id: String) -> int:
+	if id=="shipyard" and expedition_ages():
+		return 3
+	return int(DataDB.buildings[id].get("age",1))
+
+func unit_age(id: String) -> int:
+	if id=="prometheus" and expedition_ages():
+		return 3
+	return int(DataDB.units[id].get("age",1))
 
 func age_name(faction: String, n: int = -1) -> String:
 	return str(age_def(faction, age(faction) if n < 0 else n).get("name", "Age %d" % n))
@@ -227,6 +263,11 @@ func is_sub(id: String) -> bool:
 ## Is one requirement of an age met? Returns [done, progress text].
 func age_req(faction: String, r: Dictionary) -> Array:
 	match str(r["type"]):
+		"atlantis_link":
+			return [bool(flags.get("atlantis_link",false)),""]
+		"cruiser":
+			var ready: bool = world!=null and world.orbital!=null and world.orbital.count_type(faction,"prometheus")>0
+			return [ready,""]
 		"artifacts":
 			var have: int = artifact_types_delivered() if faction == "tauri" else 0
 			return [have >= int(r["n"]), "%d/%d" % [mini(have, int(r["n"])), int(r["n"])]]
@@ -275,7 +316,7 @@ func next_age_reqs(faction: String) -> Array:
 
 ## Why the faction can't start advancing now ("" if it can). Checks cost when check_cost.
 func age_locked(faction: String, check_cost: bool = true) -> String:
-	if age(faction) >= MAX_AGE:
+	if age(faction) >= max_age(faction):
 		return "Final age reached"
 	if flags.has("aging_" + faction):
 		return "Already advancing"
@@ -288,6 +329,7 @@ func age_locked(faction: String, check_cost: bool = true) -> String:
 	return ""
 
 func set_age(faction: String, n: int) -> void:
+	n = clampi(n,1,max_age(faction))
 	factions[faction]["age"] = n
 	factions[faction]["age_t"] = time
 	flags.erase("aging_" + faction)
@@ -296,8 +338,8 @@ func set_age(faction: String, n: int) -> void:
 ## Why a building can't be started right now ("" if it can). Counts finished and planned ones for limits.
 func building_locked(faction: String, id: String) -> String:
 	var bd: Dictionary = DataDB.buildings[id]
-	if age(faction) < int(bd.get("age", 1)):
-		return "Requires Age %s" % AGE_ROMAN[int(bd.get("age", 1))]
+	if age(faction) < building_age(id):
+		return "Requires Age %s" % AGE_ROMAN[building_age(id)]
 	var req: String = str(bd.get("requires", ""))
 	if req != "" and not flags.has(req):
 		return str(bd.get("requires_text", "Requirement not met"))
@@ -362,7 +404,7 @@ func owner_of(planet: String) -> String:
 	return str(planets[planet]["owner"])
 
 ## Raise the discovery stage of a planet. Returns true if it changed.
-func discover(planet: String, new_stage: int, how: String = "") -> bool:
+func discover(planet: String, new_stage: int, how: String = "", announce := true) -> bool:
 	if not planets.has(planet):
 		return false
 	var old: int = int(planets[planet]["stage"])
@@ -370,11 +412,13 @@ func discover(planet: String, new_stage: int, how: String = "") -> bool:
 		return false
 	planets[planet]["stage"] = new_stage
 	EventBus.planet_discovered.emit(planet, new_stage)
-	if old == STAGE_UNKNOWN:
+	if old == STAGE_UNKNOWN and announce:
 		var pname: String = str(DataDB.planets[planet]["name"])
 		var msg: String = "New gate address: %s" % pname
 		if how != "":
 			msg = "%s  %s added to the dialing computer." % [how, pname]
+		if flags.has("living_galaxy_v1"):
+			msg = "Nouvelle adresse · " + UiTheme.world_name(planet)
 		EventBus.alert.emit(msg, "discovery", planet, Vector3.ZERO)
 		Audio.play_ui("discovery")
 	return true

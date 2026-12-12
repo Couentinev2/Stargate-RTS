@@ -1,59 +1,59 @@
 {
   "types": {
     "cartouche_rubbing": {
-      "name": "Cartouche Rubbing", "model": "tablet", "color": [0.95, 0.78, 0.42],
-      "desc": "A charcoal rubbing of the Abydos cartouche wall: rows of gate symbols left by the Goa'uld.",
-      "hint": "Somewhere in the cartouche chamber on Abydos.",
-      "research": "", "effect": "Counts toward Age II. The cartouche itself unlocks Translate the Cartouche.",
+      "name": "Relevé du cartouche", "model": "tablet", "color": [0.95, 0.78, 0.42],
+      "desc": "Un frottage au fusain du cartouche d’Abydos. Des rangées de symboles y tracent les adresses des Goa’ulds.",
+      "hint": "Dans la salle du cartouche sur Abydos.",
+      "research": "", "effect": "Compte pour l’âge II. Le cartouche débloque sa traduction.",
       "dup": {"naquadah": 40}
     },
     "staff_weapon": {
-      "name": "Staff Weapon", "model": "staff", "color": [1.0, 0.6, 0.2],
-      "desc": "A Jaffa staff weapon, intact. Naquadah-fuelled plasma in a ceremonial body.",
-      "hint": "Jaffa sometimes drop theirs (about 1 in 10). Goa'uld weapon caches hold more.",
-      "research": "plasma_analysis", "effect": "Research: Plasma Weapon Analysis (plasma turret).",
+      "name": "Lance jaffa", "model": "staff", "color": [1.0, 0.6, 0.2],
+      "desc": "Une lance intacte dont le cœur contient du naquadah.",
+      "hint": "Dans les caches goa’ulds ou sur un Jaffa vaincu sur dix environ.",
+      "research": "plasma_analysis", "effect": "Débloque l’étude du plasma, puis la tourelle à plasma.",
       "dup": {"materials": 150}, "salvage": {"jaffa": 0.10}
     },
     "zat": {
-      "name": "Zat'nik'tel", "model": "zat", "color": [0.55, 0.85, 1.0],
-      "desc": "A folding Goa'uld sidearm. One shot stuns, a second kills.",
-      "hint": "Serpent Guards carry them (about 1 in 5 drops). Also stored in weapon caches.",
-      "research": "zat_sidearms", "effect": "Research: Zat Sidearms (Rifleman and Engineer shots briefly stun).",
+      "name": "Zat’nik’tel", "model": "zat", "color": [0.55, 0.85, 1.0],
+      "desc": "Cet appareil goa’uld de poche se déploie dans un éclair bleu.",
+      "hint": "Dans les caches ou sur un garde serpent vaincu sur cinq environ.",
+      "research": "zat_sidearms", "effect": "Débloque les zats de service. Fusiliers et ingénieurs peuvent étourdir leur cible.",
       "dup": {"materials": 150}, "salvage": {"serpent": 0.20}
     },
     "healing_device": {
-      "name": "Goa'uld Healing Device", "model": "hand", "color": [1.0, 0.82, 0.35],
-      "desc": "A gold hand device that knits tissue. Only works for someone with naquadah in their blood.",
-      "hint": "Kept in the temple ruins of Chulak.",
-      "research": "field_medicine", "effect": "Research: Field Medicine (infantry heal out of combat).",
+      "name": "Dispositif de guérison", "model": "hand", "color": [1.0, 0.82, 0.35],
+      "desc": "Ce bijou doré referme les plaies. Il faut du naquadah dans le sang pour l’activer.",
+      "hint": "Dans les ruines du temple de Chulak.",
+      "research": "field_medicine", "effect": "Débloque la médecine de terrain. L’infanterie récupère hors combat.",
       "dup": {"naquadah": 80}
     },
     "naq_sample": {
-      "name": "Naquadah Sample", "model": "crystal", "color": [0.35, 1.0, 0.62],
-      "desc": "Refined weapons-grade naquadah. Enough to start building a generator.",
-      "hint": "Taken from the naquadah mines of Abydos.",
-      "research": "naq_generator", "effect": "Research: Naquadah Generator (Generator Room on Earth).",
+      "name": "Échantillon de naquadah", "model": "crystal", "color": [0.35, 1.0, 0.62],
+      "desc": "La pureté de ce minerai raffiné permet d’envisager un générateur terrestre.",
+      "hint": "Dans les mines d’Abydos.",
+      "research": "naq_generator", "effect": "Débloque l’étude du générateur à naquadah pour le SGC.",
       "dup": {"naquadah": 120}
     },
     "repository_tablet": {
-      "name": "Heliopolis Repository Tablet", "model": "tablet", "color": [0.7, 0.8, 1.0],
-      "desc": "A tablet from the meeting place of four great races, written in a shared alphabet.",
-      "hint": "In the ruins of Heliopolis.",
-      "research": "alien_languages", "effect": "Research: Alien Languages (research and ages 20% cheaper and faster).",
+      "name": "Tablette d’Héliopolis", "model": "tablet", "color": [0.7, 0.8, 1.0],
+      "desc": "Les Quatre Races utilisaient un alphabet commun dans leur lieu de rencontre.",
+      "hint": "Dans les ruines d’Héliopolis.",
+      "research": "alien_languages", "effect": "Débloque les langues extraterrestres. Coût et durée des recherches et passages d’âge réduits de 20 %.",
       "dup": {"materials": 200}
     },
     "glider_wreckage": {
-      "name": "Death Glider Wreckage", "model": "wreck", "color": [1.0, 0.75, 0.3],
-      "desc": "Engines, inertial dampers and hull plating cut from a downed Death Glider.",
-      "hint": "Shoot down a Death Glider and have Engineers salvage the wreck. One glider crashed long ago on Heliopolis.",
-      "research": "x302_program", "effect": "Research: X-302 Program (Age IV).",
+      "name": "Débris de planeur", "model": "wreck", "color": [1.0, 0.75, 0.3],
+      "desc": "Des fragments de coque, des moteurs et des amortisseurs inertiels d’un planeur de la mort.",
+      "hint": "Envoyez des ingénieurs sur l’épave d’un planeur. Il en reste une sur Héliopolis.",
+      "research": "x302_program", "effect": "Débloque le programme X-302 à l’âge IV.",
       "dup": {"naquadah": 100}
     },
     "hyperdrive_core": {
-      "name": "Goa'uld Hyperdrive Core", "model": "core", "color": [0.6, 0.7, 1.0],
-      "desc": "The faster-than-light drive of a Tel'tak cargo ship, still humming.",
-      "hint": "A Tel'tak crashed on P3R-636 and is guarded. Downed Al'kesh carry one too.",
-      "research": "prometheus_project", "effect": "Research: Prometheus Project (Age IV).",
+      "name": "Cœur d’hyperpropulsion", "model": "core", "color": [0.6, 0.7, 1.0],
+      "desc": "Le moteur supraluminique d’un cargo Tel’tak émet encore un léger bourdonnement.",
+      "hint": "Une épave de Tel’tak est gardée sur P3R-636. Les Al’kesh détruits en laissent aussi.",
+      "research": "prometheus_project", "effect": "Débloque le projet Prométhée à l’âge IV.",
       "dup": {"naquadah": 200}
     }
   },

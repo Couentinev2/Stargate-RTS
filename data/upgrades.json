@@ -1,7 +1,7 @@
 {
   "eng_2": {
     "kind": "line",
-    "name": "Field Engineer",
+    "name": "Ingénieur de terrain",
     "faction": "tauri",
     "icon": "upgrade",
     "hotkey": "F",
@@ -25,11 +25,11 @@
         "mult": 1.2
       }
     ],
-    "desc": "Engineers become Field Engineers: +20% gather and build speed."
+    "desc": "Les ingénieurs récoltent et construisent 20 % plus vite."
   },
   "eng_3": {
     "kind": "line",
-    "name": "Combat Engineer",
+    "name": "Ingénieur de combat",
     "faction": "tauri",
     "icon": "upgrade",
     "hotkey": "F",
@@ -61,12 +61,12 @@
         "mult": 2.0
       }
     ],
-    "desc": "Combat Engineers: another +20% gather and build, a better sidearm, repairs twice as fast.",
+    "desc": "Récolte et construction encore 20 % plus rapides. Attaque améliorée. Réparations deux fois plus rapides.",
     "requires": "eng_2"
   },
   "rifle_2": {
     "kind": "line",
-    "name": "Veteran Rifleman",
+    "name": "Fusilier vétéran",
     "faction": "tauri",
     "icon": "upgrade",
     "hotkey": "Z",
@@ -90,11 +90,11 @@
         "mult": 1.15
       }
     ],
-    "desc": "Riflemen become Veteran Riflemen: +20% HP, +15% damage."
+    "desc": "Les fusiliers gagnent 20 % de PV et 15 % de dégâts."
   },
   "rifle_3": {
     "kind": "line",
-    "name": "Special Forces",
+    "name": "Forces spéciales",
     "faction": "tauri",
     "icon": "upgrade",
     "hotkey": "Z",
@@ -122,12 +122,12 @@
         "add": 2
       }
     ],
-    "desc": "Special Forces: +20% HP, +20% damage, +2 range.",
+    "desc": "Les fusiliers gagnent 20 % de PV, 20 % de dégâts et 2 m de portée.",
     "requires": "rifle_2"
   },
   "heavy_2": {
     "kind": "line",
-    "name": "Heavy Assault",
+    "name": "Assaut lourd",
     "faction": "tauri",
     "icon": "upgrade",
     "hotkey": "X",
@@ -151,11 +151,11 @@
         "mult": 1.15
       }
     ],
-    "desc": "Heavy Weapons become Heavy Assault: +25% splash radius, +15% damage."
+    "desc": "Le soutien lourd gagne 25 % de rayon d’effet et 15 % de dégâts."
   },
   "heavy_3": {
     "kind": "line",
-    "name": "Naquadah Demolitions",
+    "name": "Démolition au naquadah",
     "faction": "tauri",
     "icon": "upgrade",
     "hotkey": "X",
@@ -179,12 +179,12 @@
         "mult": 1.3
       }
     ],
-    "desc": "Naquadah Demolitions: +30% damage against buildings and heavy armour.",
+    "desc": "Dégâts augmentés de 30 % contre les bâtiments et les unités lourdes.",
     "requires": "heavy_2"
   },
   "missile_3": {
     "kind": "line",
-    "name": "Advanced Missile Team",
+    "name": "Défense antiaérienne avancée",
     "faction": "tauri",
     "icon": "upgrade",
     "hotkey": "V",
@@ -208,11 +208,11 @@
         "mult": 1.2
       }
     ],
-    "desc": "Advanced Missile Teams: +4 range, +20% against aircraft and ships."
+    "desc": "Portée augmentée de 4 m. Dégâts augmentés de 20 % contre les aéronefs et les vaisseaux."
   },
   "armor_1": {
     "kind": "tech",
-    "name": "Body Armor I",
+    "name": "Protection I",
     "faction": "tauri",
     "icon": "upgrade",
     "hotkey": "Z",
@@ -235,11 +235,11 @@
       "naquadah": 40
     },
     "time": 45,
-    "desc": "Kevlar vests. +10% infantry HP."
+    "desc": "L’infanterie gagne 10 % de PV."
   },
   "armor_2": {
     "kind": "tech",
-    "name": "Body Armor II",
+    "name": "Protection II",
     "faction": "tauri",
     "icon": "upgrade",
     "hotkey": "Z",
@@ -262,12 +262,12 @@
       "naquadah": 70
     },
     "time": 60,
-    "desc": "Ceramic trauma plates. Another +10% infantry HP.",
+    "desc": "L’infanterie gagne 10 % de PV supplémentaires.",
     "requires": "armor_1"
   },
   "armor_3": {
     "kind": "tech",
-    "name": "Body Armor III",
+    "name": "Protection III",
     "faction": "tauri",
     "icon": "upgrade",
     "hotkey": "Z",
@@ -290,12 +290,12 @@
       "naquadah": 105
     },
     "time": 75,
-    "desc": "Armour woven with trinium fibre. Another +10% infantry HP.",
+    "desc": "Le trinium confère 10 % de PV supplémentaires à l’infanterie.",
     "requires": "armor_2"
   },
   "ammo_1": {
     "kind": "tech",
-    "name": "Ammunition I",
+    "name": "Munitions I",
     "faction": "tauri",
     "icon": "upgrade",
     "hotkey": "X",
@@ -317,11 +317,11 @@
       "naquadah": 40
     },
     "time": 45,
-    "desc": "Armour-piercing rounds. +10% small-arms damage."
+    "desc": "Les attaques légères infligent 10 % de dégâts supplémentaires."
   },
   "ammo_2": {
     "kind": "tech",
-    "name": "Ammunition II",
+    "name": "Munitions II",
     "faction": "tauri",
     "icon": "upgrade",
     "hotkey": "X",
@@ -343,12 +343,12 @@
       "naquadah": 70
     },
     "time": 60,
-    "desc": "Hollow-point and tracer mixes. Another +10%.",
+    "desc": "Les attaques légères infligent encore 10 % de dégâts supplémentaires.",
     "requires": "ammo_1"
   },
   "ammo_3": {
     "kind": "tech",
-    "name": "Ammunition III",
+    "name": "Munitions III",
     "faction": "tauri",
     "icon": "upgrade",
     "hotkey": "X",
@@ -371,12 +371,12 @@
       "naquadah": 105
     },
     "time": 75,
-    "desc": "Naquadah-tipped rounds and warheads. Another +10%, missiles too.",
+    "desc": "Dégâts augmentés de 10 % pour les attaques légères et les missiles.",
     "requires": "ammo_2"
   },
   "doctrine": {
     "kind": "tech",
-    "name": "Training Doctrine",
+    "name": "Doctrine d’entraînement",
     "faction": "tauri",
     "icon": "upgrade",
     "hotkey": "C",
@@ -399,11 +399,11 @@
       "naquadah": 60
     },
     "time": 60,
-    "desc": "Offworld lessons fed back into training. Units train 20% faster."
+    "desc": "Les leçons des missions hors de la Terre accélèrent la formation des unités de 20 %."
   },
   "slave_2": {
     "kind": "line",
-    "name": "Overseen Laborer",
+    "name": "Ouvrier surveillé",
     "faction": "goauld",
     "icon": "upgrade",
     "hotkey": "F",
@@ -423,11 +423,11 @@
         "mult": 1.2
       }
     ],
-    "desc": "Overseers with pain sticks: +20% gather speed."
+    "desc": "Les esclaves récoltent 20 % plus vite."
   },
   "jaffa_2": {
     "kind": "line",
-    "name": "Jaffa Veteran",
+    "name": "Jaffa vétéran",
     "faction": "goauld",
     "icon": "upgrade",
     "hotkey": "J",
@@ -451,11 +451,11 @@
         "mult": 1.15
       }
     ],
-    "desc": "Jaffa Veterans: +20% HP, +15% damage."
+    "desc": "Les Jaffas gagnent 20 % de PV et 15 % de dégâts."
   },
   "jaffa_3": {
     "kind": "line",
-    "name": "First Prime's Guard",
+    "name": "Garde du Primat",
     "faction": "goauld",
     "icon": "upgrade",
     "hotkey": "J",
@@ -483,12 +483,12 @@
         "add": 1
       }
     ],
-    "desc": "Hand-picked by the First Prime: +20% HP, +20% damage, +1 range.",
+    "desc": "Les Jaffas gagnent 20 % de PV, 20 % de dégâts et 1 m de portée.",
     "requires": "jaffa_2"
   },
   "serpent_2": {
     "kind": "line",
-    "name": "Elite Serpent Guard",
+    "name": "Garde serpent d’élite",
     "faction": "goauld",
     "icon": "upgrade",
     "hotkey": "K",
@@ -512,11 +512,11 @@
         "mult": 1.15
       }
     ],
-    "desc": "Elite Serpent Guards: +20% HP, +15% damage."
+    "desc": "Les gardes serpents gagnent 20 % de PV et 15 % de dégâts."
   },
   "serpent_3": {
     "kind": "line",
-    "name": "Apophis's Honor Guard",
+    "name": "Garde d’honneur d’Apophis",
     "faction": "goauld",
     "icon": "upgrade",
     "hotkey": "K",
@@ -540,12 +540,12 @@
         "mult": 1.2
       }
     ],
-    "desc": "Apophis's own guard: +25% HP, +20% damage.",
+    "desc": "Les gardes serpents gagnent 25 % de PV et 20 % de dégâts.",
     "requires": "serpent_2"
   },
   "glider_3": {
     "kind": "line",
-    "name": "Improved Glider",
+    "name": "Planeur amélioré",
     "faction": "goauld",
     "icon": "upgrade",
     "hotkey": "G",
@@ -569,11 +569,11 @@
         "mult": 1.25
       }
     ],
-    "desc": "Improved Gliders: +20% HP, +25% cannon damage."
+    "desc": "Les planeurs gagnent 20 % de PV et 25 % de dégâts."
   },
   "plating_1": {
     "kind": "tech",
-    "name": "Armor Plating I",
+    "name": "Cuirasse I",
     "faction": "goauld",
     "icon": "upgrade",
     "hotkey": "Z",
@@ -594,11 +594,11 @@
       "naquadah": 40
     },
     "time": 45,
-    "desc": "Heavier chain and plate. +10% Jaffa and Serpent Guard HP."
+    "desc": "Les Jaffas et les gardes serpents gagnent 10 % de PV."
   },
   "focus_1": {
     "kind": "tech",
-    "name": "Staff Focusing I",
+    "name": "Cristaux I",
     "faction": "goauld",
     "icon": "upgrade",
     "hotkey": "X",
@@ -620,11 +620,11 @@
       "naquadah": 40
     },
     "time": 45,
-    "desc": "Tuned focusing crystals. +10% staff and cannon damage."
+    "desc": "Les lances et les canons gagnent 10 % de dégâts."
   },
   "plating_2": {
     "kind": "tech",
-    "name": "Armor Plating II",
+    "name": "Cuirasse II",
     "faction": "goauld",
     "icon": "upgrade",
     "hotkey": "Z",
@@ -645,12 +645,12 @@
       "naquadah": 70
     },
     "time": 60,
-    "desc": "Heavier chain and plate. +10% Jaffa and Serpent Guard HP.",
+    "desc": "Les Jaffas et les gardes serpents gagnent 10 % de PV.",
     "requires": "plating_1"
   },
   "focus_2": {
     "kind": "tech",
-    "name": "Staff Focusing II",
+    "name": "Cristaux II",
     "faction": "goauld",
     "icon": "upgrade",
     "hotkey": "X",
@@ -672,12 +672,12 @@
       "naquadah": 70
     },
     "time": 60,
-    "desc": "Tuned focusing crystals. +10% staff and cannon damage.",
+    "desc": "Les lances et les canons gagnent 10 % de dégâts.",
     "requires": "focus_1"
   },
   "plating_3": {
     "kind": "tech",
-    "name": "Armor Plating III",
+    "name": "Cuirasse III",
     "faction": "goauld",
     "icon": "upgrade",
     "hotkey": "Z",
@@ -698,12 +698,12 @@
       "naquadah": 105
     },
     "time": 75,
-    "desc": "Heavier chain and plate. +10% Jaffa and Serpent Guard HP.",
+    "desc": "Les Jaffas et les gardes serpents gagnent 10 % de PV.",
     "requires": "plating_2"
   },
   "focus_3": {
     "kind": "tech",
-    "name": "Staff Focusing III",
+    "name": "Cristaux III",
     "faction": "goauld",
     "icon": "upgrade",
     "hotkey": "X",
@@ -725,12 +725,12 @@
       "naquadah": 105
     },
     "time": 75,
-    "desc": "Tuned focusing crystals. +10% staff and cannon damage.",
+    "desc": "Les lances et les canons gagnent 10 % de dégâts.",
     "requires": "focus_2"
   },
   "vigor": {
     "kind": "tech",
-    "name": "Symbiote Vigor",
+    "name": "Vigueur du symbiote",
     "faction": "goauld",
     "icon": "upgrade",
     "hotkey": "C",
@@ -751,11 +751,11 @@
       "naquadah": 50
     },
     "time": 60,
-    "desc": "Healthier larvae: Jaffa and Serpent Guards regenerate faster."
+    "desc": "Les Jaffas et les gardes serpents se régénèrent plus vite."
   },
   "alkesh_2": {
     "kind": "line",
-    "name": "Heavy Al'kesh",
+    "name": "Al’kesh lourd",
     "faction": "goauld",
     "icon": "upgrade",
     "hotkey": "K",
@@ -780,6 +780,6 @@
         "mult": 1.2
       }
     ],
-    "desc": "Heavy Al'kesh: +30% hull, +20% bomb damage."
+    "desc": "L’Al’kesh gagne 30 % de résistance et 20 % de dégâts."
   }
 }

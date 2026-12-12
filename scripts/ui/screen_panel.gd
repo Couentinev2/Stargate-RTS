@@ -36,7 +36,7 @@ func build(h: Hud, title: String, sz: Vector2 = Vector2(1360, 780)) -> void:
 	top_extra.add_theme_constant_override("separation", 8)
 	top.add_child(top_extra)
 	var close_b: Button = Button.new()
-	close_b.text = "CLOSE [Esc]"
+	close_b.text = "FERMER [Échap]"
 	close_b.focus_mode = Control.FOCUS_NONE
 	close_b.pressed.connect(close)
 	top.add_child(close_b)

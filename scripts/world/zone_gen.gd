@@ -1,6 +1,7 @@
 class_name ZoneGen
 extends RefCounted
-## Procedural generation of the five planets: heightmap, splat-mapped terrain mesh, decor, resources, environment.
+## Terrain and zone generation for each surface in the galaxy.
+const Offworld := preload("res://scripts/world/offworld.gd")
 
 const BIOMES: Dictionary = {
 	"desert": {"layers": ["sand_dunes", "sand_flat", "sandstone", "dirt_path"],
@@ -20,6 +21,7 @@ const BIOMES: Dictionary = {
 static var _n1: FastNoiseLite
 static var _n2: FastNoiseLite
 static var _n3: FastNoiseLite
+static var _weather_noise: Texture2D
 ## World size / design size: layouts and noise are authored at the v1 map size and scaled up.
 static var _k: float = 1.0
 
@@ -41,8 +43,16 @@ static func generate(z: PlanetZone) -> void:
 	else:
 		_layout_biome(z, ctx)
 	_scale_layout(z, ctx)
+	if GalaxyCampaign.enabled():
+		_campaign_routes(z, ctx)
 	_compute_heights(z, ctx)
+	var geography := preload("res://scripts/world/planet_relief.gd").new()
+	var living := bool(GameState.flags.get("living_galaxy_v1",false)) and Offworld.LANDS.has(z.id)
+	if living:
+		geography.shape(z, ctx)
 	_compute_solids(z)
+	if living:
+		geography.populate()
 	_build_mesh(z, ctx)
 	z.gate_pos = z.snap(z.gate_pos)
 	if not GameState.is_sub(z.id):
@@ -51,7 +61,17 @@ static func generate(z: PlanetZone) -> void:
 		NewWorlds.populate(z, ctx, lay)
 	else:
 		_populate_biome(z, ctx)
-	z.env_preset = make_env(z.biome)
+	if living:
+		z.reserve_roads(ctx.get("render_roads",ctx.roads))
+	if living or z.id in ["edora","kheb","langara"] or (GalaxyCampaign.enabled() and z.id=="abydos"):
+		if z.poi.has("fob") and not GameState.is_sanctuary(z.id):
+			z.poi.fob = _expedition_base_site(z,z.poi.fob)
+	if GalaxyCampaign.enabled() and z.id in ["abydos", "chulak"]:
+		Decor.expedition_routes(z)
+	geography.finish()
+	preload("res://scripts/world/field_flora.gd").margins(z, ctx)
+	preload("res://scripts/world/planet_life.gd").populate(z,ctx)
+	z.env_preset = make_env(z.biome, z.id)
 
 static func _layout_biome(z: PlanetZone, ctx: Dictionary) -> void:
 	match z.biome:
@@ -169,11 +189,76 @@ static func _scale_layout(z: PlanetZone, ctx: Dictionary) -> void:
 		r[0] = (r[0] as Vector3) * _k
 		r[1] = (r[1] as Vector3) * _k
 
+## The painted routes leave the resource scatter and its deterministic seed untouched.
+static func _campaign_routes(z: PlanetZone, ctx: Dictionary) -> void:
+	var gate: Vector3 = z.gate_pos
+	var roads: Array = []
+	match z.id:
+		"abydos":
+			var fork: Vector3 = gate + Vector3(0, 0, 25)
+			z.poi["fob"] = gate + Vector3(-27, 0, 22)
+			z.poi["cartouche_trail"] = gate + Vector3(-24, 0, 41)
+			z.poi["nagada_trail"] = gate + Vector3(26, 0, 40)
+			_route(roads, [z.poi["pyramid"], gate, fork], 4.0)
+			_route(roads, [fork, z.poi["cartouche_trail"], Vector3(-88, 0, -30), z.poi["cartouche"]], 2.8)
+			_route(roads, [fork, z.poi["nagada_trail"], Vector3(76, 0, -57), z.poi["nagada"]], 4.0)
+			_route(roads, [fork, z.poi["fob"]], 1.8)
+		"chulak":
+			var village: Vector3 = z.poi["village"]
+			var palace: Vector3 = z.poi["palace"]
+			var fork: Vector3 = gate + Vector3(0, 0, 24)
+			z.poi["village_trail"] = gate + Vector3(-26, 0, 32)
+			z.poi["palace_trail"] = gate + Vector3(2, 0, -21)
+			z.poi["palace_flank"] = village + Vector3(-13, 0, -30)
+			_route(roads, [fork, gate, z.poi["palace_trail"], palace], 5.0)
+			_route(roads, [fork, z.poi["village_trail"], gate + Vector3(-77, 0, 101), village], 3.1)
+			_route(roads, [village, z.poi["palace_flank"], Vector3(-145, 0, -85), palace + Vector3(-56, 0, -4), palace], 2.6)
+		"tollana":
+			_route(roads,[gate, gate + Vector3(0,0,22),z.poi.city + Vector3(0,0,-39),z.poi.city],4.3)
+			_route(roads,[z.poi.city, z.poi.city + Vector3(0,0,29)],3.8)
+		"tollan":
+			roads = ctx.roads.duplicate()
+			_route(roads,[gate,gate + Vector3(0,0,10),z.poi.city + Vector3(18,0,0),z.poi.city],2.4)
+		"cimmeria":
+			roads = ctx.roads.duplicate()
+			_route(roads,[gate,z.poi.hammer,z.poi.village],2.2)
+		"nox":
+			_route(roads,[gate,gate+Vector3(0,0,12),gate+Vector3(-13,0,42), z.poi.grove],1.87)
+		"heruur":
+			roads = ctx.roads.duplicate()
+			_route(roads,[z.poi.fortress, gate, gate + Vector3(0,0,12)],4.2)
+	if not roads.is_empty():
+		ctx["render_roads"] = roads
+
+static func _route(roads: Array, points: Array, width: float) -> void:
+	for i: int in range(1, points.size()):
+		roads.append([points[i - 1], points[i], width])
+
+static func _expedition_base_site(z: PlanetZone, desired: Vector3) -> Vector3:
+	var definition: Dictionary = DataDB.buildings["fob"]
+	# Some older routes end at a plateau beyond the command radius.
+	# Keep the marker on the approach to the plateau, within reach of the gate.
+	var radius := float(definition["near_gate"])
+	var reach := ceili(radius / PlanetZone.CELL)
+	var center := z.cell_of(z.gate_pos)
+	var ideal := z.gate_pos + (desired-z.gate_pos).limit_length(radius*.84)
+	var best: Vector3 = desired
+	var nearest: float = INF
+	for x in range(-reach, reach+1):
+		for y in range(-reach, reach+1):
+			var cell := center + Vector2i(x, y)
+			var dist := z.cell_center(cell).distance_squared_to(ideal)
+			if dist < nearest and z.can_place(definition, cell, "tauri").is_empty():
+				nearest = dist
+				best = z.cell_center(cell)
+	return z.snap(best)
+
 # ------------------------------------------------------------------ heights
 
-static func _road_dist(ctx: Dictionary, x: float, zz: float) -> float:
+static func _road_dist(ctx: Dictionary, x: float, zz: float, painted: bool = false) -> float:
+	var roads: Array = ctx.get("render_roads", ctx["roads"]) if painted else ctx["roads"]
 	var best: float = 1e9
-	for r: Array in ctx["roads"]:
+	for r: Array in roads:
 		var a: Vector3 = r[0]
 		var b: Vector3 = r[1]
 		var ab: Vector2 = Vector2(b.x - a.x, b.z - a.z)
@@ -254,8 +339,8 @@ static func _compute_solids(z: PlanetZone) -> void:
 
 # ------------------------------------------------------------------ terrain mesh
 
-static func _splat(z: PlanetZone, ctx: Dictionary, x: float, zz: float, h: float, slope: float) -> Color:
-	var road: float = 1.0 - smoothstep(-0.5, 2.5, _road_dist(ctx, x, zz))
+static func _splat(z: PlanetZone, x: float, zz: float, h: float, slope: float, road_distance: float) -> Color:
+	var road: float = 1.0 - smoothstep(-0.5, 2.5, road_distance)
 	var flat_w: float = 0.0
 	for f: Array in z.flats:
 		var d: float = Vector2(x - float(f[0]), zz - float(f[1])).length()
@@ -267,12 +352,19 @@ static func _splat(z: PlanetZone, ctx: Dictionary, x: float, zz: float, h: float
 		"desert":
 			var rock: float = smoothstep(0.28, 0.5, slope) + smoothstep(0.72, 0.9, nz) * 0.7
 			var packed: float = maxf(flat_w * 0.85, smoothstep(0.55, 0.8, nz2) * 0.6)
-			c = Color(1.0, packed, rock, road * 0.7)
+			c = Color(1.0, packed, rock, road * (1.35 if z.id == "abydos" else 0.7))
 		"forest":
 			var floor_w: float = smoothstep(0.45, 0.75, nz) * 0.9
 			var rock2: float = smoothstep(0.35, 0.6, slope)
 			var shore: float = 1.0 - smoothstep(z.water_level, z.water_level + 1.6, h)
-			c = Color(1.0, floor_w + shore, rock2, maxf(road * 1.3, flat_w * 0.55))
+			if z.id == "chulak":
+				floor_w = smoothstep(0.38, 0.7, nz) * 1.58
+				rock2 += smoothstep(0.55, 0.75, nz2) * 0.4
+				c = Color(1.0, floor_w + shore * 1.6, rock2, maxf(road * 1.65, flat_w * 0.4))
+			elif z.id == "tollana":
+				c = Color(1.0, floor_w + shore, rock2, road * .48)
+			else:
+				c = Color(1.0, floor_w + shore, rock2, maxf(road * 1.3, flat_w * 0.55))
 		"volcanic":
 			var vr: float = smoothstep(0.4, 0.7, nz) + smoothstep(0.3, 0.55, slope)
 			var lava_near: float = 1.0 - smoothstep(z.water_level, z.water_level + 2.5, h)
@@ -281,7 +373,12 @@ static func _splat(z: PlanetZone, ctx: Dictionary, x: float, zz: float, h: float
 			var grey: float = smoothstep(0.3, 0.55, slope) + smoothstep(0.5, 0.8, nz2) * 0.6
 			var snow: float = smoothstep(0.55, 0.8, nz) * smoothstep(1.5, 3.5, h) * (1.0 - smoothstep(0.2, 0.4, slope)) * 1.5
 			var moss: float = smoothstep(0.55, 0.85, 1.0 - nz) * (1.0 - smoothstep(0.15, 0.35, slope)) * 0.9
-			c = Color(1.0, grey + road * 0.8, snow, moss)
+			if z.id == "cimmeria":
+				var drift: float = smoothstep(.30, .66, nz2 + nz * .26) * (1. - smoothstep(.23, .54, slope))
+				snow = maxf(snow, drift * 2.2) * (1. - .94 * road)
+				c = Color(.86, grey + road * 1.5, snow, moss * 1.8)
+			else:
+				c = Color(1.0, grey + road * 1.35, snow, moss)
 		"nevada":
 			var nrock: float = smoothstep(0.3, 0.55, slope) + smoothstep(4.0, 9.0, h) * 0.8
 			var dirt: float = smoothstep(0.5, 0.8, nz2) * 0.6 + flat_w * 0.25
@@ -296,24 +393,30 @@ const CHUNK: int = 32   # cells per terrain chunk side (64 m) for frustum cullin
 
 static func _build_mesh(z: PlanetZone, ctx: Dictionary) -> void:
 	var w: int = z.n + 1
+	var surface_height: PackedFloat32Array = ctx.get("riverbed",z.heights)
 	# per-vertex data once for the whole map, then cut into chunks
 	var all_n: PackedVector3Array = PackedVector3Array()
 	var all_c: PackedColorArray = PackedColorArray()
 	all_n.resize(w * w)
 	all_c.resize(w * w)
+	# Carry the signed distance to each road edge separately from the ground blend.
+	var road_edges := PackedVector2Array()
+	road_edges.resize(w*w)
 	for iz: int in w:
 		for ix: int in w:
 			var x: float = float(ix) * PlanetZone.CELL - z.half
 			var zz: float = float(iz) * PlanetZone.CELL - z.half
 			var i: int = iz * w + ix
-			var h: float = z.heights[i]
-			var hl: float = z.heights[iz * w + maxi(ix - 1, 0)]
-			var hr: float = z.heights[iz * w + mini(ix + 1, z.n)]
-			var hd: float = z.heights[maxi(iz - 1, 0) * w + ix]
-			var hu: float = z.heights[mini(iz + 1, z.n) * w + ix]
+			var h: float = surface_height[i]
+			var hl: float = surface_height[iz * w + maxi(ix - 1, 0)]
+			var hr: float = surface_height[iz * w + mini(ix + 1, z.n)]
+			var hd: float = surface_height[maxi(iz - 1, 0) * w + ix]
+			var hu: float = surface_height[mini(iz + 1, z.n) * w + ix]
 			var nrm: Vector3 = Vector3(hl - hr, 2.0 * PlanetZone.CELL, hd - hu).normalized()
 			all_n[i] = nrm
-			all_c[i] = _splat(z, ctx, x, zz, h, 1.0 - nrm.y)
+			var edge := clampf(_road_dist(ctx,x,zz,true),-16.,32.)
+			road_edges[i] = Vector2(edge,1.)
+			all_c[i] = _splat(z, x, zz, h, 1.0 - nrm.y, edge)
 	var sm: ShaderMaterial = _terrain_material(z)
 	var root: Node3D = Node3D.new()
 	root.name = "Terrain"
@@ -327,12 +430,14 @@ static func _build_mesh(z: PlanetZone, ctx: Dictionary) -> void:
 			var norms: PackedVector3Array = PackedVector3Array()
 			var cols: PackedColorArray = PackedColorArray()
 			var idx: PackedInt32Array = PackedInt32Array()
+			var edges := PackedVector2Array()
 			for iz2: int in nz + 1:
 				for ix2: int in nx + 1:
 					var gi: int = (cz + iz2) * w + cx + ix2
-					verts.append(Vector3(float(cx + ix2) * PlanetZone.CELL - z.half, z.heights[gi], float(cz + iz2) * PlanetZone.CELL - z.half))
+					verts.append(Vector3(float(cx + ix2) * PlanetZone.CELL - z.half, surface_height[gi], float(cz + iz2) * PlanetZone.CELL - z.half))
 					norms.append(all_n[gi])
 					cols.append(all_c[gi])
+					edges.append(road_edges[gi])
 			for iz3: int in nz:
 				for ix3: int in nx:
 					var a: int = iz3 * cw + ix3
@@ -342,6 +447,7 @@ static func _build_mesh(z: PlanetZone, ctx: Dictionary) -> void:
 			arr[Mesh.ARRAY_VERTEX] = verts
 			arr[Mesh.ARRAY_NORMAL] = norms
 			arr[Mesh.ARRAY_COLOR] = cols
+			arr[Mesh.ARRAY_TEX_UV] = edges
 			arr[Mesh.ARRAY_INDEX] = idx
 			var mesh: ArrayMesh = ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
@@ -357,6 +463,12 @@ static func _build_mesh(z: PlanetZone, ctx: Dictionary) -> void:
 
 static func _terrain_material(z: PlanetZone) -> ShaderMaterial:
 	var sm: ShaderMaterial = ShaderMaterial.new()
+	if z.biome == "bunker":
+		sm.shader = load("res://shaders/sgc_deck_markings.gdshader")
+		sm.set_shader_parameter("concrete", Kit.tex("concrete_floor", "albedo"))
+		sm.set_shader_parameter("relief", Kit.tex("concrete_floor", "normal"))
+		sm.set_shader_parameter("rock", Kit.tex("rock_cave", "albedo"))
+		return sm
 	sm.shader = load("res://shaders/terrain.gdshader")
 	var b: Dictionary = BIOMES[z.biome]
 	for li: int in 4:
@@ -375,10 +487,11 @@ static func _terrain_material(z: PlanetZone) -> ShaderMaterial:
 	nt.height = 256
 	sm.set_shader_parameter("macro_noise", nt)
 	sm.set_shader_parameter("rough_base", 0.55 if z.biome == "storm" else (0.75 if z.biome == "bunker" else 0.95))
+	Offworld.terrain(sm, z)
 	return sm
 
 ## Rising hills and mountains past the playable square, so every camera angle shows land, never void.
-static func _build_backdrop(z: PlanetZone, ctx: Dictionary, sm: ShaderMaterial) -> void:
+static func _build_backdrop(z: PlanetZone, _ctx: Dictionary, sm: ShaderMaterial) -> void:
 	var step: float = 8.0
 	var reach: float = 300.0
 	var lim: float = z.half + reach
@@ -397,8 +510,27 @@ static func _build_backdrop(z: PlanetZone, ctx: Dictionary, sm: ShaderMaterial) 
 			if d > 0.0:
 				var mnt: float = 16.0 + 34.0 * (_n1.get_noise_2d(x * 0.004 + 50.0, zz * 0.004) * 0.5 + 0.5) + 10.0 * absf(_n2.get_noise_2d(x * 0.015, zz * 0.015))
 				h = he + smoothstep(0.0, 140.0, d) * mnt
-				if he < z.water_level + 0.5:
-					h = minf(he, z.water_level - 1.0) - smoothstep(0.0, 80.0, d) * 8.0   # open sea deepens
+				# Backdrop only. Distant massifs do not change walkability or heights.
+				var ridges := 1.0 - absf(_n2.get_noise_2d(x * .012 - 3., zz * .012))
+				var ridge := smoothstep(.25, 1., ridges) * (.43 + .57 * _n1.get_noise_2d(x * .007, zz * .007))
+				var depth := smoothstep(0., 164., d)
+				match z.id:
+					"cimmeria","heliopolis":
+						# Islands and snow peaks on the far side of the open sea.
+						var bay := smoothstep(z.water_level - .9, z.water_level + 4.5, he)
+						var offshore := he - 6. * depth
+						var peaks := 115. if z.id == "cimmeria" else 77.
+						offshore += smoothstep(87., 225., d) * (peaks * ridge - 18.)
+						h = lerpf(offshore, h + 58. * ridge * depth, bay)
+					"tollan","heruur":
+						h += depth * (17. * smoothstep(.24,.54,ridge) + 37. * ridge)
+					"chulak","nox","tollana","edora","kheb","langara":
+						h += depth * 38. * ridge
+					"abydos":
+						h += depth * 29. * ridge
+					_:
+						if he < z.water_level + .5:
+							h = minf(he,z.water_level - 1.) - smoothstep(0.,80.,d)*8.
 			hs[iz * cnt + ix] = h
 	var verts: PackedVector3Array = PackedVector3Array()
 	var norms: PackedVector3Array = PackedVector3Array()
@@ -415,7 +547,7 @@ static func _build_backdrop(z: PlanetZone, ctx: Dictionary, sm: ShaderMaterial) 
 			var nrm: Vector3 = Vector3(hl - hr, 2.0 * step, hd - hu).normalized()
 			verts.append(Vector3(x2, h2, z2))
 			norms.append(nrm)
-			cols.append(_splat(z, ctx, x2, z2, h2, minf(1.0, (1.0 - nrm.y) * 2.5)))
+			cols.append(_splat(z, x2, z2, h2, minf(1.0, (1.0 - nrm.y) * 2.5), 32.0))
 	var idx: PackedInt32Array = PackedInt32Array()
 	var inner: float = z.half - step
 	for iz3: int in cnt - 1:
@@ -460,7 +592,27 @@ static func _build_water(z: PlanetZone) -> void:
 			if z.biome == "storm":
 				wm.set_shader_parameter("shallow", Color(0.16, 0.3, 0.33))
 				wm.set_shader_parameter("deep", Color(0.03, 0.08, 0.11))
-				wm.set_shader_parameter("wave_amp", 2.2)
+				wm.set_shader_parameter("wave_amp", 1.45 if z.id == "cimmeria" else 1.85)
+			match z.id:
+				"cimmeria":
+					wm.set_shader_parameter("shallow", Color("#4b9eb1"))
+					wm.set_shader_parameter("deep", Color("#18425d"))
+				"kheb":
+					wm.set_shader_parameter("shallow", Color("#5de0bb"))
+					wm.set_shader_parameter("deep", Color("#094046"))
+					wm.set_shader_parameter("wave_amp",.38)
+				"edora","langara":
+					wm.set_shader_parameter("shallow", Color("#689e9a") if z.id=="edora" else Color("#658daa"))
+					wm.set_shader_parameter("deep", Color("#193854"))
+					wm.set_shader_parameter("wave_amp",.44)
+				"tollana":
+					wm.set_shader_parameter("shallow", Color("#57cdd9"))
+					wm.set_shader_parameter("deep", Color("#195d92"))
+					wm.set_shader_parameter("wave_amp", .55)
+				"nox":
+					wm.set_shader_parameter("shallow", Color("#5ed4b1"))
+					wm.set_shader_parameter("deep", Color("#0e4955"))
+					wm.set_shader_parameter("wave_amp", .66)
 		wmi.material_override = wm
 		wmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		z.add_child(wmi)
@@ -510,6 +662,10 @@ static func scatter(z: PlanetZone, ctx: Dictionary, kind: String, variant: Strin
 			continue
 		if z.in_kawoosh_zone(p) or p.distance_to(z.gate_pos) < 16.0:
 			continue
+		if ctx.has("lanes") and kind != "naquadah":
+			var cell := z.cell_of(p)
+			if ctx.lanes[cell.y*z.n+cell.x] != 0 or (z.poi.has("crossing_mine") and p.distance_to(z.poi.crossing_mine) < 16.):
+				continue
 		if add_resource(z, kind, variant, p, amount) != null:
 			placed += 1
 
@@ -542,6 +698,7 @@ static func _populate_forest(z: PlanetZone, ctx: Dictionary) -> void:
 	var rng: RandomNumberGenerator = ctx["rng"]
 	Decor.jaffa_village(z, z.snap(z.poi["village"]))
 	Decor.temple_avenue(z, z.gate_pos)
+	Decor.chulak_gate_grove(z)
 	scatter(z, ctx, "naquadah", "crystal", z.poi["naq1"], 7.0, 5, 450.0)
 	scatter(z, ctx, "naquadah", "crystal", z.poi["naq2"], 7.0, 5, 450.0)
 	scatter(z, ctx, "naquadah", "crystal", z.poi["naq3"], 7.0, 6, 500.0)
@@ -623,10 +780,62 @@ static func _populate_nevada(z: PlanetZone, ctx: Dictionary) -> void:
 static func _populate_bunker(z: PlanetZone, ctx: Dictionary) -> void:
 	EarthSectors.populate(z)
 	Decor.gate_room(z)
+	if GameState.flags.has("sgc_visit_v1"):
+		preload("res://scripts/world/sgc_layout.gd").prepare(z)
 
 # ------------------------------------------------------------------ environments
 
-static func make_env(biome: String) -> Dictionary:
+static func _cloud_noise() -> Texture2D:
+	if _weather_noise == null:
+		var noise: FastNoiseLite = FastNoiseLite.new()
+		noise.seed = 3203
+		noise.frequency = 0.024
+		noise.fractal_octaves = 5
+		var image: Image = noise.get_seamless_image(256, 256, false, false, 0.2)
+		image.generate_mipmaps()
+		_weather_noise = ImageTexture.create_from_image(image)
+	return _weather_noise
+
+## Keep a simple radiance map for lighting and add the authored details in the sky pass.
+static func _expedition_sky(sky: Sky, colors: ProceduralSkyMaterial, biome: String, zone_id: String, light: Dictionary) -> void:
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = load("res://shaders/expedition_sky.gdshader")
+	material.set_shader_parameter("zenith", colors.sky_top_color)
+	material.set_shader_parameter("horizon", colors.sky_horizon_color)
+	material.set_shader_parameter("ground_horizon", colors.ground_horizon_color)
+	material.set_shader_parameter("ground", colors.ground_bottom_color)
+	material.set_shader_parameter("weather_noise", _cloud_noise())
+	material.set_shader_parameter("wind_origin", Vector2(0.007, 0.009) * float(absi(hash(zone_id)) % 97))
+	match biome:
+		"desert", "nevada":
+			material.set_shader_parameter("cloud_cover", 0.38)
+			material.set_shader_parameter("cloud_opacity", 0.65)
+			material.set_shader_parameter("cloud_stretch", 1.5)
+			material.set_shader_parameter("cloud_shade", Color("#a98881"))
+			material.set_shader_parameter("cloud_light", Color("#edd1b1"))
+			material.set_shader_parameter("celestial_kind", 1)
+			material.set_shader_parameter("celestial_size", 0.028)
+			var rotation: Vector3 = light["sun_rot"]
+			material.set_shader_parameter("celestial_direction", Basis.from_euler(rotation * (PI / 180.0)) * Vector3.BACK)
+		"volcanic":
+			material.set_shader_parameter("cloud_cover", 0.66)
+			material.set_shader_parameter("cloud_shade", Color("#372437"))
+			material.set_shader_parameter("cloud_light", Color("#9d5142"))
+		"storm":
+			material.set_shader_parameter("cloud_cover", 0.67)
+			material.set_shader_parameter("cloud_shade", Color("#233746"))
+			material.set_shader_parameter("cloud_light", Color("#637586"))
+	if zone_id == "chulak":
+		material.set_shader_parameter("cloud_cover", 0.42)
+		material.set_shader_parameter("cloud_opacity", 0.50)
+		material.set_shader_parameter("celestial_kind", 2)
+		material.set_shader_parameter("celestial_direction", Vector3(0.27, 0.09, -1.0))
+		material.set_shader_parameter("celestial_size", 0.064)
+		material.set_shader_parameter("celestial_color", Color("#bcd7ee"))
+	Offworld.skies(zone_id, material)
+	sky.sky_material = material
+
+static func make_env(biome: String, zone_id: String = "") -> Dictionary:
 	var e: Environment = Environment.new()
 	var sky: Sky = Sky.new()
 	var sm: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
@@ -748,8 +957,8 @@ static func make_env(biome: String) -> Dictionary:
 			e.background_mode = Environment.BG_COLOR
 			e.background_color = Color(0.008, 0.009, 0.012)
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			e.ambient_light_color = Color(0.62, 0.64, 0.68)
-			e.ambient_light_energy = 0.9
+			e.ambient_light_color = Color("#92accc")
+			e.ambient_light_energy = 0.62
 			e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 			e.fog_light_color = Color(0.1, 0.12, 0.15)
 			e.fog_density = 0.0003
@@ -758,8 +967,46 @@ static func make_env(biome: String) -> Dictionary:
 			e.volumetric_fog_albedo = Color(0.7, 0.8, 0.9)
 			e.volumetric_fog_length = 120.0
 			e.adjustment_contrast = 1.06
-			p["sun_rot"] = Vector3(-70, 20, 0)
-			p["sun_color"] = Color(0.95, 0.97, 1.0)
-			p["sun_energy"] = 1.5
+			p["sun_rot"] = Vector3(-62, -28, 0)
+			p["sun_color"] = Color("#dce9ff")
+			p["sun_energy"] = 0.84
 			p["shadow"] = true
+	match zone_id:
+		"abydos":
+			# Low amber sunlight over a neutral sky fill keeps shadows readable.
+			sm.sky_top_color = Color("#50769a")
+			sm.sky_horizon_color = Color("#c8b292")
+			sm.ground_horizon_color = Color("#baa080")
+			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			e.ambient_light_color = Color("#afbcd8")
+			e.ambient_light_energy = 0.83
+			e.tonemap_exposure = 1.13
+			e.fog_light_color = Color("#d5a782")
+			e.fog_density = 0.00085
+			e.volumetric_fog_density = 0.0016
+			e.volumetric_fog_albedo = Color("#dfbc9d")
+			p["sun_rot"] = Vector3(-31.0, 61.0, 0.0)
+			p["sun_color"] = Color("#ffd9b4")
+			p["sun_energy"] = 2.05
+		"chulak":
+			# Blue-grey air and pale sun frame the warmer temple metal and fire.
+			sm.sky_top_color = Color("#335a76")
+			sm.sky_horizon_color = Color("#a5b9bd")
+			sm.ground_horizon_color = Color("#607069")
+			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			e.ambient_light_color = Color("#9cb9cd")
+			e.ambient_light_energy = 0.97
+			e.tonemap_exposure = 1.2
+			e.fog_light_color = Color("#95b1b9")
+			e.fog_density = 0.0012
+			e.volumetric_fog_density = 0.0025
+			e.volumetric_fog_albedo = Color("#c4dae0")
+			e.volumetric_fog_length = 145.0
+			e.adjustment_saturation = 0.98
+			p["sun_rot"] = Vector3(-34.0, -42.0, 0.0)
+			p["sun_color"] = Color("#fff0d3")
+			p["sun_energy"] = 1.85
+	Offworld.climate(zone_id, e, sm, p)
+	if not GameState.headless and biome != "bunker":
+		_expedition_sky(sky, sm, biome, zone_id, p)
 	return p

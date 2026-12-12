@@ -3,7 +3,14 @@ extends RefCounted
 ## Stargate Command's underground levels: the starting gate-room sector plus three sealed sectors
 ## behind blast doors. Everything outside the sectors is solid bedrock; inside, mineable rock walls.
 
+const Covers := preload("res://scripts/world/sgc_covers.gd")
 const BEDROCK_H: float = 7.0
+# Independent of B/C/D. A formerly solid part of the mountain, with two
+# corridors through the starter sector. North is negative Z.
+const NORTH := Rect2(-40,-92,80,44)
+const NORTH_CENTER := Vector3(0,0,-70)
+const NORTH_DOORS := [Rect2(-40,-48.2,12,.4),Rect2(-20,-48.2,40,.4),Rect2(28,-48.2,12,.4)]
+const NORTH_ROUTES := [Rect2(-28,-48,8,48),Rect2(20,-48,8,48)]
 const WALL_AMOUNT: Dictionary = {"A": 110.0, "B": 140.0, "C": 170.0, "D": 200.0}
 
 ## region: area that holds floor + mineable walls. floor: open floor from the start.
@@ -31,6 +38,8 @@ static func _in(r: Rect2, x: float, z: float) -> bool:
 	return x >= r.position.x and x <= r.end.x and z >= r.position.y and z <= r.end.y
 
 static func is_open_space(x: float, z: float) -> bool:
+	if z <= -48. and _in(NORTH,x,z) and GameState.flags.has("sgc_visit_v1"):
+		return true
 	for id: String in SECTORS:
 		var s: Dictionary = SECTORS[id]
 		if _in(s["region"], x, z) or (s.has("corridor") and _in(s["corridor"], x, z)):
@@ -68,6 +77,10 @@ static func populate(z: PlanetZone) -> void:
 			for bx: int in range(int(r.position.x) / 4, int(r.end.x) / 4):
 				var cx: float = float(bx) * 4.0 + 2.0
 				var cz: float = float(bz) * 4.0 + 2.0
+				if id == "A" and GameState.flags.has("sgc_visit_v1") and absf(cx)<36. and cz > -28. and cz < 36.:
+					continue
+				if id=="A" and GameState.flags.has("sgc_visit_v1") and cz<0. and absf(cx)>20. and absf(cx)<28.:
+					continue
 				if _in(s["floor"], cx, cz) or _corridor_at(cx, cz):
 					continue
 				ZoneGen.add_resource(z, "materials", "wall", Vector3(cx, 0, cz), WALL_AMOUNT[id], true)
@@ -105,46 +118,9 @@ static func _build_door(z: PlanetZone, id: String) -> void:
 	if str(s["axis"]) == "x":
 		root.rotation.y = PI * 0.5
 	z.decor.add_child(root)
-	var conc: Material = Kit.tmat("e_conc", "concrete_wall", Color(0.62, 0.65, 0.7), 0.14)
-	var steel: Material = Kit.tmat("e_door", "metal_plates", Color(0.5, 0.54, 0.6), 0.4, 0.7, 0.7)
-	var yellow: Material = Kit.mat("e_yellow", Color(0.95, 0.75, 0.1), 0.6)
-	var black: Material = Kit.mat("e_black", Color(0.05, 0.05, 0.05), 0.7)
-	# frame: two pillars and a lintel set into the bedrock (door runs along local X)
-	for sx: float in [-1.0, 1.0]:
-		Kit.box(root, Vector3(1.2, 7.0, 3.0), Vector3(sx * (DOOR_W * 0.5 + 0.6), 3.5, 0), conc)
-		for i: int in 6:
-			Kit.box(root, Vector3(0.06, 0.5, 3.02), Vector3(sx * (DOOR_W * 0.5 + 0.02), 0.5 + float(i) * 1.0, 0), yellow if i % 2 == 0 else black)
-	Kit.box(root, Vector3(DOOR_W + 2.4, 1.4, 3.0), Vector3(0, 6.3, 0), conc)
-	# two leaves that slide sideways into the walls
-	var leaves: Array = []
-	for sx2: float in [-1.0, 1.0]:
-		var leaf: Node3D = Node3D.new()
-		leaf.name = "Leaf"
-		root.add_child(leaf)
-		leaf.position = Vector3(sx2 * DOOR_W * 0.25, 0, 0)
-		Kit.box(leaf, Vector3(DOOR_W * 0.5, 5.6, 0.9), Vector3(0, 2.8, 0), steel)
-		for j: int in 5:
-			Kit.box(leaf, Vector3(DOOR_W * 0.5 - 0.3, 0.12, 0.95), Vector3(0, 0.8 + float(j) * 1.05, 0), black)
-		Kit.box(leaf, Vector3(0.35, 5.6, 0.96), Vector3(-sx2 * DOOR_W * 0.25 + sx2 * 0.18, 2.8, 0), yellow)
-		leaves.append(leaf)
-	root.set_meta("leaves", leaves)
-	# warning beacons (off until the door opens)
-	var beacons: Array = []
-	for sx3: float in [-1.0, 1.0]:
-		var bm: MeshInstance3D = Kit.sphere(root, 0.28, Vector3(sx3 * (DOOR_W * 0.5 + 0.6), 7.3, 1.2), Kit.mat("e_beacon_off", Color(0.35, 0.08, 0.05), 0.4))
-		beacons.append(bm)
-		var l: OmniLight3D = Kit.omni(root, Vector3(sx3 * (DOOR_W * 0.5 + 0.6), 7.0, 2.2), Color(1.0, 0.15, 0.05), 0.0, 14.0)
-		l.name = "Beacon"
-	root.set_meta("beacons", beacons)
-	# sector label
-	var lab: Label3D = Label3D.new()
-	lab.text = "SECTOR " + id
-	lab.font = Kit.font("SairaStencilOne-Regular.ttf")
-	lab.font_size = 96
-	lab.pixel_size = 0.012
-	lab.modulate = Color(0.95, 0.8, 0.2)
-	lab.position = Vector3(0, 6.3, 1.55)
-	root.add_child(lab)
+	preload("res://scripts/world/sgc_interior.gd").new().sector_door(root, id, DOOR_W)
+	if not is_open(id):
+		Covers.fit(z,id,s.floor)
 
 static func _set_solid(z: PlanetZone, p: Vector3, dd: Vector2, on: bool) -> void:
 	z.set_solid_rect(p, dd.x, dd.y, on)
@@ -167,7 +143,8 @@ static func open_sector(world: Node, id: String, free: bool = false) -> String:
 		return "Not enough resources (%s)" % DataDB.cost_text(s["cost"])
 	GameState.flags["sector_opening_" + id] = true
 	var z: PlanetZone = world.zones["earth"]
-	EventBus.alert.emit("Opening the blast door to %s..." % str(s["name"]), "info", "earth", s["door"])
+	var center: Vector2 = s["floor"].get_center()
+	EventBus.alert.emit("Secteur %s · Cliquez pour voir l’ouverture du sas." % id, "info", "earth", Vector3(center.x, 0., center.y))
 	if GameState.headless:
 		_finish_open(z, id)
 		return ""
@@ -181,6 +158,7 @@ static func open_sector(world: Node, id: String, free: bool = false) -> String:
 		bm.material_override = on_m
 	var tw: Tween = root.create_tween()
 	tw.set_parallel(true)
+	Covers.retract(z,id,1.2,OPEN_TIME)
 	for l: Node in root.get_children():
 		if l is OmniLight3D:
 			var ol: OmniLight3D = l
@@ -192,21 +170,27 @@ static func open_sector(world: Node, id: String, free: bool = false) -> String:
 		var leaf: Node3D = leaves[i]
 		var sx: float = -1.0 if i == 0 else 1.0
 		tw.tween_property(leaf, "position:x", sx * (DOOR_W * 0.75 + 0.3), OPEN_TIME).set_delay(1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	root.get_tree().create_timer(1.2).timeout.connect(func() -> void:
+	# Bind every delayed effect to the door. Changing saves mid-animation
+	# must not let an old timer open the sector in a different campaign.
+	tw.tween_callback(func() -> void:
 		Audio.play("grind", "earth", s["door"], 1.0)
-		Audio.play("blast_door", "earth", s["door"], 0.9))
-	root.get_tree().create_timer(2.4).timeout.connect(func() -> void:
-		Audio.play("klaxon", "earth", s["door"], 0.8))
-	root.get_tree().create_timer(OPEN_TIME + 1.2).timeout.connect(func() -> void:
+		Audio.play("blast_door", "earth", s["door"], 0.9)).set_delay(1.2)
+	tw.tween_callback(func() -> void:
+		Audio.play("klaxon", "earth", s["door"], 0.8)).set_delay(2.4)
+	tw.tween_callback(func() -> void:
 		_finish_open(z, id)
 		Audio.play("thud", "earth", s["door"], 1.0)
 		for bm2: MeshInstance3D in root.get_meta("beacons"):
-			bm2.material_override = null)
+			bm2.material_override = null).set_delay(OPEN_TIME + 1.2)
 	return ""
 
 ## Loading a save: put an already-open sector back in its open state, with no alerts or animation.
 static func restore_open(z: PlanetZone, id: String) -> void:
 	var s: Dictionary = SECTORS[id]
+	GameState.flags["sector_" + id] = true
+	GameState.flags.erase("sector_opening_" + id)
+	if not GameState.headless:
+		Covers.remove(z,id)
 	_set_solid(z, s["door"], _door_dims(id), false)
 	z.sealed_rects.erase(s["region"])
 	var root: Node3D = z.decor.get_node_or_null("BlastDoor_" + id) if z.decor != null else null
@@ -217,6 +201,8 @@ static func restore_open(z: PlanetZone, id: String) -> void:
 
 static func _finish_open(z: PlanetZone, id: String) -> void:
 	var s: Dictionary = SECTORS[id]
+	if not GameState.headless:
+		Covers.remove(z,id)
 	GameState.flags.erase("sector_opening_" + id)
 	GameState.flags["sector_" + id] = true
 	_set_solid(z, s["door"], _door_dims(id), false)
@@ -225,7 +211,7 @@ static func _finish_open(z: PlanetZone, id: String) -> void:
 	var r: Rect2 = s["floor"]
 	z.add_temp_reveal(Vector3(r.get_center().x, 0, r.get_center().y), maxf(r.size.x, r.size.y) * 0.7, 20.0)
 	z.add_temp_reveal(s["door"], 14.0, 20.0)
-	EventBus.alert.emit("%s is open. New floor space and rock walls available." % str(s["name"]), "info", "earth", s["door"])
+	EventBus.alert.emit("Secteur %s ouvert · Vous pouvez y construire et creuser." % id, "info", "earth", s["door"])
 	EventBus.sector_opened.emit(id)
 
 ## Number of free, unsealed floor cells (for tests and the economy screen).

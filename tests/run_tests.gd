@@ -30,11 +30,13 @@ func check(cond: bool, what: String) -> void:
 		fails += 1
 		out("  FAIL  " + what)
 
-func fresh(ai: bool, diff: int = 1) -> World:
+func fresh(ai: bool, diff: int = 1, galaxy: bool = false) -> World:
 	if world != null:
 		remove_child(world)
 		world.free()
 	GameState.reset(diff)
+	if galaxy:
+		GameState.flags[GalaxyCampaign.FLAG] = true
 	Settings.iris_auto = true
 	world = World.new()
 	world.enable_ai = ai
@@ -80,6 +82,7 @@ func _run_all() -> void:
 		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
 		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
 		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ships", t_ships], ["ai_fleet", t_ai_fleet], ["save", t_save], ["ux", t_ux], ["worlds", t_worlds], ["jaffa", t_jaffa], ["teams", t_teams], ["digs", t_digs], ["tutorial", t_tutorial], ["ai_wins", t_ai_wins],
+		["accords", t_accords], ["galaxy_campaign", t_galaxy_campaign],
 	]
 	var t0: int = Time.get_ticks_msec()
 	for t: Array in tests:
@@ -459,7 +462,7 @@ func t_area51() -> void:
 			rc_ok = bool(r["done"])
 	check(rc_ok, "Age IV checklist sees the Research Complex")
 	GameState.set_age("tauri", 4)
-	check(GameState.building_locked("tauri", "shipyard").begins_with("Needs a Naquadah Generator"), "Shipyard needs the Generator Room")
+	check(GameState.building_locked("tauri", "shipyard").begins_with("Construisez une salle du générateur"), "Shipyard needs the Generator Room")
 	world.place_near("naq_generator", "tauri", e, sgc.position + Vector3(-20, 0, 10), true)
 	check(GameState.building_locked("tauri", "shipyard") == "", "Shipyard unlocked with the Generator Room")
 	check(e.can_place(DataDB.buildings["odb"], e.cell_of(sgc.position + Vector3(0, 0, 20)), "tauri") != "", "no Orbital Defense Battery inside the mountain")
@@ -534,6 +537,7 @@ func t_ships() -> void:
 	check(str(p["loc"]) == "abydos" and str(p["state"]) == "orbit", "Prometheus over Abydos")
 	var down: Vector3 = ab.gate_pos + Vector3(0, 0, 40)
 	check(orb.ring_down(p, down) == "", "rings troops down")
+	check(GameState.stage(ab.id) == GameState.STAGE_EXPLORED, "a ring landing counts as visiting the planet")
 	var landed: int = 0
 	for u: Unit in troops:
 		if u.alive and u.zone == ab and not u.in_transit:
@@ -649,21 +653,21 @@ func t_lines() -> void:
 	var bar: Building = world.place_near("barracks", "tauri", e, sgc.position + Vector3(-18, 0, 0), true)
 	var arm: Building = world.place_near("armory", "tauri", e, sgc.position + Vector3(18, 0, 0), true)
 	var r: Unit = spawn("rifleman", "tauri", "earth", sgc.position + Vector3(0, 0, 14))
-	check(r.display_name() == "SG Rifleman" and is_equal_approx(r.max_hp, 100.0), "base Rifleman")
+	check(r.display_name() == "Fusilier SG" and is_equal_approx(r.max_hp, 100.0), "base Rifleman")
 	check(bar.queue_tech("upgrade", "rifle_2") == "Requires Age II", "Tier II needs Age II")
 	check(bar.queue_tech("upgrade", "rifle_3").begins_with("Requires Age III"), "Tier III needs Age III")
 	GameState.factions["tauri"]["age"] = 2
 	check(bar.queue_tech("upgrade", "rifle_2") == "", "Veteran Rifleman upgrade started")
 	run(46.0)
-	check(r.display_name() == "Veteran Rifleman" and is_equal_approx(r.max_hp, 120.0) and is_equal_approx(r.dmg, 8.0 * 1.15), "existing Rifleman upgraded (HP %d, dmg %.1f)" % [int(r.max_hp), r.dmg])
+	check(r.display_name() == "Fusilier vétéran" and is_equal_approx(r.max_hp, 120.0) and is_equal_approx(r.dmg, 8.0 * 1.15), "existing Rifleman upgraded (HP %d, dmg %.1f)" % [int(r.max_hp), r.dmg])
 	var r2: Unit = spawn("rifleman", "tauri", "earth", sgc.position + Vector3(2, 0, 14))
-	check(r2.display_name() == "Veteran Rifleman" and is_equal_approx(r2.max_hp, 120.0), "new Riflemen arrive upgraded")
+	check(r2.display_name() == "Fusilier vétéran" and is_equal_approx(r2.max_hp, 120.0), "new Riflemen arrive upgraded")
 	check(bar.queue_tech("upgrade", "rifle_3").begins_with("Requires Age III"), "Special Forces still needs Age III")
 	GameState.factions["tauri"]["age"] = 3
 	check(bar.queue_tech("upgrade", "rifle_3") == "", "Special Forces started")
-	check(bar.queue_tech("upgrade", "heavy_3") == "Requires Heavy Assault", "tier III needs tier II first")
+	check(bar.queue_tech("upgrade", "heavy_3") == "Requires Assaut lourd", "tier III needs tier II first")
 	run(76.0)
-	check(r.display_name() == "Special Forces" and is_equal_approx(r.atk_range, 20.0) and r.tier == 3, "Special Forces: +2 range, tier 3")
+	check(r.display_name() == "Forces spéciales" and is_equal_approx(r.atk_range, 20.0) and r.tier == 3, "Special Forces: +2 range, tier 3")
 	var h: Unit = spawn("heavy", "tauri", "earth", sgc.position + Vector3(4, 0, 14))
 	bar.queue_tech("upgrade", "heavy_2")
 	run(46.0)
@@ -674,9 +678,9 @@ func t_lines() -> void:
 	var en: Unit = spawn("engineer", "tauri", "earth", sgc.position + Vector3(6, 0, 14))
 	sgc.queue_tech("upgrade", "eng_2")
 	run(46.0)
-	check(en.display_name() == "Field Engineer" and is_equal_approx(en.gather_mult, 1.2) and is_equal_approx(en.build_mult, 1.2), "Field Engineer: +20% gather and build")
+	check(en.display_name() == "Ingénieur de terrain" and is_equal_approx(en.gather_mult, 1.2) and is_equal_approx(en.build_mult, 1.2), "Field Engineer: +20% gather and build")
 	# general techs chain by level
-	check(arm.queue_tech("upgrade", "armor_2") == "Requires Body Armor I", "Body Armor II needs I")
+	check(arm.queue_tech("upgrade", "armor_2") == "Requires Protection I", "Body Armor II needs I")
 	var hp0: float = r.max_hp
 	arm.queue_tech("upgrade", "armor_1")
 	run(46.0)
@@ -1480,8 +1484,23 @@ func t_ux() -> void:
 	check(obj.size() >= 2 and str(obj).contains("Abydos"), "objectives suggest the next steps: %s" % str(obj))
 	h.objectives._refresh()
 	check(h.objectives.list.text != "", "objectives box shows text")
+	pc.menu = "build"
+	h._refresh()
+	check(h.command_nav.visible and not h.command_next.disabled, "large build menus show a mouse-accessible next page")
+	h.command_next.pressed.emit()
+	var back_index: int = h.cmds.find_custom(func(command: Dictionary) -> bool: return str(command["id"]) == "back")
+	check(h._command_page == 1 and back_index >= h.cmd_buttons.size(), "advanced construction commands are on the second page")
+	h._cmd_pressed(back_index - h.cmd_buttons.size())
+	check(pc.menu.is_empty() and not h.command_nav.visible, "returning from the second page resets the command card")
+	var abydos: PlanetZone = z("abydos")
+	world.place_near("fob", "tauri", abydos, abydos.gate_pos + abydos.gate_dir * 24.0, true, true)
+	GameState.artifacts["cartouche_rubbing"] = 1
+	h.age_panel._sync()
+	var sgc: Building = z("earth").command_building("tauri")
+	h.age_panel.advance.pressed.emit()
+	check(GameState.flags.has("aging_tauri") and sgc.queue.any(func(item: Dictionary) -> bool: return item["kind"] == "age"), "age panel advances through the normal SGC production queue")
 	# save / load menu
-	check(GameMenus.slot_text("slot3").contains("SLOT 3"), "slot label")
+	check(GameMenus.slot_text("slot3").contains("Partie 3"), "French slot label")
 	var vb: VBoxContainer = VBoxContainer.new()
 	h.add_child(vb)
 	GameMenus.build_slots(vb, true, world, func() -> void: pass, func(_s: String) -> void: pass)
@@ -1596,7 +1615,12 @@ func t_jaffa() -> void:
 	check(is_equal_approx(naq0 - GameState.res("tauri", "naquadah"), 25.0), "each Free Jaffa costs 25 naquadah (symbiote supply)")
 	var got: bool = run_until(func() -> bool: return count("tollan", "tauri", "free_jaffa") >= 1, 40.0)
 	check(got, "a Free Jaffa is trained")
-	# persuasion
+	# Isolate persuasion from the freed militia, who otherwise sometimes
+	# kill the wounded unit before the first check on the next whole second.
+	for ally: Unit in tl.units:
+		if ally.faction == "tauri":
+			ally.stance = Unit.STANCE_HOLD_FIRE
+			ally.order_stop()
 	var fj: Unit = null
 	for u2: Unit in tl.units:
 		if u2.type_id == "free_jaffa":
@@ -1605,7 +1629,8 @@ func t_jaffa() -> void:
 	# stop it walking to the rally point, or it can wander out of talking range
 	fj.order_stop()
 	run(0.3)
-	var p: Vector3 = fj.position + Vector3(4, 0, 0)
+	var p: Vector3 = tl.nearest_free_pos(fj.position + Vector3(3, 0, 0))
+	check(fj.flat_dist(p)<=World.PERSUADE_RANGE,"wounded visitor is in talking range")
 	var hurt: Unit = spawn("jaffa", "goauld", "tollan", p)
 	hurt.stance = Unit.STANCE_HOLD_FIRE
 	hurt.hp = hurt.max_hp * 0.2
@@ -1725,3 +1750,127 @@ func t_worlds() -> void:
 	(z("tollan").command_building("goauld") as Building).take_damage(9999999.0, null)
 	(z("chulak").command_building("goauld") as Building).take_damage(9999999.0, null)
 	check(GameState.over and GameState.victory, "victory over Apophis does not need Heru'ur's fortress")
+
+func t_accords() -> void:
+	fresh(false)
+	var cz: PlanetZone = z("cimmeria")
+	GameState.discover(cz.id, GameState.STAGE_KNOWN)
+	check(world.accord(cz.id).is_empty(), "accords do not reveal unscouted landmarks")
+	var probe: Unit = spawn("malp", "tauri", cz.id, cz.poi["village"])
+	world.on_unit_arrived(probe, cz, "earth")
+	check(world.accord(cz.id)["status"] == "pending" and world.sign_accord(cz.id) != "", "a MALP scouts the village and cannot negotiate")
+	var envoy: Unit = spawn("engineer", "tauri", cz.id, cz.poi["village"])
+	world.on_unit_arrived(envoy, cz, "earth")
+	check(world.accord(cz.id)["status"] == "available" and world.sign_accord(cz.id) == "", "a ground envoy can sign the Cimmerian accord")
+	check(world.sign_accord(cz.id) != "" and GameState.owner_of(cz.id) == "neutral", "a pact is signed once and leaves the world neutral")
+	var n0: float = GameState.res("tauri", "naquadah")
+	world._second()
+	check(is_equal_approx(GameState.res("tauri", "naquadah") - n0, 0.25), "Cimmerian trade pays without a local base")
+	var fob: Building = world.place_near("fob", "tauri", cz, cz.poi["fob"], true)
+	world.on_building_changed(fob, false)
+	n0 = GameState.res("tauri", "naquadah")
+	world._second()
+	check(is_equal_approx(GameState.res("tauri", "naquadah") - n0, 0.25), "a local base does not double Cimmerian trade")
+	var hostile: Dictionary = world.orbital.spawn_ship("hatak", "goauld", cz.id)
+	n0 = GameState.res("tauri", "naquadah")
+	world._second()
+	check(world.orbit_control(cz.id) == "goauld" and world.blockaded_faction(cz.id) == "tauri", "an exclusive hostile orbit blockades a planet's trade")
+	check(is_equal_approx(GameState.res("tauri", "naquadah"), n0) and world.accord(cz.id)["status"] == "suspended" and GameState.owner_of(cz.id) == "tauri", "blockade suspends the accord without changing surface ownership")
+	var fleet: Dictionary = world.orbital.spawn_ship("prometheus", "tauri", cz.id)
+	check(world.orbit_control(cz.id) == "contested" and world.accord(cz.id)["status"] == "active", "an opposing capital ship breaks the blockade")
+	check(world.orbital.hyperspace(fleet, "earth") == "" and world.orbit_control(cz.id) == "goauld", "ships in hyperspace no longer contest orbit")
+	check(world.orbital.hyperspace(hostile, "chulak") == "" and world.orbit_control(cz.id) == "none", "trade can resume when the blockading ship leaves")
+	var garrison: Building = world.place_near("garrison", "goauld", cz, cz.gate_pos + Vector3(-55.0, 0, 60.0), true)
+	world.on_building_changed(garrison, false)
+	check(GameState.owner_of(cz.id) == "contested" and world.accord(cz.id)["status"] == "suspended", "an enemy surface foothold also disrupts the trade accord")
+	garrison.take_damage(999999.0, null)
+	check(world.accord(cz.id)["status"] == "active", "removing the enemy command restores the signed accord")
+	var g0: float = GameState.res("goauld", "naquadah")
+	world.orbital.spawn_ship("prometheus", "tauri", "tollan")
+	world._second()
+	check(world.blockaded_faction("tollan") == "goauld" and GameState.res("goauld", "naquadah") < g0 + 1.0, "the player's fleet can interdict the Goa'uld bonus")
+	var nz: PlanetZone = z("nox")
+	var medic: Unit = spawn("rifleman", "tauri", nz.id, nz.poi["grove"])
+	world.on_unit_arrived(medic, nz, "earth")
+	check(world.sign_accord(nz.id) == "", "the Nox agree to share field medicine with an expedition at their grove")
+	var wounded: Unit = spawn("rifleman", "tauri", cz.id, fob.position + Vector3(10, 0, 0))
+	wounded.take_damage(25.0, null)
+	var hp: float = wounded.hp
+	world._second()
+	check(is_equal_approx(wounded.hp, hp), "field medicine cannot heal a unit that was just hit")
+	GameState.time += World.FIELD_MEDICAL_DELAY
+	world._second()
+	check(is_equal_approx(wounded.hp, hp + World.FIELD_MEDICAL_HEAL), "field medicine heals out of combat at a completed FOB")
+	var tz: PlanetZone = z("tollana")
+	var scientist: Unit = spawn("engineer", "tauri", tz.id, tz.poi["city"])
+	world.on_unit_arrived(scientist, tz, "earth")
+	var old_speed: float = GameState.research_speed("tauri")
+	check(world.sign_accord(tz.id) == "" and is_equal_approx(GameState.research_speed("tauri"), old_speed + 0.15), "Tollana's accord builds on its first-contact research bonus")
+	_save_roundtrip("signed accords and orbital control")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path(_test_slot())))
+	check(GameState.has_accord("cimmeria") and GameState.has_accord("nox") and GameState.has_accord("tollana"), "load restores all signed accords")
+
+
+func t_galaxy_campaign() -> void:
+	fresh(false, 1, true)
+	check(world.active_zone.id == "earth" and GameState.age("tauri") == 1, "expedition starts on Earth in Age I")
+	var abydos: PlanetZone = z("abydos")
+	var plateau: Vector3 = abydos.poi["fob"]
+	check(abydos.can_place(DataDB.buildings["fob"], abydos.cell_of(plateau), "tauri") == "", "marked Abydos plateau is a legal first FOB site")
+	var defense: PlanetZone = z("chulak")
+	var forts: Array = defense.buildings.filter(func(b: Building) -> bool: return b.type_id == "staff_cannon" and b.position.distance_to(defense.gate_pos) < 50.0)
+	check(forts.size() == 2 and forts.all(func(b: Building) -> bool: return b.position.z < defense.gate_pos.z), "Chulak cannons guard the palace road behind the arrival lane")
+	run(3.0)
+	check(GalaxyCampaign.prologue_stage() == "opening" and z("earth").gate.state == Stargate.ST_INCOMING, "opening story reactivates the gate during play")
+	run(7.0)
+	check(GalaxyCampaign.prologue_stage() == "defend" and z("earth").count_units("goauld") == 3, "the patrol steps through the open gate")
+	for u: Unit in z("earth").units.duplicate():
+		if u.faction == "goauld":
+			u.die(null)
+	run(1.3)
+	check(GalaxyCampaign.prologue_stage() == "escape" and z("earth").gate.is_open(), "the invulnerable lord flees through the open vortex")
+	run(2.7)
+	check(GalaxyCampaign.prologue_stage() == "done" and not GameState.over and GameState.stage("abydos") >= GameState.STAGE_KNOWN, "prologue ends in the same running expedition")
+	check(GalaxyCampaign.world_lead(world, "chulak").is_empty(), "no resistance meeting is known before contact")
+	var chulak: PlanetZone = z("chulak")
+	var scout: Unit = spawn("rifleman", "tauri", chulak.id, chulak.gate_pos + chulak.gate_dir * 12.0)
+	world.on_unit_arrived(scout, chulak, "earth")
+	check(GalaxyCampaign.world_lead(world, "chulak").has("target"), "first visit reveals an optional resistance meeting")
+	scout.position = chulak.nearest_free_pos(chulak.poi["village"])
+	chulak.rebuild_hash()
+	GalaxyCampaign.tick(world)
+	GalaxyCampaign.tick(world)
+	check(GameState.flags.has(GalaxyCampaign.RESISTANCE) and count("chulak", "tauri", "free_jaffa") == 2, "meeting the resistance recruits two guides once")
+	for id: String in ["abydos", "heliopolis", "cimmeria"]:
+		var site: PlanetZone = z(id)
+		world.place_near("fob", "tauri", site, site.gate_pos + site.gate_dir * 22.0, true, true)
+		world.update_ownership(site)
+	var secure: Array[String] = GalaxyCampaign.secure_worlds(world)
+	check(secure.size() == 3 and not GalaxyCampaign.has_liberated_world(secure), "three peaceful bases still need a liberated world")
+	GameState.discover("cimmeria", GameState.STAGE_EXPLORED)
+	spawn("rifleman", "tauri", "cimmeria", z("cimmeria").poi["village"])
+	check(world.sign_accord("cimmeria").is_empty(), "galaxy expedition can establish an accord")
+	GalaxyCampaign.tick(world)
+	check(GalaxyCampaign.held_seconds() == 0, "an accord alone cannot start the hold timer")
+	var p: PlanetZone = z("tollan")
+	var garrison: Building = p.command_building("goauld")
+	garrison.take_damage(garrison.hp + 100.0, null)
+	world.place_near("fob", "tauri", p, p.gate_pos + p.gate_dir * 24.0, true, true)
+	world.update_ownership(p)
+	check(GalaxyCampaign.has_liberated_world(GalaxyCampaign.secure_worlds(world)), "capturing an enemy world fulfills the liberation goal")
+	var hostile: Dictionary = world.orbital.spawn_ship("hatak", "goauld", p.id)
+	check(not GalaxyCampaign.has_liberated_world(GalaxyCampaign.secure_worlds(world)), "a hostile fleet denies the liberated world without changing its surface owner")
+	world.orbital.hyperspace(hostile, "chulak")
+	for seconds: int in 12:
+		GalaxyCampaign.tick(world)
+	check(GalaxyCampaign.held_seconds() == 12 and not GameState.over, "the victory countdown advances once all conditions hold")
+	_save_roundtrip("galactic expedition")
+	check(GalaxyCampaign.enabled() and GalaxyCampaign.held_seconds() >= 12, "the expedition objective and timer survive a save")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path(_test_slot())))
+	var new_hostile: Dictionary = world.orbital.spawn_ship("hatak", "goauld", "tollan")
+	GalaxyCampaign.tick(world)
+	check(GalaxyCampaign.held_seconds() == 0 and not GameState.over, "losing a condition resets the continuous hold")
+	world.orbital.hyperspace(new_hostile, "heliopolis")
+	for seconds: int in GalaxyCampaign.HOLD_TIME:
+		GalaxyCampaign.tick(world)
+	check(GameState.over and GameState.victory, "holding the network wins the galactic campaign")

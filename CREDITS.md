@@ -2,6 +2,17 @@
 
 This is a non-commercial fan project (a personal Godot 4 RTS prototype). It is not affiliated with or endorsed by the owners of the Stargate franchise. All Stargate-specific models, shaders and sounds are generated procedurally in-project; no franchise assets are included. The third-party assets below are used under their respective free licenses.
 
+## Expedition title artwork
+
+`assets/ui/expedition_title.jpg` is original cover art generated with the built-in OpenAI image generation tool for this project.
+
+<details>
+<summary>Generation prompt</summary>
+
+Use case: stylized-concept. Generate an original landscape key art image for the main menu of a cinematic 3D strategy game about interplanetary expeditions. Wide 16:9 composition. A rugged off-world plateau with violet-black mountains, an amber desert valley and a small expedition outpost, seen from an elevated position at blue hour. On the right, around 72% across the frame, an enormous original alien circular transit machine with a broken double stone collar, asymmetrical dark bronze braces and a luminous blue membrane standing vertically on a weathered stepped platform. The portal design is wholly original, with no existing franchise geometries, symbols or markings. Below it, a few tiny anonymous explorers and warm camp lamps show the scale. Stars and subtle distant celestial haze. Rich and tactile materials, sophisticated matte painting with photorealistic terrain and atmospheric depth, broad readable shapes, amber versus teal. Keep the leftmost 39% naturally dark, low contrast and quiet for live typography and four menu buttons, with distant black rock silhouettes and understated atmosphere, no important subjects there; allow slight up/down cropping. Full bleed. No text, graphics overlays, logos, lettering or watermarks.
+
+</details>
+
 ## Textures — ambientCG (CC0 1.0 Universal)
 
 Source: https://ambientcg.com — 1K-JPG sets; each slot keeps `albedo.jpg` (Color), `normal.jpg` (NormalGL), `rough.jpg` (Roughness).

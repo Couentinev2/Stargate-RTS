@@ -6,6 +6,7 @@ uniform sampler2D fog_tex : filter_linear, repeat_disable;
 uniform vec3 zone_origin = vec3(0.0);
 uniform float zone_size = 300.0;
 uniform float enabled = 1.0;
+uniform bool silo = false;
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -27,6 +28,17 @@ void fragment() {
 	}
 	float dark = mix(0.97, 0.5, smoothstep(0.0, 1.0, f.g));
 	dark = mix(dark, 0.0, smoothstep(0.0, 1.0, f.r));
+	// The permanently installed gantry and the gate stand in work light.
+	// No change to the intel texture, exploration, minimap or entity visibility.
+	if (silo) {
+		vec2 p = world.xz - zone_origin.xz;
+		float wall = max(abs(p.x)-14.5, abs(p.y+22.)-1.3);
+		float gate = length(vec2(p.x,(p.y+16.)*1.27))-6.9;
+		float cone = 1.-smoothstep(.0,5.5,min(wall,gate));
+		float pool = smoothstep(0.,13.,max(abs(p.x)-10.,abs(p.y+14.)-3.));
+		cone = max(cone,.91*(1.-pool));
+		dark = mix(dark,min(.09,dark),cone);
+	}
 	// past the map edge: scenery, lightly hazed instead of black
 	vec2 out_d = max(-uv, uv - 1.0);
 	float outside = max(out_d.x, out_d.y);

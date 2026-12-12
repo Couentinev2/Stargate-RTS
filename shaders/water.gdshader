@@ -37,7 +37,13 @@ void fragment() {
 	col = mix(behind * shallow.rgb * 1.6, col, clamp(thick / 3.0, 0.15, 0.95));
 	float foam = (1.0 - smoothstep(0.0, 0.9, thick + (h1 - 0.5) * 0.8)) ;
 	foam += smoothstep(0.72, 0.8, h1 * wave_amp * 0.6 + noise(p * 1.5 - t) * 0.35) * 0.5 * step(1.5, wave_amp);
-	col = mix(col, vec3(0.92, 0.97, 1.0), clamp(foam, 0.0, 1.0) * 0.85);
+	// Broken lace on the banks. A second, finer ripple catches in the shallows.
+	float flecks = noise(p*vec2(1.3,2.7)+vec2(t*.7,-t*.52));
+	float shallows = smoothstep(.23,1.4,thick)*(1.-smoothstep(1.4,5.5,thick));
+	float caustic = 1.-smoothstep(.015,.075,abs(flecks*.39+h1*.61-.48));
+	col += shallow.rgb*caustic*shallows*.31;
+	foam *= .38+.62*smoothstep(.27,.64,flecks);
+	col = mix(col, vec3(0.81, 0.92, 0.94), clamp(foam, 0.0, 1.0) * 0.79);
 	ALBEDO = col;
 	ROUGHNESS = 0.08;
 	METALLIC = 0.0;

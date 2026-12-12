@@ -152,5 +152,183 @@
       "quote": "A golden pyramid hangs over the world. Its shadow is the last thing many will see.",
       "unlocks": "Ha'tak motherships."
     }
+  ],
+  "living_tauri": [
+    {
+      "name": "Réactivation",
+      "quote": "Un signal traverse la montagne. De l’autre côté, des mondes attendent.",
+      "unlocks": "Le SGC, les premières équipes SG et les missions par la Porte."
+    },
+    {
+      "name": "Maîtrise du naquadah",
+      "cost": {
+        "naquadah": 135
+      },
+      "time": 60,
+      "reqs": [
+        {
+          "type": "artifacts",
+          "n": 1,
+          "text": "Livrer un artefact au laboratoire du SGC"
+        },
+        {
+          "type": "offworld_fob",
+          "text": "Construire une base avancée sur un autre monde"
+        }
+      ],
+      "quote": "Les premiers échantillons d’Abydos livrent leurs secrets.",
+      "unlocks": "Étude des technologies goa’ulds, infirmerie et secteur C. Le laboratoire peut étudier le générateur à naquadah."
+    },
+    {
+      "name": "Programme spatial",
+      "cost": {
+        "naquadah": 330
+      },
+      "time": 90,
+      "reqs": [
+        {
+          "type": "artifacts",
+          "n": 3,
+          "text": "Livrer trois artefacts différents"
+        },
+        {
+          "type": "planets",
+          "n": 2,
+          "text": "Contrôler deux mondes ou s’y allier"
+        }
+      ],
+      "quote": "La Terre prépare son premier croiseur. Il lui faudra un équipage.",
+      "unlocks": "Zone 51, secteur D et premier croiseur Prométhée. Étudiez le naquadah d’Abydos, puis alimentez le chantier spatial avec un générateur au SGC."
+    },
+    {
+      "name": "Coopération avec les Asgards",
+      "cost": {
+        "naquadah": 600
+      },
+      "time": 100,
+      "reqs": [
+        {
+          "type": "building",
+          "id": "research_complex",
+          "text": "Construire le complexe de recherche de la Zone 51"
+        },
+        {
+          "type": "artifacts",
+          "n": 4,
+          "text": "Livrer quatre artefacts différents"
+        }
+      ],
+      "quote": "Les Asgards ont ouvert leurs archives à nos ingénieurs.",
+      "unlocks": "Réparations orbitales deux fois plus rapides et voyages en hyperespace raccourcis de 25 %. Hangar, X-302 et défense orbitale."
+    },
+    {
+      "name": "Les Anciens et Atlantis",
+      "cost": {
+        "naquadah": 850
+      },
+      "time": 120,
+      "reqs": [
+        {
+          "type": "building",
+          "id": "shipyard",
+          "text": "Construire le chantier spatial de la Zone 51"
+        },
+        {
+          "type": "artifacts",
+          "n": 5,
+          "text": "Livrer cinq artefacts différents"
+        },
+        {
+          "type": "planets",
+          "n": 3,
+          "text": "Contrôler trois mondes ou s’y allier"
+        }
+      ],
+      "quote": "Une adresse à huit chevrons mène vers la galaxie de Pégase.",
+      "unlocks": "Les technologies des Anciens rendent possible l’expédition Atlantis et portent la flotte à deux croiseurs."
+    },
+    {
+      "name": "Les mystères du Destinée",
+      "cost": {
+        "naquadah": 1100
+      },
+      "time": 150,
+      "reqs": [
+        {
+          "type": "atlantis_link",
+          "text": "Établir la liaison avec Atlantis lors de l’expédition"
+        },
+        {
+          "type": "cruiser",
+          "text": "Disposer d’un croiseur Prométhée en service"
+        }
+      ],
+      "quote": "Le neuvième chevron s’allume. Le Destinée poursuit son voyage.",
+      "unlocks": "Exploration intergalactique et mission du Destinée. Jusqu’à trois croiseurs en service. Les trajets en hyperespace durent deux fois moins longtemps."
+    }
+  ],
+  "living_goauld": [
+    {
+      "name": "Le domaine d’Apophis",
+      "quote": "Les Jaffas se rassemblent sous la bannière d’Apophis.",
+      "unlocks": "Esclaves, Jaffas et gardes Serpent."
+    },
+    {
+      "name": "Expansion impériale",
+      "quote": "Le tribut de nouveaux mondes alimente les forges.",
+      "unlocks": "Planeurs de la mort et unités de rang II.",
+      "cost": {
+        "supplies": 600,
+        "materials": 500,
+        "naquadah": 165
+      },
+      "time": 60,
+      "reqs": [
+        {
+          "type": "planets",
+          "n": 2,
+          "text": "Contrôler deux mondes"
+        }
+      ]
+    },
+    {
+      "name": "Escadrons d’Al’kesh",
+      "quote": "Les Al’kesh prennent leur envol.",
+      "unlocks": "Al’kesh et unités de rang III.",
+      "cost": {
+        "supplies": 1300,
+        "materials": 800,
+        "naquadah": 700
+      },
+      "time": 90,
+      "reqs": [
+        {
+          "type": "any",
+          "text": "Contrôler trois mondes ou passer onze minutes à l’âge II",
+          "of": [
+            {
+              "type": "planets",
+              "n": 3
+            },
+            {
+              "type": "age_time",
+              "t": 660
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Armada de Ha’taks",
+      "quote": "Les vaisseaux mères entrent en orbite.",
+      "unlocks": "Vaisseaux mères Ha’taks.",
+      "cost": {
+        "supplies": 3000,
+        "materials": 2400,
+        "naquadah": 1000
+      },
+      "time": 120,
+      "reqs": []
+    }
   ]
 }

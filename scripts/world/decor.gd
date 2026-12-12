@@ -2,6 +2,10 @@ class_name Decor
 extends RefCounted
 ## Hand-built landmark props for each planet (all procedural).
 
+const Landmarks := preload("res://scripts/world/gateworld_landmarks.gd")
+static var _pines: Array[Mesh] = []
+static var _pine_material: ShaderMaterial
+
 static func _node(z: PlanetZone, p: Vector3, rot_y: float = 0.0) -> Node3D:
 	var n: Node3D = Node3D.new()
 	n.position = p
@@ -12,79 +16,24 @@ static func _node(z: PlanetZone, p: Vector3, rot_y: float = 0.0) -> Node3D:
 static func _sand() -> Material:
 	return Kit.tmat("d_sandstone", "sandstone", Color(1.0, 0.86, 0.66), 0.12)
 
-static func _gold() -> Material:
-	return Kit.mat("d_gold", Color(0.95, 0.7, 0.25), 0.28, 1.0)
-
 static func pyramid(z: PlanetZone, p: Vector3) -> void:
-	var n: Node3D = _node(z, p)
-	var stone: Material = Kit.tmat("d_pyramid", "sandstone", Color(1.0, 0.84, 0.6), 0.06)
-	Kit.pyramid(n, 62.0, 40.0, 62.0, Vector3(0, 19.0, 0), stone)
-	Kit.pyramid(n, 6.0, 4.0, 6.0, Vector3(0, 39.2, 0), _gold())
-	# entrance portal on the south face
-	var dark: Material = Kit.mat("d_dark", Color(0.03, 0.03, 0.04), 1.0)
-	Kit.box(n, Vector3(13.0, 13.0, 8.0), Vector3(0, 5.5, 26.5), stone)
-	Kit.box(n, Vector3(15.0, 1.6, 9.0), Vector3(0, 12.4, 26.5), stone)
-	Kit.box(n, Vector3(6.5, 8.5, 1.0), Vector3(0, 4.2, 30.3), dark)
-	Kit.box(n, Vector3(7.5, 0.6, 0.6), Vector3(0, 8.8, 30.6), _gold())
-	for sx: float in [-9.5, 9.5]:
-		Kit.pyramid(n, 3.4, 13.0, 3.4, Vector3(sx, 6.0, 32.5), stone, 0.55)
-		Kit.pyramid(n, 1.9, 2.2, 1.9, Vector3(sx, 13.6, 32.5), _gold())
-	Kit.omni(n, Vector3(0, 5, 33), Color(1.0, 0.7, 0.35), 2.0, 16.0)
+	if not GameState.headless:
+		Landmarks.pyramid_hall(_node(z, p))
 	z.set_solid_rect(p, 60.0, 60.0)
 	z.set_solid_rect(p + Vector3(0, 0, 31.0), 24.0, 6.0)
 
 static func obelisks(z: PlanetZone, gate: Vector3) -> void:
-	var stone: Material = _sand()
 	for sx: float in [-13.0, 13.0]:
 		for dz: float in [6.0, 22.0]:
 			var p: Vector3 = z.snap(gate + Vector3(sx, 0, dz))
-			var n: Node3D = _node(z, p)
-			Kit.box(n, Vector3(2.4, 0.8, 2.4), Vector3(0, 0.3, 0), stone)
-			Kit.pyramid(n, 1.5, 9.0, 1.5, Vector3(0, 5.0, 0), stone, 0.6)
-			Kit.pyramid(n, 0.95, 1.2, 0.95, Vector3(0, 10.1, 0), _gold())
+			if not GameState.headless:
+				Landmarks.waystone(_node(z, p), dz == 6.0)
 			z.set_solid_rect(p, 2.0, 2.0)
 
 static func nagada(z: PlanetZone, p: Vector3) -> void:
-	var n: Node3D = _node(z, p)
-	var mud: Material = Kit.tmat("d_mud", "sand_flat", Color(0.95, 0.78, 0.56), 0.2)
-	var mud2: Material = Kit.tmat("d_mud2", "sandstone", Color(0.9, 0.74, 0.58), 0.2)
-	var wood: Material = Kit.mat("d_wood", Color(0.36, 0.24, 0.13), 0.9)
-	var cloths: Array = [Kit.mat("d_cloth_r", Color(0.7, 0.22, 0.14), 0.9), Kit.mat("d_cloth_b", Color(0.2, 0.36, 0.6), 0.9), Kit.mat("d_cloth_y", Color(0.85, 0.65, 0.2), 0.9), Kit.mat("d_cloth_w", Color(0.9, 0.86, 0.75), 0.9)]
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 4242
-	var segs: int = 28
 	var rad: float = 27.0
-	for i: int in segs:
-		var a: float = TAU * float(i) / float(segs)
-		# leave a gateway facing the road (west / north-west)
-		if i == 15 or i == 16:
-			continue
-		var wp: Vector3 = Vector3(cos(a) * rad, 3.0, sin(a) * rad)
-		Kit.box(n, Vector3(6.4, 7.0, 2.2), wp, mud, Vector3(0, -rad_to_deg(a) + 90.0, 0))
-		if i % 4 == 0:
-			Kit.cyl(n, 2.2, 9.5, Vector3(cos(a) * rad, 4.4, sin(a) * rad), mud2, 8, 0.85)
-	for sx: int in [14, 17]:
-		var ga: float = TAU * float(sx) / float(segs)
-		Kit.cyl(n, 2.4, 11.0, Vector3(cos(ga) * rad, 5.2, sin(ga) * rad), mud2, 8, 0.85)
-	for i: int in 22:
-		var a2: float = rng.randf() * TAU
-		var d: float = sqrt(rng.randf()) * 20.0
-		var hp: Vector3 = Vector3(cos(a2) * d, 0, sin(a2) * d)
-		var w: float = rng.randf_range(4.0, 7.0)
-		var dpt: float = rng.randf_range(4.0, 6.5)
-		var h: float = rng.randf_range(3.0, 6.5)
-		var ry: float = rng.randf_range(0, 90)
-		Kit.box(n, Vector3(w, h, dpt), hp + Vector3(0, h * 0.5, 0), mud2 if i % 3 == 0 else mud, Vector3(0, ry, 0))
-		Kit.box(n, Vector3(w + 0.5, 0.35, dpt + 0.5), hp + Vector3(0, h, 0), mud)
-		if i % 2 == 0:
-			var aw: MeshInstance3D = Kit.box(n, Vector3(w * 0.8, 0.08, 2.2), hp + Vector3(0, h * 0.62, 0) + Vector3(sin(deg_to_rad(ry)), 0, cos(deg_to_rad(ry))) * (dpt * 0.5 + 1.0), cloths[i % 4], Vector3(14, ry, 0))
-		for b: int in 3:
-			Kit.cyl(n, 0.12, 0.5, hp + Vector3(rng.randf_range(-w, w) * 0.4, h + 0.3, rng.randf_range(-dpt, dpt) * 0.4), wood, 5)
-	# central hall with a banner
-	Kit.box(n, Vector3(9.0, 8.0, 9.0), Vector3(0, 4.0, 0), mud2)
-	Kit.pyramid(n, 10.0, 3.0, 10.0, Vector3(0, 9.5, 0), mud, 0.3)
-	Kit.omni(n, Vector3(0, 6, -14), Color(1.0, 0.72, 0.4), 1.6, 18.0)
-	Kit.omni(n, Vector3(-18, 5, 6), Color(1.0, 0.72, 0.4), 1.6, 18.0)
+	if not GameState.headless:
+		Landmarks.nagada_square(_node(z, p), rad)
 	# block the whole walled city
 	var c0: Vector2i = z.cell_of(p - Vector3(rad + 2, 0, rad + 2))
 	var c1: Vector2i = z.cell_of(p + Vector3(rad + 2, 0, rad + 2))
@@ -94,29 +43,12 @@ static func nagada(z: PlanetZone, p: Vector3) -> void:
 				z.solid[y * z.n + x] = 1
 
 static func cartouche(z: PlanetZone, p: Vector3) -> void:
-	var n: Node3D = _node(z, p)
-	var stone: Material = _sand()
-	var glyph: Material = Kit.mat("d_glyph_glow", Color(0.3, 0.25, 0.15), 0.5, 0.0, Color(1.0, 0.75, 0.3), 1.8)
-	Kit.cyl(n, 9.0, 0.6, Vector3(0, 0.1, 0), stone, 12)
-	for i: int in 9:
-		var a: float = TAU * float(i) / 9.0 + 0.2
-		var h: float = [7.0, 4.0, 6.5, 2.5, 7.0, 5.0, 3.0, 6.8, 4.5][i]
-		Kit.cyl(n, 0.7, h, Vector3(cos(a) * 7.6, h * 0.5, sin(a) * 7.6), stone, 8, 0.85)
-		if h > 6.0:
-			Kit.box(n, Vector3(1.9, 0.5, 1.9), Vector3(cos(a) * 7.6, h + 0.2, sin(a) * 7.6), stone)
-	# the cartouche wall itself: a big slab covered in glowing address glyphs
-	Kit.box(n, Vector3(8.0, 5.5, 1.2), Vector3(0, 3.0, -4.5), stone)
-	for row: int in 4:
-		for col: int in 7:
-			Kit.box(n, Vector3(0.5, 0.7, 0.08), Vector3(-3.0 + float(col), 1.4 + float(row) * 1.05, -3.88), glyph)
-	Kit.omni(n, Vector3(0, 3, -2.0), Color(1.0, 0.75, 0.35), 1.5, 10.0)
+	if not GameState.headless:
+		Landmarks.addresses(_node(z, p))
 	z.set_solid_rect(p + Vector3(0, 0, -4.5), 8.0, 2.0)
 
 static func jaffa_village(z: PlanetZone, p: Vector3) -> void:
 	var n: Node3D = _node(z, p)
-	var wall: Material = Kit.tmat("d_hut_wall", "sand_flat", Color(0.8, 0.74, 0.62), 0.25)
-	var thatch: Material = Kit.mat("d_thatch", Color(0.5, 0.4, 0.2), 0.95)
-	var wood: Material = Kit.mat("d_wood", Color(0.36, 0.24, 0.13), 0.9)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 991
 	for i: int in 9:
@@ -124,36 +56,157 @@ static func jaffa_village(z: PlanetZone, p: Vector3) -> void:
 		var d: float = rng.randf_range(9.0, 18.0)
 		var hp: Vector3 = Vector3(cos(a) * d, 0, sin(a) * d)
 		var r: float = rng.randf_range(2.4, 3.4)
-		Kit.cyl(n, r, 3.0, hp + Vector3(0, 1.5, 0), wall, 10)
-		Kit.cyl(n, r + 0.7, 3.0, hp + Vector3(0, 4.4, 0), thatch, 10, 0.05)
+		if not GameState.headless:
+			Landmarks.roundhouse(n, hp, r, i)
 		z.set_solid_rect(p + hp, r * 1.6, r * 1.6)
-	Kit.cyl(n, 1.2, 0.8, Vector3(0, 0.4, 0), Kit.tmat("d_grey", "rock_grey", Color(0.8, 0.8, 0.8), 0.3), 8)
-	var fire: Material = Kit.mat("d_fire", Color(1.0, 0.5, 0.1), 0.5, 0.0, Color(1.0, 0.45, 0.1), 4.0)
-	Kit.cyl(n, 0.6, 0.9, Vector3(0, 1.2, 0), fire, 6, 0.1)
-	Kit.omni(n, Vector3(0, 2, 0), Color(1.0, 0.55, 0.2), 3.0, 16.0)
+	if not GameState.headless:
+		Landmarks.hearth(n)
 
-static func brazier(n: Node3D, p: Vector3) -> void:
-	var metal: Material = Kit.mat("d_bronze", Color(0.55, 0.38, 0.18), 0.4, 0.9)
-	var fire: Material = Kit.mat("d_fire", Color(1.0, 0.5, 0.1), 0.5, 0.0, Color(1.0, 0.45, 0.1), 4.0)
-	Kit.cyl(n, 0.16, 1.6, p + Vector3(0, 0.8, 0), metal, 6)
-	Kit.cyl(n, 0.55, 0.4, p + Vector3(0, 1.75, 0), metal, 8, 1.5)
-	Kit.cyl(n, 0.4, 0.8, p + Vector3(0, 2.3, 0), fire, 6, 0.1)
+static func _hang_banner(n: Node3D, p: Vector3) -> void:
+	if not GameState.headless:
+		DynastyArch._banner(n, p + Vector3.UP * 1.825, 1.55, 3.65)
 
 static func temple_avenue(z: PlanetZone, gate: Vector3) -> void:
-	var stone: Material = Kit.tmat("d_temple", "rock_grey", Color(0.86, 0.84, 0.76), 0.2)
+	var chulak: bool = z.id == "chulak"
 	for i: int in 4:
 		for sx: float in [-9.0, 9.0]:
 			var p: Vector3 = z.snap(gate + Vector3(sx, 0, 8.0 + float(i) * 9.0))
-			var n: Node3D = _node(z, p)
-			Kit.box(n, Vector3(2.2, 0.7, 2.2), Vector3(0, 0.3, 0), stone)
-			Kit.cyl(n, 0.8, 7.0, Vector3(0, 4.0, 0), stone, 10, 0.85)
-			Kit.box(n, Vector3(2.0, 0.6, 2.0), Vector3(0, 7.7, 0), stone)
-			Kit.sphere(n, 0.55, Vector3(0, 8.5, 0), _gold())
+			if not GameState.headless:
+				Landmarks.processional_column(_node(z, p), chulak, i, signf(sx))
 			z.set_solid_rect(p, 2.0, 2.0)
-			if i % 2 == 0:
-				brazier(n, Vector3(-signf(sx) * 2.6, 0, 0))
-				if i == 0:
-					Kit.omni(n, Vector3(-signf(sx) * 2.6, 3, 0), Color(1.0, 0.55, 0.2), 2.0, 12.0)
+
+## Painted route markers identify the choices visible from each landing zone.
+static func expedition_routes(z: PlanetZone) -> void:
+	if GameState.headless:
+		return
+	var cyan := Color("#86d2c3")
+	var amber := Color("#e3bf79")
+	if z.id == "abydos":
+		_route_marker(z, z.poi["cartouche_trail"], z.poi["cartouche"], "CARTOUCHE", cyan)
+		_route_marker(z, z.poi["nagada_trail"], z.poi["nagada"], "NAGADA", amber)
+		var pad: Vector3 = z.poi["fob"]
+		var chalk: Material = Kit.unshaded("expedition_pad_ink", cyan, 0.8)
+		for x: float in [-1.0, 1.0]:
+			for side: float in [-1.0, 1.0]:
+				var row: Vector3 = z.snap(pad + Vector3(x * 4.3, 0, side * 5.1))
+				var column: Vector3 = z.snap(pad + Vector3(x * 5.1, 0, side * 4.3))
+				_route_paint(z.decor, Vector3(1.75, 0.03, 0.20), row, chalk)
+				_route_paint(z.decor, Vector3(0.20, 0.03, 1.75), column, chalk)
+		_route_caption(z, pad + Vector3(0, 0, 7.5), "AVANT-POSTE", cyan)
+	else:
+		_route_marker(z, z.poi["village_trail"], z.poi["village"], "VILLAGE", cyan)
+		_route_marker(z, z.poi["palace_trail"], z.poi["palace"], "PALAIS", Color("#ef9e75"))
+		_route_marker(z, z.poi["palace_flank"], Vector3(-145, 0, -85), "SENTIER DU PALAIS", cyan)
+
+static func _route_marker(z: PlanetZone, point: Vector3, target: Vector3, caption: String, color: Color) -> void:
+	var toward: Vector3 = (target - point) * Vector3(1, 0, 1)
+	var p: Vector3 = z.snap(point)
+	var mark: Node3D = _node(z, p, atan2(toward.x, toward.z))
+	var ink: Material = Kit.unshaded("expedition_route_%s" % color.to_html(false), color, 0.78)
+	for x: float in [-1.0, 1.0]:
+		_route_paint(mark, Vector3(0.25, 0.04, 1.75), Vector3(x * 0.58, 0, 0.28), ink, -x * 44.0)
+	_route_caption(z, p + Vector3(0, 0, 2.8), caption, color)
+
+static func _route_paint(parent: Node3D, size: Vector3, p: Vector3, ink: Material, angle: float = 0.0) -> void:
+	var stroke: MeshInstance3D = Kit.box(parent, size, p + Vector3(0, 0.12, 0), ink, Vector3(0, angle, 0))
+	stroke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+static func _route_caption(z: PlanetZone, p: Vector3, text: String, color: Color) -> void:
+	var tag: Label3D = Label3D.new()
+	tag.text = text
+	tag.font = UiTheme.font_stencil()
+	tag.font_size = 50
+	tag.pixel_size = 0.041
+	tag.outline_size = 6
+	tag.modulate = color
+	tag.outline_modulate = Color(0.07, 0.12, 0.14, 0.9)
+	tag.position = z.snap(p) + Vector3(0, 0.36, 0)
+	tag.rotation.x = -PI * 0.5
+	z.decor.add_child(tag)
+
+## The spruces share three meshes. Per-vertex color gives depth to the whorls in a single surface.
+static func pine_mesh(variant: int) -> Mesh:
+	if _pines.is_empty():
+		for i: int in 3:
+			_pines.append(_make_pine(i))
+	return _pines[variant]
+
+static func _pine_vertex(st: SurfaceTool, point: Vector3, normal: Vector3, tint: Color, uv: Vector2 = Vector2(-1.0, 0.0)) -> void:
+	st.set_normal(normal)
+	st.set_color(tint.srgb_to_linear())
+	st.set_uv(uv)
+	st.add_vertex(point)
+
+static func _make_pine(variant: int) -> Mesh:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 889 + variant
+	var greens: Array[Color] = [Color("#2e4738"), Color("#384c38"), Color("#344c45")]
+	var pine: Color = greens[variant]
+	var bark: Color = Color("#504137")
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in 7:
+		var a: float = TAU * float(i) / 7.0
+		var b: float = TAU * float(i + 1) / 7.0
+		var first: Vector3 = Vector3(cos(a), 0, sin(a))
+		var next: Vector3 = Vector3(cos(b), 0, sin(b))
+		var f0: Vector3 = first * 0.29 - Vector3(0, 0.15, 0)
+		var f1: Vector3 = next * 0.29 - Vector3(0, 0.15, 0)
+		var t0: Vector3 = first * 0.11 + Vector3(0.12, 5.1, 0)
+		var t1: Vector3 = next * 0.11 + Vector3(0.12, 5.1, 0)
+		_pine_vertex(st, f0, first, bark.darkened(0.17))
+		_pine_vertex(st, f1, next, bark.darkened(0.17))
+		_pine_vertex(st, t0, first, bark)
+		_pine_vertex(st, f1, next, bark.darkened(0.17))
+		_pine_vertex(st, t1, next, bark)
+		_pine_vertex(st, t0, first, bark)
+	for level: int in 7:
+		var height: float = 1.8 + float(level) * 1.03
+		var radius: float = (2.42 - float(level) * 0.285) * (1.0 - float(variant) * 0.055)
+		var skew: Vector3 = Vector3(sin(height * 0.5) * 0.23, height, cos(height * 0.9) * 0.17)
+		var peak: Vector3 = skew + Vector3(0, 2.3 - float(level) * 0.09, 0)
+		var spin: float = rng.randf() * TAU
+		var ring: PackedVector3Array = PackedVector3Array()
+		var tips: PackedColorArray = PackedColorArray()
+		var sides: int = 32
+		for i: int in sides:
+			var angle: float = spin + TAU * float(i) / float(sides)
+			var length: float = rng.randf_range(0.76, 1.15) * radius * (0.53 if i % 2 == 0 else 1.0)
+			var droop: float = rng.randf_range(-0.36, 0.36) - (0.28 if i % 2 == 0 else 0.0)
+			ring.append(skew + Vector3(cos(angle) * length, droop, sin(angle) * length))
+			tips.append(pine.lerp(Color("#7c8c54"), rng.randf_range(0.04, 0.24)))
+		for i: int in sides:
+			var following: int = (i + 1) % sides
+			var outward: Vector3 = ((ring[i] + ring[following]) * 0.5 - skew).normalized()
+			var normal: Vector3 = (outward + Vector3.UP * 0.8).normalized()
+			_pine_vertex(st, ring[i], normal, tips[i], Vector2(0.0, 1.0))
+			_pine_vertex(st, ring[following], normal, tips[following], Vector2(1.0, 1.0))
+			_pine_vertex(st, peak, normal, pine.darkened(0.17), Vector2(0.5, 0.0))
+			_pine_vertex(st, ring[following], Vector3.DOWN, tips[following].darkened(0.26), Vector2(1.0, 1.0))
+			_pine_vertex(st, ring[i], Vector3.DOWN, tips[i].darkened(0.26), Vector2(0.0, 1.0))
+			_pine_vertex(st, skew - Vector3(0, 0.38, 0), Vector3.DOWN, pine.darkened(0.46), Vector2(0.5, 0.0))
+	if _pine_material == null:
+		_pine_material = ShaderMaterial.new()
+		_pine_material.shader = preload("res://shaders/pine_boughs.gdshader")
+	st.set_material(_pine_material)
+	return st.commit()
+
+## Plant the edge of the existing no-build gate clearing. Tall silhouettes stay
+## at the sides, with a clear approach along the center for units and the camera.
+static func chulak_gate_grove(z: PlanetZone) -> void:
+	if GameState.headless:
+		return
+	for side: float in [-1.0, 1.0]:
+		for i: int in 2:
+			var p: Vector3 = z.snap(z.gate_pos + Vector3(side * (13.7 - float(i) * 0.6), 0, 2.0 + float(i) * 8.9))
+			var tree: MeshInstance3D = MeshInstance3D.new()
+			tree.mesh = pine_mesh((i + (1 if side > 0.0 else 0)) % 3)
+			tree.position = p
+			tree.rotation.y = side * (0.4 + float(i) * 1.9)
+			tree.scale = Vector3.ONE * (1.25 - float(i) * 0.43)
+			z.decor.add_child(tree)
+			PropLib.instance(z.decor, "fern_02", z.snap(p + Vector3(side * 1.1, 0, 0.6)), side * 0.8, 1.75, Color("#b6c7ad"), false)
+			PropLib.instance(z.decor, "fern_02", z.snap(p + Vector3(-side * 1.15, 0, -0.75)), side * 0.3, 1.3, Color("#9fb4a0"), false)
 
 ## Area 51 surface: runway with markings, control tower, three hangars, radar, fences and the SGC transport pad.
 static func area51(z: PlanetZone) -> void:
@@ -241,8 +294,6 @@ static func spire(z: PlanetZone, p: Vector3, biome: String) -> void:
 
 static func tollan_ruins(z: PlanetZone, p: Vector3) -> void:
 	var n: Node3D = _node(z, p)
-	var alloy: Material = Kit.tmat("d_tollan", "concrete_floor", Color(0.75, 0.78, 0.82), 0.2, 0.3, 0.7)
-	var glass: Material = Kit.mat("d_tollan_glass", Color(0.12, 0.2, 0.25), 0.1, 0.6, Color(0.2, 0.7, 0.9), 0.35)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 7763
 	for i: int in 8:
@@ -252,75 +303,21 @@ static func tollan_ruins(z: PlanetZone, p: Vector3) -> void:
 		var h: float = rng.randf_range(6.0, 18.0)
 		var w: float = rng.randf_range(3.0, 5.0)
 		var tilt: Vector3 = Vector3(rng.randf_range(-12, 12), rng.randf_range(0, 90), rng.randf_range(-12, 12))
-		Kit.box(n, Vector3(w, h, w), hp + Vector3(0, h * 0.5 - 1.0, 0), alloy, tilt)
-		Kit.box(n, Vector3(w * 0.5, h * 0.7, w + 0.1), hp + Vector3(0, h * 0.5 - 0.5, 0), glass, tilt)
+		if not GameState.headless:
+			Landmarks.furnace(n, hp, w, h, tilt, i)
 		z.set_solid_rect(p + hp, w + 1.0, w + 1.0)
-	Kit.cyl(n, 4.0, 1.0, Vector3(0, 0.2, 0), alloy, 16)
+	if not GameState.headless:
+		Landmarks.crucible(n)
 
 static func heliopolis_ruins(z: PlanetZone, p: Vector3) -> void:
-	var n: Node3D = _node(z, p)
-	var stone: Material = Kit.tmat("d_helio", "rock_grey", Color(0.6, 0.68, 0.74), 0.16)
-	var dark: Material = Kit.mat("d_dark", Color(0.03, 0.03, 0.04), 1.0)
-	var glow: Material = Kit.mat("d_helio_glow", Color(0.5, 0.8, 1.0), 0.2, 0.0, Color(0.4, 0.8, 1.0), 3.0)
-	# great hall behind (north-west), courtyard in front
-	Kit.box(n, Vector3(22.0, 12.0, 12.0), Vector3(0, 6.0, -12.0), stone)
-	Kit.pyramid(n, 23.0, 5.0, 13.0, Vector3(0, 14.4, -12.0), stone, 0.25)
-	Kit.box(n, Vector3(5.0, 7.5, 0.6), Vector3(0, 3.6, -5.9), dark)
-	for sx: float in [-13.0, 13.0]:
-		Kit.cyl(n, 3.2, 17.0, Vector3(sx, 8.0, -8.0), stone, 10, 0.9)
-		Kit.cyl(n, 3.7, 1.4, Vector3(sx, 17.0, -8.0), stone, 10)
-		Kit.cyl(n, 3.4, 4.0, Vector3(sx, 19.6, -8.0), stone, 10, 0.05)
-	# broken colonnade around the courtyard
-	for i: int in 10:
-		var a: float = PI * float(i) / 9.0
-		var h: float = [6.0, 6.0, 3.0, 6.0, 1.5, 6.0, 4.0, 6.0, 2.2, 6.0][i]
-		Kit.cyl(n, 0.65, h, Vector3(cos(a) * 12.0, h * 0.5, sin(a) * 10.0 + 1.0), stone, 8, 0.9)
-	# the meeting-place projector
-	Kit.cyl(n, 2.2, 0.8, Vector3(0, 0.3, 3.0), stone, 12)
-	Kit.cyl(n, 0.5, 1.2, Vector3(0, 1.2, 3.0), stone, 8, 0.7)
-	Kit.sphere(n, 0.5, Vector3(0, 2.3, 3.0), glow)
-	Kit.omni(n, Vector3(0, 3.0, 3.0), Color(0.5, 0.85, 1.0), 3.0, 18.0)
+	if not GameState.headless:
+		Landmarks.meeting_hall(_node(z, p))
 	z.set_solid_rect(p + Vector3(0, 0, -12.0), 32.0, 14.0)
 
 static func gate_room(z: PlanetZone) -> void:
-	var n: Node3D = _node(z, Vector3.ZERO)
-	var conc: Material = Kit.tmat("e_conc", "concrete_wall", Color(0.62, 0.65, 0.7), 0.14)
-	var metal: Material = Kit.tmat("e_metal", "metal_plates", Color(0.6, 0.65, 0.72), 0.5, 0.6, 0.6)
-	var yellow: Material = Kit.mat("e_yellow", Color(0.95, 0.75, 0.1), 0.6)
-	var black: Material = Kit.mat("e_black", Color(0.05, 0.05, 0.05), 0.7)
-	var pipe: Material = Kit.mat("e_pipe", Color(0.3, 0.33, 0.38), 0.4, 0.8)
-	# back wall with blast door behind the gate
-	Kit.box(n, Vector3(30.0, 9.0, 2.0), Vector3(0, 4.3, -23.0), conc)
-	Kit.box(n, Vector3(8.0, 6.5, 0.5), Vector3(-9.5, 3.2, -21.9), metal)
-	Kit.box(n, Vector3(8.6, 0.5, 0.6), Vector3(-9.5, 6.6, -21.85), yellow)
-	Kit.box(n, Vector3(0.3, 6.5, 0.55), Vector3(-9.5, 3.2, -21.85), black)
-	for i: int in 4:
-		Kit.cyl(n, 0.22, 30.0, Vector3(0, 7.2 + float(i % 2) * 0.6, -21.7 + float(i) * 0.1), pipe, 8, 1.0, Vector3(0, 0, 90))
 	z.set_solid_rect(Vector3(0, 0, -23.0), 30.0, 2.0)
-	# ramp grating to the gate
-	Kit.box(n, Vector3(5.6, 0.12, 9.0), Vector3(0, 0.06, -10.0), metal)
-	for sx: float in [-2.9, 2.9]:
-		Kit.box(n, Vector3(0.14, 0.9, 9.0), Vector3(sx, 0.45, -10.0), pipe)
-	# hazard stripes framing the blast zone
-	for i: int in 16:
-		var m: Material = yellow if i % 2 == 0 else black
-		Kit.box(n, Vector3(0.7, 0.05, 0.7), Vector3(-3.9, 0.03, -15.0 + float(i) * 0.7), m)
-		Kit.box(n, Vector3(0.7, 0.05, 0.7), Vector3(3.9, 0.03, -15.0 + float(i) * 0.7), m)
-	for i: int in 12:
-		Kit.box(n, Vector3(0.7, 0.05, 0.7), Vector3(-3.9 + float(i) * 0.71, 0.03, -3.8), yellow if i % 2 == 1 else black)
-	# floor markings and ceiling lights across the starting hall
-	for gx: int in range(-1, 2):
-		for gz: int in range(-1, 2):
-			var lp: Vector3 = Vector3(float(gx) * 17.0, 8.5, float(gz) * 17.0 + 2.0)
-			var warm: bool = (gx + gz) % 2 != 0
-			Kit.omni(n, lp, Color(1.0, 0.86, 0.66) if warm else Color(0.72, 0.86, 1.0), 11.0, 26.0, gx == 0 and gz == 0)
-	Kit.omni(n, Vector3(0, 8.0, -10.0), Color(0.8, 0.9, 1.0), 9.0, 20.0, true)
-	for i: int in 26:
-		Kit.box(n, Vector3(2.0, 0.04, 0.25), Vector3(-25.0 + float(i) * 2.0 + 0.5, 0.025, 25.6), yellow if i % 2 == 0 else black)
-		Kit.box(n, Vector3(2.0, 0.04, 0.25), Vector3(-25.0 + float(i) * 2.0 + 0.5, 0.025, -25.6), yellow if i % 2 == 0 else black)
-		Kit.box(n, Vector3(0.25, 0.04, 2.0), Vector3(25.6, 0.025, -25.0 + float(i) * 2.0 + 0.5), yellow if i % 2 == 0 else black)
-		Kit.box(n, Vector3(0.25, 0.04, 2.0), Vector3(-25.6, 0.025, -25.0 + float(i) * 2.0 + 0.5), yellow if i % 2 == 0 else black)
-	Kit.no_shadow(n)
+	if not GameState.headless:
+		preload("res://scripts/world/sgc_interior.gd").new().hall(_node(z,Vector3.ZERO))
 
 # ------------------------------------------------------------------ MultiMesh scatter (non-blocking detail)
 
@@ -380,6 +377,9 @@ static func scatter_props(z: PlanetZone, ctx: Dictionary, biome: String) -> void
 			continue
 		var s: float = rng.randf_range(0.12, 0.5)
 		var b: Basis = Basis.from_euler(Vector3(rng.randf() * 0.6, rng.randf() * TAU, rng.randf() * 0.6)).scaled(Vector3(s * 1.4, s, s * 1.2))
+		# Consume the usual random draws even where the bridge deck replaces ground.
+		if ctx.has("lanes") and z.nobuild[z.cell_of(p).y * z.n + z.cell_of(p).x]:
+			continue
 		stones.append(Transform3D(b, p + Vector3(0, s * 0.2, 0)))
 	for i: int in tuft_count:
 		var p2: Vector3 = Vector3(rng.randf_range(-z.half, z.half), 0, rng.randf_range(-z.half, z.half))
@@ -387,6 +387,8 @@ static func scatter_props(z: PlanetZone, ctx: Dictionary, biome: String) -> void
 		if p2.y < z.water_level + 0.3 or z.nobuild[z.cell_of(p2).y * z.n + z.cell_of(p2).x] != 0:
 			continue
 		if biome == "forest" and ZoneGen._road_dist(ctx, p2.x, p2.z) < 1.0:
+			continue
+		if _on_gate_paving(z, p2):
 			continue
 		var s2: float = rng.randf_range(0.35, 0.75)
 		tufts.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(s2, s2, s2)), p2))
@@ -401,7 +403,7 @@ static func scatter_props(z: PlanetZone, ctx: Dictionary, biome: String) -> void
 		var gm: ShaderMaterial = ShaderMaterial.new()
 		gm.shader = load("res://shaders/grass.gdshader")
 		match biome:
-			"forest": gm.set_shader_parameter("color", Color(0.3, 0.5, 0.16))
+			"forest": gm.set_shader_parameter("color", Color("#58784a") if z.id == "chulak" else Color(0.3, 0.5, 0.16))
 			"storm": gm.set_shader_parameter("color", Color(0.22, 0.4, 0.34))
 			"desert": gm.set_shader_parameter("color", Color(0.62, 0.55, 0.3))
 		_mm(z, _tuft_mesh(), gm, tufts, 130.0)
@@ -447,7 +449,7 @@ static func scatter_scans(z: PlanetZone, ctx: Dictionary, biome: String) -> void
 		while xs.size() < want and tries < want * 30:
 			tries += 1
 			var p: Vector3 = z.snap(Vector3(rng.randf_range(-z.half, z.half), 0, rng.randf_range(-z.half, z.half)))
-			if p.y < z.water_level + 0.25:
+			if p.y < z.water_level + 0.25 or _on_gate_paving(z, p):
 				continue
 			var c: Vector2i = z.cell_of(p)
 			if c.x < 0 or c.y < 0 or c.x >= z.n or c.y >= z.n:
@@ -471,6 +473,9 @@ static func scatter_scans(z: PlanetZone, ctx: Dictionary, biome: String) -> void
 			var b: Basis = Basis.from_euler(Vector3(rng.randf_range(-tilt, tilt), rng.randf() * TAU, rng.randf_range(-tilt, tilt))).scaled(Vector3.ONE * s)
 			# sink a little so scans never float on slopes
 			xs.append(Transform3D(b, p - Vector3(0, 0.08 * s + (0.25 * s if where == "solid" else 0.0), 0)))
+		# A solid cell can also be a wall or a house. Cull the decorative
+		# scans *after* placement to retain every other seeded transform.
+		xs = xs.filter(func(t: Transform3D) -> bool: return not _covers_landmark(z, t.origin))
 		if xs.is_empty():
 			continue
 		var mm: MultiMesh = MultiMesh.new()
@@ -486,6 +491,36 @@ static func scatter_scans(z: PlanetZone, ctx: Dictionary, biome: String) -> void
 		mmi.visibility_range_end_margin = 20.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		z.decor.add_child(mmi)
+
+static func _covers_landmark(z: PlanetZone, p: Vector3) -> bool:
+	match z.id:
+		"abydos":
+			var offset: Vector3 = (p - z.poi["pyramid"]).abs()
+			var causeway := p - z.gate_pos
+			return ((offset.x < 35 and offset.z < 38)
+				or (absf(causeway.x) < 15 and causeway.z < 25 and causeway.z > -46)
+				or p.distance_to(z.poi["nagada"]) < 32
+				or p.distance_to(z.poi["cartouche"]) < 12)
+		"chulak":
+			var lane := p - z.gate_pos
+			return p.distance_to(z.poi["village"]) < 22 or (absf(lane.x) < 13 and lane.z > -8 and lane.z < 39)
+		"heruur":
+			var lane := p - z.gate_pos
+			return absf(lane.x) < 15 and lane.z > -8 and lane.z < 39
+		"tollana":
+			return p.distance_to(z.poi["city"]) < 43
+		"tollan":
+			return p.distance_to(z.poi["city"]) < 20
+		"heliopolis":
+			return p.distance_to(z.poi["ruins"]) < 22
+	return false
+
+static func _on_gate_paving(z: PlanetZone, p: Vector3) -> bool:
+	if z.id != "chulak" and z.id != "abydos":
+		return false
+	var offset: Vector3 = p - z.gate_pos
+	var half_width: float = 9.0 if z.id == "chulak" else 13.5
+	return absf(offset.x) < half_width and offset.z > -9.0 and offset.z < 38.0
 
 static func _near_solid(z: PlanetZone, c: Vector2i, r: int) -> bool:
 	for dy: int in range(-r, r + 1):

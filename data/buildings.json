@@ -1,6 +1,6 @@
 {
   "sgc_command": {
-    "name": "SGC Command",
+    "name": "Poste de commandement",
     "faction": "tauri",
     "icon": "hq",
     "hotkey": "",
@@ -23,14 +23,14 @@
     ],
     "sight": 26,
     "buildable": false,
-    "desc": "Stargate Command control room. Trains Engineers, controls the iris and launches MALPs.",
+    "desc": "Salle de contrôle du SGC. Forme les ingénieurs, commande l’iris et envoie les sondes MALP.",
     "upgrades": [
       "eng_2",
       "eng_3"
     ]
   },
   "fob": {
-    "name": "Forward Operating Base",
+    "name": "Base avancée",
     "faction": "tauri",
     "icon": "hq",
     "hotkey": "F",
@@ -55,10 +55,10 @@
     "offworld_only": true,
     "one_per_planet": true,
     "near_gate": 40,
-    "desc": "Offworld command post. Must stand within 40 m of the Stargate. Claims the planet."
+    "desc": "Revendique la planète. Construisez-la à moins de 40 m de la Porte des étoiles."
   },
   "quarters": {
-    "name": "Quarters",
+    "name": "Quartiers",
     "faction": "tauri",
     "icon": "house",
     "hotkey": "Q",
@@ -75,10 +75,10 @@
     "build_time": 18,
     "pop": 10,
     "sight": 14,
-    "desc": "Bunks for ten more personnel."
+    "desc": "Logement pour dix personnes supplémentaires."
   },
   "supply_depot": {
-    "name": "Supply Depot",
+    "name": "Dépôt",
     "faction": "tauri",
     "icon": "depot",
     "hotkey": "D",
@@ -95,10 +95,10 @@
     "build_time": 18,
     "dropoff": true,
     "sight": 14,
-    "desc": "Drop-off point for gathered resources."
+    "desc": "Point de collecte pour les ressources récoltées."
   },
   "field_kitchen": {
-    "name": "Field Kitchen",
+    "name": "Cuisine de campagne",
     "faction": "tauri",
     "icon": "kitchen",
     "hotkey": "K",
@@ -119,12 +119,12 @@
     },
     "dropoff": true,
     "sight": 14,
-    "desc": "A never-ending, slow source of Supplies worked by one Engineer.",
+    "desc": "Un ingénieur y produit des vivres en continu.",
     "buildable": false,
     "obsolete": true
   },
   "barracks": {
-    "name": "Barracks",
+    "name": "Caserne",
     "faction": "tauri",
     "icon": "barracks",
     "hotkey": "B",
@@ -144,7 +144,7 @@
       "heavy"
     ],
     "sight": 16,
-    "desc": "Trains Riflemen and Heavy Weapons specialists.",
+    "desc": "Forme les fusiliers SG et les spécialistes du soutien lourd.",
     "upgrades": [
       "rifle_2",
       "rifle_3",
@@ -153,7 +153,7 @@
     ]
   },
   "armory": {
-    "name": "Armory",
+    "name": "Armurerie",
     "faction": "tauri",
     "icon": "armory",
     "hotkey": "A",
@@ -172,7 +172,7 @@
       "missile"
     ],
     "sight": 16,
-    "desc": "Trains Missile Teams and develops weapon upgrades.",
+    "desc": "Forme les équipes antiaériennes et améliore l’équipement des troupes.",
     "upgrades": [
       "missile_3",
       "armor_1",
@@ -185,7 +185,7 @@
     ]
   },
   "research_lab": {
-    "name": "Research Lab",
+    "name": "Laboratoire",
     "faction": "tauri",
     "icon": "lab",
     "hotkey": "L",
@@ -201,12 +201,13 @@
     ],
     "build_time": 30,
     "research": true,
+    "trains": ["archaeologist"],
     "earth_only": true,
     "sight": 14,
-    "desc": "The SGC science department. Works out new gate addresses. Earth only."
+    "desc": "Recrute des archéologues, étudie les artefacts et déchiffre de nouvelles adresses. Sur Terre uniquement."
   },
   "mg_nest": {
-    "name": "MG Nest",
+    "name": "Poste défensif",
     "faction": "tauri",
     "icon": "turret",
     "hotkey": "N",
@@ -237,10 +238,10 @@
         "building": 0.3
       }
     },
-    "desc": "Sandbagged machine-gun position. 20 m range."
+    "desc": "Position fortifiée d’une portée de 20 m."
   },
   "palace": {
-    "name": "Palace of Apophis",
+    "name": "Palais d’Apophis",
     "faction": "goauld",
     "icon": "hq",
     "hotkey": "",
@@ -264,13 +265,13 @@
     ],
     "sight": 28,
     "buildable": false,
-    "desc": "Seat of the System Lord Apophis on Chulak. Destroy it to break his hold.",
+    "desc": "Siège du Grand Maître Apophis sur Chulak. Sa chute affaiblira son emprise.",
     "upgrades": [
       "slave_2"
     ]
   },
   "garrison": {
-    "name": "Garrison Outpost",
+    "name": "Garnison",
     "faction": "goauld",
     "icon": "hq",
     "hotkey": "F",
@@ -295,10 +296,10 @@
     "offworld_only": true,
     "one_per_planet": true,
     "near_gate": 60,
-    "desc": "Goa'uld command post that claims a world for Apophis."
+    "desc": "Poste de commandement goa’uld qui revendique la planète pour Apophis."
   },
   "slave_quarters": {
-    "name": "Slave Quarters",
+    "name": "Quartiers des esclaves",
     "faction": "goauld",
     "icon": "house",
     "hotkey": "Q",
@@ -315,10 +316,10 @@
     "build_time": 18,
     "pop": 10,
     "sight": 14,
-    "desc": "Housing for ten more servants of Apophis."
+    "desc": "Logement pour dix serviteurs supplémentaires d’Apophis."
   },
   "storehouse": {
-    "name": "Storehouse",
+    "name": "Entrepôt",
     "faction": "goauld",
     "icon": "depot",
     "hotkey": "D",
@@ -335,10 +336,10 @@
     "build_time": 18,
     "dropoff": true,
     "sight": 14,
-    "desc": "Goa'uld drop-off point."
+    "desc": "Dépôt de ressources des Goa’ulds."
   },
   "slave_fields": {
-    "name": "Slave Fields",
+    "name": "Champs",
     "faction": "goauld",
     "icon": "kitchen",
     "hotkey": "K",
@@ -359,12 +360,12 @@
     },
     "dropoff": true,
     "sight": 14,
-    "desc": "Fields worked by slaves; an endless trickle of Supplies.",
+    "desc": "Les esclaves y produisent des vivres en continu.",
     "buildable": false,
     "obsolete": true
   },
   "training_grounds": {
-    "name": "Jaffa Training Grounds",
+    "name": "Camp d’entraînement",
     "faction": "goauld",
     "icon": "barracks",
     "hotkey": "B",
@@ -384,7 +385,7 @@
       "serpent"
     ],
     "sight": 16,
-    "desc": "Where Jaffa and Serpent Guards are drilled.",
+    "desc": "Forme les guerriers jaffas et les gardes serpents.",
     "upgrades": [
       "jaffa_2",
       "jaffa_3",
@@ -400,7 +401,7 @@
     ]
   },
   "glider_pad": {
-    "name": "Glider Pad",
+    "name": "Aire de lancement",
     "faction": "goauld",
     "icon": "pad",
     "hotkey": "G",
@@ -420,14 +421,14 @@
       "alkesh"
     ],
     "sight": 16,
-    "desc": "Launch platform for Death Gliders.",
+    "desc": "Plateforme de départ des planeurs de la mort.",
     "upgrades": [
       "glider_3",
       "alkesh_2"
     ]
   },
   "staff_cannon": {
-    "name": "Staff Cannon Tower",
+    "name": "Tour de défense",
     "faction": "goauld",
     "icon": "turret",
     "hotkey": "N",
@@ -458,10 +459,10 @@
         "building": 0.5
       }
     },
-    "desc": "Tripod-mounted staff cannon on a stone plinth."
+    "desc": "Défense goa’uld sur un socle de pierre."
   },
   "nagada_gate": {
-    "name": "Nagada Gatehouse",
+    "name": "Entrée de Nagada",
     "faction": "neutral",
     "icon": "depot",
     "hotkey": "",
@@ -480,10 +481,10 @@
     "sight": 18,
     "buildable": false,
     "invulnerable": true,
-    "desc": "The gate of Nagada. Allied Abydonians accept deliveries of gathered resources here."
+    "desc": "Une fois l’alliance conclue, les habitants de Nagada acceptent vos livraisons de ressources."
   },
   "requisitions": {
-    "name": "Requisitions Office",
+    "name": "Bureau des réquisitions",
     "faction": "tauri",
     "icon": "office",
     "hotkey": "O",
@@ -524,7 +525,7 @@
         "time": 60
       }
     ],
-    "desc": "Paperwork, budgets and supply chains. Every unit trains 15/30/45% faster (levels 1-3), +15% of that per Engineer on staff. Earth only.",
+    "desc": "Accélère la formation de 15, 30 ou 45 % selon le niveau. Chaque ingénieur affecté augmente ce bonus de 15 %. Sur Terre uniquement.",
     "logistics": {
       "kind": "train",
       "rates": [
@@ -535,7 +536,7 @@
     }
   },
   "fabrication": {
-    "name": "Fabrication Shop",
+    "name": "Atelier de fabrication",
     "faction": "tauri",
     "icon": "fabrication",
     "hotkey": "J",
@@ -576,7 +577,7 @@
         "time": 60
       }
     ],
-    "desc": "Prefabricated parts. Every construction goes 15/30/45% faster (levels 1-3), +15% of that per Engineer on staff. Earth only.",
+    "desc": "Accélère la construction de 15, 30 ou 45 % selon le niveau. Chaque ingénieur affecté augmente ce bonus de 15 %. Sur Terre uniquement.",
     "logistics": {
       "kind": "build",
       "rates": [
@@ -587,7 +588,7 @@
     }
   },
   "infirmary": {
-    "name": "Infirmary",
+    "name": "Infirmerie",
     "faction": "tauri",
     "icon": "infirmary",
     "hotkey": "I",
@@ -611,10 +612,10 @@
       "rate": 2.0,
       "earth_rate": 0.6
     },
-    "desc": "The SGC medical wing. Heals units within 15 m by 2 HP/s, and every wounded Tau'ri unit on Earth slowly recovers. Earth only."
+    "desc": "Rend 2 PV/s aux unités dans un rayon de 15 m. Les autres Tau’ris blessés sur Terre récupèrent lentement. Sur Terre uniquement."
   },
   "naq_generator": {
-    "name": "Naquadah Generator Room",
+    "name": "Salle du générateur",
     "faction": "tauri",
     "icon": "generator",
     "hotkey": "U",
@@ -634,12 +635,12 @@
     "age": 3,
     "limit": 1,
     "requires": "research_naq_generator",
-    "requires_text": "Needs the Naquadah Generator research (deliver a Naquadah Sample)",
+    "requires_text": "Étudiez le générateur à naquadah après avoir livré un échantillon.",
     "boost": 0.25,
-    "desc": "Reverse-engineered naquadah reactor. +25% to the Requisitions and Fabrication bonuses; powers the Area 51 Shipyard. Earth only."
+    "desc": "Augmente de 25 % les bonus du bureau des réquisitions et de l’atelier. Alimente le chantier spatial de la Zone 51. Sur Terre uniquement."
   },
   "plasma_turret": {
-    "name": "Plasma Turret",
+    "name": "Tourelle à plasma",
     "faction": "tauri",
     "icon": "turret",
     "hotkey": "T",
@@ -657,7 +658,7 @@
     "sight": 26,
     "age": 3,
     "requires": "research_plasma_analysis",
-    "requires_text": "Needs Plasma Weapon Analysis research",
+    "requires_text": "Terminez l’étude du plasma.",
     "attack": {
       "damage": 30,
       "range": 24,
@@ -673,10 +674,10 @@
         "building": 0.6
       }
     },
-    "desc": "A reverse-engineered staff cannon on an Earth mount. Heavy plasma bolts, 24 m range."
+    "desc": "Défense terrestre issue de la technologie goa’uld. Portée de 24 m."
   },
   "research_complex": {
-    "name": "Research Complex",
+    "name": "Complexe scientifique",
     "faction": "tauri",
     "icon": "lab",
     "hotkey": "R",
@@ -697,7 +698,7 @@
     "area51_only": true,
     "limit": 1,
     "sight": 18,
-    "desc": "Area 51 science wing. Takes artifact deliveries, speeds all research by 20%, and is needed to reach Age IV. Area 51 only."
+    "desc": "Accepte les artefacts, accélère les recherches de 20 % et permet de passer à l’âge IV. Zone 51 uniquement."
   },
   "hangar": {
     "name": "Hangar",
@@ -721,10 +722,10 @@
       "x302"
     ],
     "sight": 18,
-    "desc": "Builds X-302 fighters. Area 51 only."
+    "desc": "Construit des chasseurs X-302. Zone 51 uniquement."
   },
   "shipyard": {
-    "name": "Shipyard",
+    "name": "Chantier spatial",
     "faction": "tauri",
     "icon": "upgrade",
     "hotkey": "Y",
@@ -743,15 +744,15 @@
     "area51_only": true,
     "limit": 1,
     "requires_building": "naq_generator",
-    "requires_building_text": "Needs a Naquadah Generator Room at the SGC",
+    "requires_building_text": "Construisez une salle du générateur au SGC.",
     "trains": [
       "prometheus"
     ],
     "sight": 20,
-    "desc": "Dry dock for the BC-303 Prometheus. Needs a Naquadah Generator Room. Area 51 only."
+    "desc": "Assemble le BC-303 Prométhée. Nécessite une salle du générateur. Zone 51 uniquement."
   },
   "odb": {
-    "name": "Orbital Defense Battery",
+    "name": "Défense orbitale",
     "faction": "tauri",
     "icon": "turret",
     "hotkey": "O",
@@ -785,10 +786,10 @@
         "building": 0.1
       }
     },
-    "desc": "Naquadah-tipped interceptors. Hits ships in orbit (30 damage per second) and aircraft. Area 51 and offworld."
+    "desc": "Intercepte les aéronefs et inflige 30 dégâts par seconde aux vaisseaux en orbite. Zone 51 et autres planètes."
   },
   "sky_cannon": {
-    "name": "Planetary Cannon",
+    "name": "Canon planétaire",
     "faction": "goauld",
     "icon": "turret",
     "hotkey": "O",
@@ -821,10 +822,10 @@
         "building": 0.1
       }
     },
-    "desc": "A Goa'uld ground cannon that fires into orbit (30 damage per second) and at aircraft."
+    "desc": "Défense goa’uld contre les aéronefs et les vaisseaux en orbite. Inflige 30 dégâts par seconde en orbite."
   },
   "naq_mine": {
-    "name": "Naquadah Mine",
+    "name": "Mine de naquadah",
     "faction": "tauri",
     "icon": "generator",
     "hotkey": "K",
@@ -877,10 +878,10 @@
         "time": 60
       }
     ],
-    "desc": "Extracts naquadah from a nearby deposit: 24/36/50 per minute (levels 1-3), +15% per Engineer on staff, until the deposit runs dry. Build it within 14 m of naquadah crystals, off-world. Guard it: the Goa'uld want it."
+    "desc": "Extrait 24, 36 ou 50 unités/min selon le niveau, avec 15 % de plus par ingénieur, jusqu’à épuisement. Hors de la Terre, à moins de 14 m des cristaux."
   },
   "goauld_mine": {
-    "name": "Naquadah Mine",
+    "name": "Mine de naquadah",
     "faction": "goauld",
     "icon": "generator",
     "hotkey": "K",
@@ -933,10 +934,10 @@
         "time": 60
       }
     ],
-    "desc": "Slaves dig naquadah for Apophis: 24/36/50 per minute until the deposit runs dry."
+    "desc": "Les esclaves extraient 24, 36 ou 50 unités de naquadah par minute pour Apophis, jusqu’à épuisement du filon."
   },
   "jaffa_camp": {
-    "name": "Rebel Jaffa Camp",
+    "name": "Camp rebelle jaffa",
     "faction": "tauri",
     "icon": "barracks",
     "hotkey": "J",
@@ -958,7 +959,7 @@
     "offworld_only": true,
     "jaffa_world": true,
     "requires": "jaffa_freed",
-    "requires_text": "Liberate a Goa'uld world first: destroy its palace or garrison, then build a FOB there",
-    "desc": "Jaffa of a liberated world rally to the Tau'ri here. Trains Free Jaffa. Can only be built on a liberated Jaffa world of Apophis (Chulak or P3R-636)."
+    "requires_text": "Détruisez le palais ou la garnison, puis construisez une base avancée.",
+    "desc": "Rallie des Jaffas libres aux Tau’ris. À construire sur Chulak ou P3R-636 après sa libération."
   }
 }

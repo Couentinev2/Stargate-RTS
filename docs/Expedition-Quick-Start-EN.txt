@@ -1,0 +1,28 @@
+STARGATE EXPEDITION
+Your first trip through the Gate
+
+Run Stargate-Expedition.exe and choose English at the top right. You can also switch languages in Menu → Settings → Language. Your choice carries over between sessions.
+
+Choose Launch expedition or New expedition to see the incursion. Use the arrow keys or screen edges to pan, the wheel to zoom and Q or E to rotate. Drag a box to select troops. Right-click to give orders. Press P to pause.
+
+LEVEL 28
+Clear the three Jaffa from the Gate Room. Sékhem is shielded and will retreat when his escort falls. General Valmont will then assign SG-1 to you. Press Space to skip the briefing.
+
+HOME BASE
+Press F12 to move to the six construction plots in the North Wing. Select an engineer and press B for buildings. Build quarters to raise your population cap and a lab to study artifacts. F12 returns to the Gate.
+
+Press F11 for a walking tour. Use WASD to walk and hold the mouse button to look around. Tab switches between Levels 28 and 27. E uses the stairs or elevator. Esc returns to command.
+
+FIRST CONTACT
+1. Press O to see Valmont's optional missions. Accept Voices in the sand before completing your first dig on Abydos.
+2. Open the Atlas with Tab, choose Abydos and send a MALP. Look for a blue signal on the minimap. Move the probe across the western bridge and leave it beside the dial for five seconds.
+3. Press F9 to select SG-1, then G to dial Abydos. Click a villager or Talk to ask for directions. Meet the people of Nagada in the east or investigate the ruins to the west.
+4. Press I to find ruins and Y to send the team to a known dig site. Give Nadir time to work. Bring an artifact back to the SGC lab to advance to Age II. You can also recruit archaeologists from the lab.
+5. Send engineers through the Gate. Build a forward base with B then F on the plateau southwest of the Gate. Build a mine near the crystals with B then K and assign an engineer. Trade agreements also bring in naquadah.
+
+TEAM AND COMMAND
+F9 selects SG-1 on the current world. J gives nearby troops a speed boost, I locates ruins, K heals nearby units and L scans the surroundings. Click Valmont for temporary support. Injured team members return to the SGC with their experience. Each repeat loss adds 30 seconds to their recovery, up to 165 seconds before bonuses.
+
+On a scouted hostile world, the Gate offers covert transit for one to four people on foot carrying no artifacts. Check The naquadah route and Black Vein together on Chulak. Intercept the convoy before destroying the mine if you want both rewards. After making friends on other worlds, watch for distress calls from your allies.
+
+F6 opens the archives, F7 shows research and F8 shows your economy. To win, hold three worlds outside Earth, including one liberated from the Goa’uld, and keep a treaty active for 90 seconds.

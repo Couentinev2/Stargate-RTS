@@ -9,6 +9,13 @@ extends RefCounted
 
 
 static var _own: Dictionary = {}
+const SIGN_FONT: Font = preload("res://assets/fonts/SairaStencilOne-Regular.ttf")
+const SERVICE_MOUNTS: Dictionary = {
+	"sgc_command": [Vector3(4.1, 0.26, 2.44), Vector3(-3.78, 5.77, -0.76)],
+	"fob": [Vector3(2.85, 4.16, 3.12), Vector3(0.64, 3.0, -2.45)],
+	"barracks": [Vector3(0.68, 0.22, 2.10), Vector3(-1.72, 2.85, -2.10)],
+	"naq_mine": [Vector3(1.53, 0.17, 1.59), Vector3(1.56, 2.48, -1.32)],
+}
 
 # ------------------------------------------------------------------ materials
 
@@ -21,6 +28,11 @@ static func _m_sand_floor() -> Material: return Kit.tmat("a_arena", "sand_flat",
 static func _m_beam() -> Material: return Kit.mat("a_beam", Color(0.33, 0.22, 0.13), 0.9)
 static func _m_clay() -> Material: return Kit.mat("a_clay", Color(0.62, 0.36, 0.22), 0.85)
 static func _m_glow() -> Material: return Kit.mat("a_doorglow", Color(1.0, 0.55, 0.2), 0.4, 0.0, Color(1.0, 0.5, 0.15), 2.2)
+static func _m_armor() -> Material: return Kit.tmat("a_armor", "metal_plates", Color(0.55, 0.64, 0.64), 0.4, 0.25, 0.82)
+static func _m_panel() -> Material: return Kit.tmat("a_field_panel", "corrugated", Color(0.8, 0.82, 0.73), 0.55, 0.25, 0.85)
+static func _m_service() -> Material: return Kit.mat("a_service_orange", Color(0.85, 0.35, 0.13), 0.67, 0.14)
+static func _m_work_light() -> Material: return Kit.mat("a_work_light", Color(0.91, 0.66, 0.35), 0.35, 0.0, Color(1.0, 0.65, 0.3), 1.25)
+static func _m_control_glass() -> Material: return Kit.mat("a_control_glass", Color(0.10, 0.28, 0.34), 0.22, 0.28, Color(0.10, 0.42, 0.52), 0.52)
 
 static func _camo() -> Material:
 	if not _own.has("camo"):
@@ -58,6 +70,60 @@ static func _along(a: Vector3, b: Vector3, step: float) -> Array:
 	for i: int in c:
 		out.append(a.lerp(b, (float(i) + 0.5) / float(c)))
 	return out
+
+static func _sign(n: Node3D, pos: Vector3, letters: String, height: float, pitch: float = 0.0) -> void:
+	var label: Label3D = Label3D.new()
+	label.font = SIGN_FONT
+	label.font_size = 64
+	label.pixel_size = height / float(label.font_size)
+	label.outline_size = 0
+	label.modulate = Color(0.83, 0.89, 0.84)
+	label.double_sided = false
+	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	label.text = letters
+	label.position = pos
+	label.rotation_degrees.x = pitch
+	n.add_child(label)
+
+static func _rail(n: Node3D, a: Vector3, b: Vector3, paint: Material) -> void:
+	var direction: Vector3 = b - a
+	var span: float = Vector2(direction.x, direction.z).length()
+	var yaw: float = rad_to_deg(atan2(-direction.z, direction.x))
+	Kit.box(n, Vector3(span, 0.10, 0.12), (a + b) * 0.5 + Vector3.UP * 0.85, paint, Vector3(0, yaw, 0))
+	for p: Vector3 in [a, b]:
+		Kit.box(n, Vector3(0.10, 0.85, 0.10), p + Vector3.UP * 0.425, _m_frame())
+
+## The upgraded electronics mount to the corresponding platform, wall or roof of the detailed model.
+static func field_age(n: Node3D, type: String, age: int) -> bool:
+	if not SERVICE_MOUNTS.has(type):
+		return false
+	var mounts: Array = SERVICE_MOUNTS[type]
+	var service: Vector3 = mounts[0]
+	var roof: Vector3 = mounts[1]
+	var casing: Material = _m_armor()
+	Kit.box(n, Vector3(1.15, 0.67, 0.23), service + Vector3(0, 0.42, 0.17), casing)
+	Kit.box(n, Vector3(1.03, 0.11, 0.31), service + Vector3(0, 0.71, 0.17), _m_service())
+	if age >= 3:
+		Kit.box(n, Vector3(0.83, 0.12, 0.76), roof + Vector3(0, 0.075, 0), casing)
+		Kit.cyl(n, 0.09, 0.49, roof + Vector3(0, 0.37, 0), _m_frame(), 8)
+		Kit.cyl(n, 0.46, 0.084, roof + Vector3(0, 0.65, 0.12), _m_panel(), 12, 0.45, Vector3(52, 12, 0))
+	if age >= 4:
+		Kit.box(n, Vector3(0.76, 0.13, 0.05), service + Vector3(0, 0.48, 0.305), BuildingVisuals._naq())
+		Kit.sphere(n, 0.29, roof + Vector3(0, 0.6, -0.33), _m_control_glass())
+	return true
+
+## Precast blast panels surround prefab field HQs. Lower dark rails ground the wall on light terrain.
+static func _blast_wall(n: Node3D, a: Vector3, b: Vector3) -> void:
+	var direction: Vector3 = b - a
+	var span: float = direction.length()
+	var count: int = maxi(1, roundi(span / 1.6))
+	var yaw: float = rad_to_deg(atan2(-direction.z, direction.x))
+	var rotation: Vector3 = Vector3(0, yaw, 0)
+	Kit.box(n, Vector3(span, 0.20, 0.67), (a + b) * 0.5 + Vector3.UP * 0.10, _m_armor(), rotation)
+	for i: int in count:
+		var p: Vector3 = a.lerp(b, (float(i) + 0.5) / float(count))
+		Kit.box(n, Vector3(span / float(count) - 0.08, 1.18, 0.42), p + Vector3.UP * 0.70, _m_sand_fill(), rotation)
+		Kit.box(n, Vector3(span / float(count) - 0.06, 0.10, 0.50), p + Vector3.UP * 1.28, _m_armor(), rotation)
 
 # ---- Tau'ri
 
@@ -307,54 +373,76 @@ static func _dress(n: Node3D, type: String, w: float, d: float) -> void:
 # ---- Tau'ri
 
 static func _fob(n: Node3D, w: float, d: float) -> void:
-	var hw: float = w * 0.5 - 0.5
-	var hd: float = d * 0.5 - 0.5
-	Kit.box(n, Vector3(w - 0.2, 0.12, d - 0.2), Vector3(0, 0.04, 0), Kit.tmat("a_gravel", "dirt_path", Color(0.85, 0.8, 0.7), 0.25))
-	hesco(n, Vector3(-hw, 0, -hd), Vector3(hw, 0, -hd))
-	hesco(n, Vector3(-hw, 0, -hd + 1.0), Vector3(-hw, 0, hd))
-	hesco(n, Vector3(hw, 0, -hd + 1.0), Vector3(hw, 0, hd))
-	hesco(n, Vector3(-hw + 1.0, 0, hd), Vector3(-1.6, 0, hd))
-	hesco(n, Vector3(1.6, 0, hd), Vector3(hw - 1.0, 0, hd))
-	quonset(n, Vector3(-1.0, 0, -1.6), 5.6, 2.0, 0.0, BuildingVisuals._olive())
-	# steel watchtower at the gate
-	var t: Node3D = _grp(n, Vector3(2.9, 0, 2.6))
-	for sx: float in [-0.8, 0.8]:
-		for sz: float in [-0.8, 0.8]:
-			Kit.cyl(t, 0.07, 4.6, Vector3(sx, 2.3, sz), _m_frame(), 6)
-	for y: float in [1.4, 2.9]:
-		Kit.box(t, Vector3(1.7, 0.05, 0.05), Vector3(0, y, 0.8), _m_frame(), Vector3(0, 0, 35))
-		Kit.box(t, Vector3(0.05, 0.05, 1.7), Vector3(0.8, y, 0), _m_frame(), Vector3(35, 0, 0))
-	Kit.box(t, Vector3(2.1, 0.14, 2.1), Vector3(0, 4.6, 0), BuildingVisuals._plate())
-	sandbag_line(t, Vector3(-0.9, 4.55, 0.95), Vector3(0.9, 4.55, 0.95), 2)
-	sandbag_line(t, Vector3(-0.95, 4.55, -0.9), Vector3(-0.95, 4.55, 0.9), 2)
-	Kit.box(t, Vector3(2.3, 0.1, 2.3), Vector3(0, 6.1, 0), BuildingVisuals._olive_dk(), Vector3(4, 0, 0))
-	for sx2: float in [-1.0, 1.0]:
-		Kit.cyl(t, 0.04, 1.5, Vector3(sx2 * 0.95, 5.35, -0.95), _m_frame(), 4)
-	mast(n, Vector3(-3.4, 0, 2.9), 7.0)
-	BuildingVisuals._flag(n, Vector3(-3.8, 0, -3.4), 6.0, BuildingVisuals._blue())
-	camo_net(n, Vector3(2.4, 0, -2.4), 3.2, 3.0, 2.4)
-	supplies_pile(n, Vector3(2.2, 0, -2.6), 15.0)
-	floodlight(n, Vector3(-1.0, 0, 3.3), 3.6, 0.0)
-	prop(n, "barrel_03", Vector3(1.3, 0, 0.9), 0.0)
-	Kit.omni(n, Vector3(0, 3.0, 2.5), Color(1.0, 0.85, 0.6), 1.8, 11.0)
+	var hw: float = w * 0.5 - 0.52
+	var hd: float = d * 0.5 - 0.52
+	var hull: Material = _m_armor()
+	var deck: Material = BuildingVisuals._plate()
+	Kit.box(n, Vector3(w - 0.18, 0.21, d - 0.18), Vector3(0, 0.02, 0), BuildingVisuals._slab())
+	_blast_wall(n, Vector3(-hw, 0, -hd), Vector3(hw, 0, -hd))
+	for sx: float in [-1.0, 1.0]:
+		_blast_wall(n, Vector3(sx * hw, 0, -hd + 0.4), Vector3(sx * hw, 0, hd - 0.42))
+		_blast_wall(n, Vector3(sx * 1.7, 0, hd), Vector3(sx * (hw - 0.34), 0, hd))
+		Kit.box(n, Vector3(0.34, 0.28, 0.17), Vector3(sx * 1.77, 1.1, hd + 0.22), _m_work_light())
+	# Raised operations module with a separate entry and ventilation corridor.
+	Kit.box(n, Vector3(5.9, 0.3, 4.2), Vector3(-0.95, 0.29, -1.32), hull)
+	Kit.box(n, Vector3(5.48, 2.4, 3.82), Vector3(-0.95, 1.57, -1.32), _m_panel())
+	Kit.box(n, Vector3(5.9, 0.22, 4.18), Vector3(-0.95, 2.86, -1.32), hull)
+	Kit.box(n, Vector3(3.47, 0.13, 3.7), Vector3(-1.48, 3.03, -1.36), deck)
+	Kit.box(n, Vector3(0.17, 0.08, 3.52), Vector3(0.27, 3.08, -1.36), _m_service())
+	_window_band(n, Vector3(-2.2, 1.89, 0.6), 2.25, 0.64, 3, _m_control_glass())
+	_blast_door(n, Vector3(-0.12, 0.42, 0.60), 1.12, 1.85)
+	stairs(n, Vector3(-0.12, 0, 0.86), 1.44, 0.9, 0.45, 3, deck)
+	Kit.box(n, Vector3(0.85, 0.08, 1.0), Vector3(-2.7, 3.15, -2.55), _m_frame())
+	_hvac(n, Vector3(-2.7, 3.19, -2.55))
+	_sign(n, Vector3(-1.51, 3.105, -0.89), "FOB", 0.85, -90.0)
+	_rail(n, Vector3(-3.74, 0.4, 0.74), Vector3(-1.48, 0.4, 0.74), _m_service())
+	# Enclosed observation tower, recognisable even at strategy-camera height.
+	var t: Node3D = _grp(n, Vector3(2.86, 0, 2.18))
+	for x: float in [-0.72, 0.72]:
+		for z: float in [-0.72, 0.72]:
+			Kit.box(t, Vector3(0.17, 4.08, 0.17), Vector3(x, 2.02, z), hull)
+	Kit.box(t, Vector3(1.78, 0.14, 0.13), Vector3(0, 1.68, 0.72), hull, Vector3(0, 0, 46))
+	Kit.box(t, Vector3(0.13, 0.14, 1.78), Vector3(0.72, 1.68, 0), hull, Vector3(46, 0, 0))
+	Kit.box(t, Vector3(2.05, 0.22, 2.05), Vector3(0, 4.03, 0), deck)
+	Kit.box(t, Vector3(1.88, 1.7, 1.82), Vector3(0, 4.98, 0), hull)
+	_window_band(t, Vector3(0, 5.18, 0.93), 1.54, 0.58, 3, _m_control_glass())
+	_window_band(_grp(t, Vector3.ZERO, 90), Vector3(0, 5.18, 0.95), 1.53, 0.58, 3, _m_control_glass())
+	Kit.box(t, Vector3(2.14, 0.16, 2.14), Vector3(0, 5.95, 0), hull)
+	Kit.box(t, Vector3(0.84, 0.1, 0.13), Vector3(0, 4.42, 0.94), _m_service())
+	BuildingVisuals._antenna(n, Vector3(-3.06, 3.03, -2.95), 3.5)
+	floodlight(n, Vector3(-3.9, 0, 3.1), 3.4, 0.0)
+	Kit.omni(n, Vector3(0, 2.1, 1.9), Color(1.0, 0.77, 0.55), 1.6, 7.0)
 
 static func _barracks(n: Node3D, w: float, d: float) -> void:
-	Kit.box(n, Vector3(w - 0.3, 0.12, d - 0.3), Vector3(0, 0.04, 0), BuildingVisuals._slab())
-	quonset(n, Vector3(-0.6, 0, -0.2), d - 1.6, 2.3, 90.0, BuildingVisuals._olive())
-	sandbag_line(n, Vector3(-2.2, 0, d * 0.5 - 0.5), Vector3(-0.9, 0, d * 0.5 - 0.5))
-	sandbag_line(n, Vector3(0.3, 0, d * 0.5 - 0.5), Vector3(1.4, 0, d * 0.5 - 0.5))
-	# drill yard: bench, rack, flag
-	Kit.box(n, Vector3(0.5, 0.45, 2.4), Vector3(w * 0.5 - 1.0, 0.25, 0.4), BuildingVisuals._wood())
-	Kit.box(n, Vector3(0.12, 1.2, 1.6), Vector3(w * 0.5 - 0.6, 0.6, -2.0), BuildingVisuals._wood())
-	for i: int in 4:
-		Kit.box(n, Vector3(0.06, 1.0, 0.06), Vector3(w * 0.5 - 0.5, 0.75, -2.6 + float(i) * 0.4), BuildingVisuals._dark(), Vector3(0, 0, -12))
-	BuildingVisuals._flag(n, Vector3(w * 0.5 - 0.9, 0, d * 0.5 - 0.9), 5.0, BuildingVisuals._blue())
-	floodlight(n, Vector3(-w * 0.5 + 0.6, 0, d * 0.5 - 0.7), 3.4, 20.0)
+	Kit.box(n, Vector3(w - 0.3, 0.18, d - 0.3), Vector3(0, 0.04, 0), BuildingVisuals._slab())
+	var center: Vector3 = Vector3(-0.63, 0.15, -0.74)
+	var bay_len: float = d - 2.25
+	# Two joined prefabricated bays share a continuous ribbed roof.
+	for sx: float in [-1.15, 1.15]:
+		var bay: Vector3 = center + Vector3(sx, 0, 0)
+		Kit.box(n, Vector3(2.29, 2.35, bay_len), bay + Vector3(0, 1.25, 0), _m_panel())
+		Kit.box(n, Vector3(2.52, 0.17, bay_len + 0.2), bay + Vector3(0, 2.5, 0), _m_armor())
+		Kit.box(n, Vector3(2.4, 0.21, bay_len), bay + Vector3(0, 0.08, 0), _m_frame())
+		Kit.box(n, Vector3(0.18, 0.1, bay_len - 0.35), bay + Vector3(0.91, 2.62, 0), _m_service())
+		for rz: float in [-2.17, 0.0, 2.17]:
+			Kit.box(n, Vector3(2.44, 0.1, 0.08), bay + Vector3(0, 2.62, rz), _m_frame())
+	var facade_z: float = center.z + bay_len * 0.5
+	_blast_door(n, Vector3(-1.76, 0.19, facade_z), 1.24, 1.82)
+	_window_band(n, Vector3(0.56, 1.5, facade_z + 0.02), 1.58, 0.51, 2, _m_control_glass())
+	Kit.box(n, Vector3(4.92, 0.12, 0.96), Vector3(-0.62, 2.26, facade_z + 0.43), _m_armor())
+	Kit.box(n, Vector3(1.0, 0.09, 0.16), Vector3(-1.78, 2.16, facade_z + 0.69), _m_work_light())
+	_sign(n, Vector3(-0.58, 2.825, -0.76), "CASERNE", 0.58, -90.0)
+	Kit.box(n, Vector3(0.46, 0.42, 1.98), Vector3(2.72, 0.25, 0.54), BuildingVisuals._dark())
+	Kit.box(n, Vector3(0.49, 0.08, 2.0), Vector3(2.72, 0.49, 0.54), _m_armor())
+	Kit.box(n, Vector3(1.22, 0.04, 1.12), Vector3(-1.76, 0.16, facade_z + 0.64), BuildingVisuals._plate())
+	_hazard_strip(n, Vector3(-0.6, 0.16, d * 0.5 - 0.42), 3.0, true, 0.035)
+	BuildingVisuals._flag(n, Vector3(w * 0.5 - 0.85, 0, d * 0.5 - 0.9), 4.4, BuildingVisuals._blue())
+	_hvac(n, Vector3(0.45, 2.75, -2.36))
 	var l2: Node3D = BuildingVisuals._lv(n, 2)
-	gable_tent(l2, Vector3(w * 0.5 - 1.3, 0, -1.4), 1.6, 2.4, 1.0, 0.6, BuildingVisuals._olive_dk())
+	floodlight(l2, Vector3(w * 0.5 - 0.5, 0, -2.95), 3.4, -20.0)
 	var l3: Node3D = BuildingVisuals._lv(n, 3)
-	mast(l3, Vector3(w * 0.5 - 0.8, 0, d * 0.5 - 2.6), 5.0, false)
-	supplies_pile(l3, Vector3(-w * 0.5 + 1.3, 0, -d * 0.5 + 1.0), 80.0)
+	BuildingVisuals._antenna(l3, Vector3(-2.3, 2.78, -2.85), 2.1)
+	supplies_pile(l3, Vector3(-w * 0.5 + 1.1, 0, d * 0.5 - 1.1), 90.0)
 
 static func _quarters(n: Node3D, w: float, d: float) -> void:
 	Kit.box(n, Vector3(w - 0.3, 0.1, d - 0.3), Vector3(0, 0.03, 0), BuildingVisuals._slab())
@@ -641,38 +729,48 @@ static func _staff_tower(n: Node3D, w: float, d: float) -> void:
 
 # ---- graphics pass 2: the remaining frequently seen buildings
 
-## Tau'ri naquadah mine: a steel headframe over the shaft, a corrugated winding shed, a conveyor to
-## a crusher, ore skips of glowing crystal, all inside a HESCO square.
+## Tau'ri naquadah mine: an extraction tower, sheltered processing cells and a conveyor to the ore skips.
 static func _naq_mine(n: Node3D, w: float, d: float) -> void:
 	var BV := BuildingVisuals
 	Kit.box(n, Vector3(w - 0.3, 0.2, d - 0.3), Vector3(0, 0.05, 0), BV._slab())
-	var hx: float = w * 0.5 - 0.6
-	var hz: float = d * 0.5 - 0.6
-	hesco(n, Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz), 1.1)
-	hesco(n, Vector3(-hx, 0, -hz), Vector3(-hx, 0, hz * 0.2), 1.1)
-	# headframe: four raked legs, two cross braces, the sheave wheel on top
-	var hf: Vector3 = Vector3(-0.8, 0, -0.6)
-	for sx: float in [-0.9, 0.9]:
-		for sz: float in [-0.9, 0.9]:
-			Kit.box(n, Vector3(0.16, 6.4, 0.16), hf + Vector3(sx * 0.75, 3.2, sz * 0.75), BV._steel(), Vector3(sz * 4.0, 0, -sx * 4.0))
-	for hy: float in [2.2, 4.4]:
-		Kit.box(n, Vector3(1.6, 0.1, 0.1), hf + Vector3(0, hy, 0.62), BV._steel())
-		Kit.box(n, Vector3(1.6, 0.1, 0.1), hf + Vector3(0, hy, -0.62), BV._steel())
-	Kit.box(n, Vector3(1.8, 0.2, 1.8), hf + Vector3(0, 6.4, 0), BV._steel())
-	Kit.torus(n, 0.45, 0.62, hf + Vector3(0, 7.0, 0), BV._yellow(), Vector3(90, 0, 0), 20)
-	Kit.box(n, Vector3(1.4, 0.3, 1.4), hf + Vector3(0, 0.25, 0), BV._dark())
-	# winding shed and conveyor
-	quonset(n, Vector3(w * 0.5 - 1.6, 0, -0.2), 2.6, 1.1, 0.0, BV._olive())
-	Kit.box(n, Vector3(0.6, 0.15, 3.2), Vector3(0.4, 1.0, 0.9), BV._steel(), Vector3(-18, 0, 0))
+	var hx: float = w * 0.5 - 0.5
+	var hz: float = d * 0.5 - 0.5
+	_blast_wall(n, Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz))
+	var tower: Node3D = _grp(n, Vector3(-0.99, 0.12, -0.54))
+	for sx: float in [-0.85, 0.85]:
+		for sz: float in [-0.74, 0.74]:
+			Kit.box(tower, Vector3(0.22, 5.71, 0.24), Vector3(sx, 2.86, sz), _m_armor())
+			Kit.box(tower, Vector3(0.42, 0.23, 0.44), Vector3(sx, 0.13, sz), _m_service())
+	# Selected copper bracing, overhead winch motor and its guarded sheave.
+	for sy: float in [1.94, 3.91]:
+		Kit.box(tower, Vector3(2.83, 0.14, 0.11), Vector3(0, sy, 0.74), _m_service(), Vector3(0, 0, 43.0 if sy < 3 else -43.0))
+		Kit.box(tower, Vector3(0.12, 0.16, 2.41), Vector3(-0.85, sy, 0), _m_armor(), Vector3(43, 0, 0))
+	Kit.box(tower, Vector3(2.06, 0.24, 1.81), Vector3(0, 5.67, 0), BV._plate())
+	Kit.box(tower, Vector3(1.37, 0.87, 1.33), Vector3(0, 6.2, -0.19), _m_armor())
+	Kit.box(tower, Vector3(1.5, 0.16, 1.42), Vector3(0, 6.72, -0.19), _m_service())
+	Kit.torus(tower, 0.39, 0.54, Vector3(0, 6.22, 0.61), _m_service(), Vector3(90, 0, 0), 16)
+	Kit.cyl(tower, 0.19, 0.26, Vector3(0, 6.22, 0.61), _m_frame(), 8, 1.0, Vector3(90, 0, 0))
+	for sx: float in [-0.29, 0.29]:
+		Kit.cyl(tower, 0.032, 4.98, Vector3(sx, 3.25, 0.63), BV._dark(), 4)
+	Kit.box(tower, Vector3(1.71, 0.32, 1.47), Vector3(0, 0.17, 0), _m_frame())
+	Kit.box(tower, Vector3(1.29, 0.08, 0.99), Vector3(0, 0.35, 0), BV._naq())
+	Kit.box(tower, Vector3(0.97, 0.36, 0.81), Vector3(0, 1.4, 0.5), _m_armor())
+	Kit.box(tower, Vector3(0.97, 0.09, 0.84), Vector3(0, 1.63, 0.5), _m_service())
+	# The sealed processing shed reads as an industrial machine at map scale.
+	Kit.box(n, Vector3(1.9, 2.13, 3.52), Vector3(1.54, 1.2, -0.22), _m_panel())
+	Kit.box(n, Vector3(2.03, 0.17, 3.58), Vector3(1.54, 2.37, -0.22), _m_armor())
+	_window_band(n, Vector3(1.54, 1.72, 1.57), 1.37, 0.48, 2, _m_control_glass())
+	Kit.box(n, Vector3(1.46, 0.1, 0.1), Vector3(1.54, 1.07, 1.6), _m_service())
+	_rail(n, Vector3(2.54, 0.13, 0.18), Vector3(2.54, 0.13, 1.47), _m_service())
+	_sign(n, Vector3(1.55, 2.485, -0.07), "NAQ", 0.66, -90.0)
+	for sx: float in [-0.4, 0.4]:
+		Kit.box(n, Vector3(0.09, 0.24, 2.19), Vector3(-0.99 + sx, 0.86, 1.34), _m_service(), Vector3(-17, 0, 0))
+	Kit.box(n, Vector3(0.77, 0.13, 2.15), Vector3(-0.99, 0.73, 1.34), BV._dark(), Vector3(-17, 0, 0))
 	for i: int in 3:
-		var cx: float = -1.6 + float(i) * 0.9
-		Kit.box(n, Vector3(0.7, 0.45, 0.9), Vector3(cx, 0.4, d * 0.5 - 0.9), BV._olive_dk())
-		Kit.sphere(n, 0.26, Vector3(cx, 0.72, d * 0.5 - 0.9), BV._naq(), Vector3(1.0, 0.7, 1.0))
-	prop(n, "metal_jerrycan_green", Vector3(w * 0.5 - 0.7, 0, d * 0.5 - 0.6), 30.0, 1.0)
-	prop(n, "wooden_military_crate", Vector3(-w * 0.5 + 0.9, 0, d * 0.5 - 0.8), -15.0, 0.9)
-	floodlight(n, Vector3(w * 0.5 - 0.6, 0, -d * 0.5 + 0.6), 4.2, 225.0)
-	Kit.omni(n, Vector3(-0.8, 1.2, 0.8), Color(0.3, 1.0, 0.75), 1.2, 6.0)
-	BV._flag(n, Vector3(-w * 0.5 + 0.6, 0, d * 0.5 - 0.5), 3.4, BV._blue())
+		Kit.box(n, Vector3(0.72, 0.32, 0.65), Vector3(-2.17 + float(i) * 0.75, 0.3, 2.28), _m_armor())
+		var crystal: Vector3 = Vector3(-2.17 + float(i) * 0.75, 0.57, 2.29)
+		Kit.pyramid(n, 0.29, 0.37, 0.29, crystal, BV._naq(), 0.08)
+	Kit.omni(n, Vector3(-1.0, 1.12, 1.05), Color(0.26, 0.94, 0.72), 1.25, 5.0)
 
 ## Goa'uld mine: a sunken sandstone pit behind a small pylon gate, a gold derrick over it, baskets of ore.
 static func _goauld_mine(n: Node3D, w: float, d: float) -> void:
@@ -814,8 +912,7 @@ static func _hvac(n: Node3D, p: Vector3) -> void:
 	Kit.cyl(n, 0.32, 0.04, p + Vector3(0, 0.62, 0), BuildingVisuals._dark(), 16)
 	Kit.box(n, Vector3(0.62, 0.02, 0.05), p + Vector3(0, 0.65, 0), BuildingVisuals._steel())
 
-## SGC Command: the control-room block overlooking the gate room. Concrete base storey with a blast
-## door and the SGC emblem, the angled control-room window above, roof plant and a dish.
+## SGC Command: a concrete operations bunker with a glazed observation gallery and roof services.
 static func _sgc_command(n: Node3D, w: float, d: float) -> void:
 	var BV := BuildingVisuals
 	var conc: Material = BV._conc()
@@ -826,24 +923,36 @@ static func _sgc_command(n: Node3D, w: float, d: float) -> void:
 	# pilasters
 	for i: int in 5:
 		var x: float = -w * 0.5 + 0.5 + float(i) * (w - 1.0) / 4.0
-		Kit.box(n, Vector3(0.4, 3.1, 0.3), Vector3(x, 1.8, fz + 0.05), conc)
+		Kit.box(n, Vector3(0.42, 3.05, 0.31), Vector3(x, 1.78, fz + 0.08), _m_armor())
+		Kit.box(n, Vector3(0.19, 2.35, 0.05), Vector3(x, 1.76, fz + 0.25), conc)
 	_blast_door(n, Vector3(-w * 0.5 + 1.9, 0.25, fz + 0.1), 1.6, 2.2)
+	Kit.box(n, Vector3(2.23, 0.12, 0.24), Vector3(-w * 0.5 + 1.9, 2.85, fz + 0.25), _m_work_light())
 	# SGC emblem: blue disc, gold ring, a stylised gate
 	var em: Node3D = _grp(n, Vector3(w * 0.12, 2.0, fz + 0.12))
 	Kit.cyl(em, 0.55, 0.06, Vector3.ZERO, Kit.mat("a_sgc_blue", Color(0.1, 0.18, 0.4), 0.5), 24, 1.0, Vector3(90, 0, 0))
 	Kit.torus(em, 0.48, 0.56, Vector3(0, 0, 0.04), BV._gold(), Vector3(90, 0, 0), 32)
 	Kit.torus(em, 0.22, 0.3, Vector3(0, 0, 0.05), Kit.mat("a_sgc_silver", Color(0.8, 0.82, 0.86), 0.3, 0.8), Vector3(90, 0, 0), 24)
 	# small windows on the lower storey
-	for i2: int in 2:
-		_window_band(n, Vector3(w * 0.5 - 1.6 - float(i2) * 1.7, 1.7, fz + 0.06), 1.1, 0.6, 2, BV._window())
+	for i: int in 2:
+		_window_band(n, Vector3(w * 0.5 - 1.6 - float(i) * 1.7, 1.7, fz + 0.06), 1.1, 0.6, 2, _m_control_glass())
 	# upper storey: control room with the long angled window
 	var uz: float = fz - 0.4
-	Kit.box(n, Vector3(w - 0.4, 0.3, d - 1.0), Vector3(0, 3.4, -0.3), BV._steel())
+	Kit.box(n, Vector3(w - 0.33, 0.29, d - 0.58), Vector3(0, 3.4, -0.17), _m_armor())
+	Kit.box(n, Vector3(w - 1.7, 0.05, 0.11), Vector3(0, 3.28, fz + 0.66), _m_work_light())
 	Kit.box(n, Vector3(w - 0.8, 2.0, d - 2.0), Vector3(0, 4.5, -0.75), conc)
 	var cr: Node3D = _grp(n, Vector3(0, 4.45, uz + 0.05))
 	cr.rotation_degrees.x = -12.0
-	_window_band(cr, Vector3.ZERO, w - 1.6, 1.3, 7, BV._screen())
-	Kit.box(n, Vector3(w - 0.4, 0.25, d - 1.6), Vector3(0, 5.6, -0.6), BV._olive_dk())
+	_window_band(cr, Vector3.ZERO, w - 1.55, 1.37, 7, _m_control_glass())
+	for i: int in 7:
+		var status: Material = _m_work_light() if i in [0, 3, 6] else BV._screen()
+		Kit.box(cr, Vector3(0.42, 0.058, 0.045), Vector3(-4.35 + float(i) * 1.45, -0.43, 0.105), status)
+	Kit.box(n, Vector3(w - 0.25, 0.26, d - 1.36), Vector3(0, 5.6, -0.55), _m_armor())
+	Kit.box(n, Vector3(w - 0.87, 0.05, 0.1), Vector3(0, 5.53, fz - 0.26), _m_service())
+	for sx: float in [-1.0, 1.0]:
+		Kit.box(n, Vector3(0.53, 0.2, 4.61), Vector3(sx * 4.79, 5.82, -0.42), _m_frame())
+		_rail(n, Vector3(sx * 5.32, 5.72, -3.0), Vector3(sx * 5.32, 5.72, 1.83), _m_service())
+	Kit.box(n, Vector3(3.74, 0.09, 1.98), Vector3(0, 5.77, 0), _m_frame())
+	_sign(n, Vector3(0.0, 5.834, 0.06), "SGC", 1.29, -90.0)
 	# roof plant
 	_hvac(n, Vector3(-w * 0.25, 5.72, -d * 0.25))
 	_hvac(n, Vector3(-w * 0.25 + 1.4, 5.72, -d * 0.25))
@@ -856,7 +965,7 @@ static func _sgc_command(n: Node3D, w: float, d: float) -> void:
 	_hazard_strip(n, Vector3(0, 0.27, d * 0.5 - 0.2), w - 0.4, true)
 	sfe(n, "Prop_Crate", Vector3(-w * 0.5 + 0.6, 0.25, d * 0.5 - 0.5), 10.0, 0.45)
 	sfe(n, "Prop_Ammo_Closed", Vector3(-w * 0.5 + 1.3, 0.25, d * 0.5 - 0.4), -20.0, 0.8)
-	Kit.omni(n, Vector3(0, 4.4, fz + 1.4), Color(0.45, 0.7, 1.0), 2.0, 9.0)
+	Kit.omni(n, Vector3(0, 4.4, fz + 1.4), Color(0.36, 0.78, 1.0), 2.35, 9.0)
 
 ## Requisitions: a loading dock with a roll-up door, stacked crates under tarps, a forklift.
 static func _requisitions(n: Node3D, w: float, d: float) -> void:

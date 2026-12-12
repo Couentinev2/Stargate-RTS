@@ -1,6 +1,6 @@
 {
   "engineer": {
-    "name": "SGC Engineer",
+    "name": "Ingénieur du SGC",
     "faction": "tauri",
     "worker": true,
     "icon": "worker",
@@ -29,10 +29,174 @@
       "air": 0.0,
       "building": 0.5
     },
-    "desc": "Combat engineer. Gathers, builds and repairs. Carries a sidearm."
+    "desc": "Récolte les ressources, construit les bâtiments et répare les installations."
+  },
+  "archaeologist": {
+    "name": "Archéologue",
+    "faction": "tauri",
+    "icon": "ruins",
+    "hotkey": "U",
+    "cost": {
+      "supplies": 0,
+      "materials": 0,
+      "naquadah": 15
+    },
+    "pop": 1,
+    "train_time": 18,
+    "hp": 68,
+    "armor": "light",
+    "damage": 4,
+    "range": 8,
+    "cooldown": 1.5,
+    "speed": 4.75,
+    "sight": 22,
+    "weapon": "pistol",
+    "projectile": "bullet",
+    "splash": 0,
+    "mods": {
+      "light": 1,
+      "medium": 1,
+      "heavy": 0.6,
+      "air": 0,
+      "building": 0.5
+    },
+    "desc": "Étudie les ruines deux fois plus vite qu’un ingénieur. Y pour rejoindre le site repéré le plus proche.",
+    "role": "Archéologie"
+  },
+  "sg_lead": {
+    "name": "Capitaine Maëlle Vasseur",
+    "faction": "tauri",
+    "icon": "rifleman",
+    "hotkey": "",
+    "cost": {
+      "supplies": 0,
+      "materials": 0,
+      "naquadah": 0
+    },
+    "pop": 1,
+    "train_time": 0,
+    "hp": 160,
+    "armor": "light",
+    "damage": 10,
+    "range": 18,
+    "cooldown": 0.8,
+    "speed": 4.75,
+    "sight": 25,
+    "weapon": "smg",
+    "projectile": "bullet",
+    "splash": 0,
+    "mods": {
+      "light": 1,
+      "medium": 1,
+      "heavy": 0.6,
+      "air": 0.5,
+      "building": 0.5
+    },
+    "desc": "Commandante de SG-1. Son ordre de marche accélère les troupes proches pendant 12 s.",
+    "role": "Commandement",
+    "hero": true
+  },
+  "sg_scholar": {
+    "name": "Dr Sami Nadir",
+    "faction": "tauri",
+    "icon": "ruins",
+    "hotkey": "",
+    "cost": {
+      "supplies": 0,
+      "materials": 0,
+      "naquadah": 0
+    },
+    "pop": 1,
+    "train_time": 0,
+    "hp": 105,
+    "armor": "light",
+    "damage": 5,
+    "range": 8,
+    "cooldown": 1.5,
+    "speed": 4.75,
+    "sight": 23,
+    "weapon": "pistol",
+    "projectile": "bullet",
+    "splash": 0,
+    "mods": {
+      "light": 1,
+      "medium": 1,
+      "heavy": 0.6,
+      "air": 0,
+      "building": 0.5
+    },
+    "desc": "Déchiffre les inscriptions trois fois plus vite qu’un ingénieur. Repère les vestiges d’un monde.",
+    "role": "Archéologie",
+    "hero": true
+  },
+  "sg_medic": {
+    "name": "Dr Inès Kouri",
+    "faction": "tauri",
+    "icon": "infirmary",
+    "hotkey": "",
+    "cost": {
+      "supplies": 0,
+      "materials": 0,
+      "naquadah": 0
+    },
+    "pop": 1,
+    "train_time": 0,
+    "hp": 112,
+    "armor": "light",
+    "damage": 6,
+    "range": 8,
+    "cooldown": 1.5,
+    "speed": 4.75,
+    "sight": 23,
+    "weapon": "pistol",
+    "projectile": "bullet",
+    "splash": 0,
+    "mods": {
+      "light": 1,
+      "medium": 1,
+      "heavy": 0.6,
+      "air": 0,
+      "building": 0.5
+    },
+    "desc": "Soigne le blessé le plus proche hors combat et dispense des soins d’urgence à toute la section.",
+    "role": "Médecine",
+    "hero": true
+  },
+  "sg_scout": {
+    "name": "Lieutenant Elias Park",
+    "faction": "tauri",
+    "icon": "malp",
+    "hotkey": "",
+    "cost": {
+      "supplies": 0,
+      "materials": 0,
+      "naquadah": 0
+    },
+    "pop": 1,
+    "train_time": 0,
+    "hp": 125,
+    "armor": "light",
+    "damage": 8,
+    "range": 18,
+    "cooldown": 0.8,
+    "speed": 5.6,
+    "sight": 32,
+    "weapon": "smg",
+    "projectile": "bullet",
+    "splash": 0,
+    "mods": {
+      "light": 1,
+      "medium": 1,
+      "heavy": 0.6,
+      "air": 0.5,
+      "building": 0.5
+    },
+    "desc": "Éclaireur. Son capteur révèle temporairement une large zone autour de lui.",
+    "role": "Reconnaissance",
+    "hero": true
   },
   "rifleman": {
-    "name": "SG Rifleman",
+    "name": "Fusilier SG",
     "faction": "tauri",
     "icon": "rifleman",
     "hotkey": "R",
@@ -60,10 +224,10 @@
       "air": 0.5,
       "building": 0.5
     },
-    "desc": "Core SG team infantry with an MP5. Good against Jaffa in numbers; weak against heavy armour."
+    "desc": "Fantassin des équipes SG. Efficace en groupe contre les Jaffas, vulnérable aux unités lourdement protégées."
   },
   "heavy": {
-    "name": "Heavy Weapons",
+    "name": "Soutien lourd",
     "faction": "tauri",
     "icon": "heavy",
     "hotkey": "H",
@@ -91,11 +255,11 @@
       "air": 0.5,
       "building": 2.0
     },
-    "desc": "Machine gun and grenades. Shreds Serpent Guards and structures."
+    "desc": "Spécialiste de l’appui. Efficace contre les gardes serpents et les bâtiments."
   },
   "missile": {
     "age": 2,
-    "name": "Missile Team",
+    "name": "Équipe antiaérienne",
     "faction": "tauri",
     "icon": "missile",
     "hotkey": "M",
@@ -123,10 +287,10 @@
       "air": 1.0,
       "building": 0.6667
     },
-    "desc": "Shoulder-fired launcher. Knocks Death Gliders out of the sky and cracks buildings; poor against infantry."
+    "desc": "Intercepte les planeurs de la mort et endommage les bâtiments. Peu efficace contre l’infanterie."
   },
   "slave": {
-    "name": "Slave Laborer",
+    "name": "Esclave",
     "faction": "goauld",
     "worker": true,
     "icon": "slave",
@@ -149,10 +313,10 @@
     "projectile": "none",
     "splash": 0,
     "mods": {},
-    "desc": "Enslaved labourer. Gathers and builds for Apophis. Cannot fight."
+    "desc": "Récolte et construit pour Apophis. Ne peut pas combattre."
   },
   "jaffa": {
-    "name": "Jaffa Warrior",
+    "name": "Guerrier jaffa",
     "faction": "goauld",
     "icon": "jaffa",
     "hotkey": "J",
@@ -181,10 +345,10 @@
       "air": 0.0,
       "building": 1.5
     },
-    "desc": "Soldier of Apophis armed with a staff weapon: slow, heavy plasma bolts."
+    "desc": "Soldat d’Apophis. Ses décharges de plasma sont lentes et puissantes."
   },
   "serpent": {
-    "name": "Serpent Guard",
+    "name": "Garde serpent",
     "faction": "goauld",
     "icon": "serpent",
     "hotkey": "G",
@@ -213,11 +377,11 @@
       "air": 0.0,
       "building": 1.5
     },
-    "desc": "Elite guard of Apophis in a serpent helmet. Shrugs off small-arms fire."
+    "desc": "Garde d’élite d’Apophis. Son armure résiste aux attaques légères."
   },
   "glider": {
     "age": 2,
-    "name": "Death Glider",
+    "name": "Planeur de la mort",
     "faction": "goauld",
     "icon": "glider",
     "hotkey": "D",
@@ -246,10 +410,10 @@
       "air": 1.0,
       "building": 0.5
     },
-    "desc": "Fast attack craft. Strafing runs cut down infantry and workers."
+    "desc": "Chasseur rapide. Particulièrement dangereux pour l’infanterie et les ouvriers."
   },
   "militia": {
-    "name": "Abydonian Militia",
+    "name": "Milicien d’Abydos",
     "faction": "tauri",
     "icon": "jaffa",
     "hotkey": "",
@@ -278,7 +442,7 @@
       "air": 0.0,
       "building": 0.5
     },
-    "desc": "Abydonian villager with a captured staff weapon. Defends Nagada."
+    "desc": "Habitant d’Abydos qui défend Nagada avec une lance prise aux Jaffas."
   },
   "malp": {
     "name": "MALP",
@@ -305,11 +469,11 @@
     "projectile": "none",
     "splash": 0,
     "mods": {},
-    "desc": "Mobile Analytic Laboratory Probe. Scouts a world before teams step through."
+    "desc": "Sonde de reconnaissance. Explorez une planète avant d’y envoyer une équipe."
   },
   "x302": {
     "age": 4,
-    "name": "X-302 Fighter",
+    "name": "Chasseur X-302",
     "faction": "tauri",
     "icon": "glider",
     "hotkey": "X",
@@ -340,11 +504,11 @@
       "building": 0.25
     },
     "vs_capital": 1.5,
-    "desc": "Earth's first space fighter, built from Goa'uld glider parts. Hunts Death Gliders and Al'kesh. Cannot use the Stargate: it flies between worlds aboard the Prometheus."
+    "desc": "Premier chasseur spatial terrien. Intercepte les planeurs et les Al’kesh. Voyage à bord du Prométhée, car il ne peut pas franchir la Porte."
   },
   "alkesh": {
     "age": 3,
-    "name": "Al'kesh",
+    "name": "Al’kesh",
     "faction": "goauld",
     "icon": "glider",
     "hotkey": "K",
@@ -374,11 +538,11 @@
       "building": 1.9
     },
     "hyperdrive": 90,
-    "desc": "Mid-range bomber. Levels buildings and packed troops; easy prey for fighters and Missile Teams. Has its own slow hyperdrive."
+    "desc": "Bombardier à moyen rayon d’action. Efficace contre les bâtiments et les groupes serrés. Vulnérable aux chasseurs et à la défense antiaérienne. Hyperpropulsion lente."
   },
   "prometheus": {
     "age": 4,
-    "name": "BC-303 Prometheus",
+    "name": "BC-303 Prométhée",
     "faction": "tauri",
     "icon": "pad",
     "hotkey": "B",
@@ -404,11 +568,11 @@
     "mods": {},
     "dps": 34,
     "carry_fighters": 6,
-    "desc": "Earth's first battlecruiser. Holds orbit, bombards with missiles and rail guns, rings troops down and carries six X-302s between worlds."
+    "desc": "Premier croiseur terrien. Tient l’orbite, bombarde la surface, déploie des troupes par anneaux et transporte six X-302."
   },
   "hatak": {
     "age": 4,
-    "name": "Ha'tak Mothership",
+    "name": "Vaisseau-mère Ha’tak",
     "faction": "goauld",
     "icon": "pad",
     "hotkey": "H",
@@ -435,10 +599,10 @@
     "mods": {},
     "dps": 32,
     "free_gliders": 4,
-    "desc": "A pyramid-crowned Goa'uld mothership. Bombards from orbit, rings down Jaffa and launches Death Gliders."
+    "desc": "Forteresse volante des Goa’ulds. Bombarde la surface, déploie des Jaffas par anneaux et lance des planeurs de la mort."
   },
   "free_jaffa": {
-    "name": "Free Jaffa",
+    "name": "Jaffa libre",
     "faction": "tauri",
     "icon": "jaffa",
     "hotkey": "J",
@@ -467,10 +631,10 @@
       "air": 0.0,
       "building": 1.5
     },
-    "desc": "A Jaffa who renounced the false gods. Fights with a staff weapon and still needs a symbiote: each one costs naquadah to supply. Free Jaffa near a badly wounded enemy Jaffa may talk him into joining."
+    "desc": "A renié les faux dieux. Son symbiote nécessite un apport en naquadah. Peut rallier un Jaffa ennemi grièvement blessé à proximité."
   },
   "horus_guard": {
-    "name": "Horus Guard",
+    "name": "Garde Horus",
     "faction": "goauld",
     "icon": "jaffa",
     "hotkey": "H",
@@ -499,6 +663,6 @@
       "air": 0.0,
       "building": 1.5
     },
-    "desc": "Elite Jaffa of Heru'ur, in hawk helmets. Tougher than Apophis's warriors."
+    "desc": "Jaffa d’élite de Heru’ur au casque de faucon. Plus résistant que les guerriers d’Apophis."
   }
 }

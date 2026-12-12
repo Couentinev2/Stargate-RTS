@@ -25,7 +25,8 @@ var atk: Dictionary = {}
 var target: Entity = null
 var cd_timer: float = 0.0
 var _acq_t: float = 0.0
-var _smoke_t: float = 0.0
+const Scars := preload("res://scripts/buildings/battle_scars.gd")
+var scars: Scars
 
 # Earth production (Phase 2)
 const STAFF_BONUS: float = 0.15
@@ -54,6 +55,8 @@ func setup(z: PlanetZone, type: String, fac: String, c: Vector2i, prebuilt: bool
 	build_time = maxf(float(def.get("build_time", 10)), 0.1)
 	atk = def.get("attack", {})
 	attackable = not bool(def.get("invulnerable", false))
+	if GameState.world != null:
+		GameState.world.debris.clear_site(self)
 	z.set_occ(cells, true)
 	z.buildings.append(self)
 	rally = position + z.gate_dir * (radius + 3.0)
@@ -94,6 +97,8 @@ func add_work(dt: float) -> void:
 			Audio.play("build", zone.id, position, 0.35)
 	elif hp < max_hp:
 		heal(max_hp * dt / (build_time * 1.5 + 5.0))
+		if vis and zone.active:
+			_maintain_scars(0.,true)
 
 func _update_construction_visual() -> void:
 	if vis == null:
@@ -170,8 +175,8 @@ func queue_unit(id: String) -> String:
 	if queue.size() >= QUEUE_MAX:
 		return "Queue is full"
 	var ud: Dictionary = DataDB.units[id]
-	if GameState.age(faction) < int(ud.get("age", 1)):
-		return "Requires Age %s" % GameState.AGE_ROMAN[int(ud.get("age", 1))]
+	if GameState.age(faction) < GameState.unit_age(id):
+		return "Requires Age %s" % GameState.AGE_ROMAN[GameState.unit_age(id)]
 	if ud.get("capital", false):
 		var have: int = GameState.world.orbital.count_type(faction, id)
 		for b: Building in zone.buildings:
@@ -183,6 +188,8 @@ func queue_unit(id: String) -> String:
 	if not GameState.spend(faction, ud["cost"]):
 		return "Not enough resources"
 	queue.append({"kind": "unit", "id": id, "time": float(ud["train_time"]) * GameState.train_mult(faction, id), "t": 0.0, "cost": ud["cost"]})
+	if queue.size() == 1:
+		blocked_pop = population_shortfall() > 0
 	return ""
 
 func queue_tech(kind: String, id: String) -> String:
@@ -331,11 +338,49 @@ func _tick_economy(dt: float) -> void:
 				u.heal(rate * 0.5)
 
 func cancel_last() -> void:
-	if queue.is_empty():
-		return
-	var q: Dictionary = queue.pop_back()
-	GameState.refund(faction, q["cost"])
+	cancel_at(queue.size() - 1)
+
+func cancel_at(index: int) -> bool:
+	if not alive or index < 0 or index >= queue.size():
+		return false
+	var q: Dictionary = queue.pop_at(index)
 	_clear_flag(q)
+	blocked_pop = population_shortfall() > 0
+	GameState.refund(faction, q["cost"])
+	return true
+
+## A paused job keeps its progress, cost and project reservation in the saved queue.
+func prioritize_at(index: int) -> bool:
+	if not alive or index <= 0 or index >= queue.size():
+		return false
+	queue.push_front(queue.pop_at(index))
+	blocked_pop = population_shortfall() > 0
+	return true
+
+func population_shortfall() -> int:
+	if queue.is_empty() or queue[0].kind != "unit":
+		return 0
+	var ud: Dictionary = DataDB.units[queue[0].id]
+	# Capital ships count towards population but never block at the cap.
+	if ud.get("capital", false):
+		return 0
+	var f: Dictionary = GameState.factions[faction]
+	return maxi(0, int(f.pop) + int(ud.pop) - int(f.pop_cap))
+
+func _queue_speed(q: Dictionary) -> float:
+	if q.kind == "unit" and faction == "tauri" and GameState.flags.get("orion_order", "") == "train" \
+			and GameState.time < float(GameState.flags.get("orion_until", 0.0)) and zone.id == GameState.flags.get("orion_zone", ""):
+		return 1.5
+	return GameState.research_speed(faction) if q.kind in ["research", "age"] else 1.0
+
+func work_seconds_left(q: Dictionary) -> int:
+	var left := maxf(0.0, float(q.time) - float(q.t))
+	var speed := _queue_speed(q)
+	if q.kind == "unit" and speed > 1.0:
+		var bonus_time := float(GameState.flags.orion_until) - GameState.time
+		if left > speed * bonus_time:
+			return ceili(left - (speed - 1.0) * bonus_time)
+	return ceili(left / speed)
 
 func _clear_flag(q: Dictionary) -> void:
 	if str(q["kind"]) == "research":
@@ -350,31 +395,32 @@ func tick(dt: float) -> void:
 		return
 	if not queue.is_empty():
 		var q: Dictionary = queue[0]
-		var kind: String = str(q["kind"])
-		blocked_pop = false
-		if kind == "unit":
-			var ud: Dictionary = DataDB.units[str(q["id"])]
-			var f: Dictionary = GameState.factions[faction]
-			# capital ships count toward population but are never blocked by the cap (they would stall the queue)
-			if int(f["pop"]) + int(ud["pop"]) > int(f["pop_cap"]) and not ud.get("capital", false):
-				blocked_pop = true
+		blocked_pop = population_shortfall() > 0
 		if not blocked_pop:
-			var spd: float = GameState.research_speed(faction) if kind == "research" or kind == "age" else 1.0
-			q["t"] = float(q["t"]) + dt * spd
+			q["t"] = float(q["t"]) + dt * _queue_speed(q)
 			if float(q["t"]) >= float(q["time"]):
 				queue.pop_front()
 				_complete(q)
+				blocked_pop = population_shortfall() > 0
 	_tick_economy(dt)
 	if not atk.is_empty():
 		_tick_turret(dt)
-	if vis != null and zone.active and hp < max_hp * 0.5:
-		_smoke_t -= dt
-		if _smoke_t <= 0.0:
-			_smoke_t = 0.5
-			FX.smoke(zone, position + Vector3(randf_range(-1, 1) * radius * 0.4, height * 0.8, randf_range(-1, 1) * radius * 0.4), 1.0)
-			if hp < max_hp * 0.25:
-				_smoke_t = 0.25
-				FX.fire(zone, position + Vector3(randf_range(-1, 1) * radius * 0.5, height * randf_range(0.3, 0.9), randf_range(-1, 1) * radius * 0.5), 1.0 + radius * 0.15)
+	if vis and zone.active and (scars or hp<max_hp):
+		_maintain_scars(dt)
+
+func _maintain_scars(dt: float, repairing := false) -> void:
+	var sight := zone.is_visible_at(position)
+	if not scars:
+		if not sight or (not repairing and Scars.grade(hp/max_hp)==0):
+			return
+		scars = Scars.new()
+		add_child(scars)
+	scars.update(self,dt,sight)
+	if repairing:
+		scars.weld(self)
+	elif scars.welding<=0. and scars.stage==0:
+		scars.queue_free()
+		scars = null
 
 func _complete(q: Dictionary) -> void:
 	match str(q["kind"]):
@@ -460,11 +506,14 @@ func _tick_turret(dt: float) -> void:
 # ------------------------------------------------------------------ damage / death
 
 func _on_damaged(_attacker: Entity) -> void:
-	pass
+	if vis and built and zone.active:
+		_maintain_scars(0.)
 
 func die(attacker: Entity) -> void:
 	if not alive:
 		return
+	if faction=="goauld" and type_id=="goauld_mine" and GameState.world.living():
+		GameState.world.operations.destroyed(self,attacker)
 	alive = false
 	for q: Dictionary in queue:
 		_clear_flag(q)
@@ -474,21 +523,19 @@ func die(attacker: Entity) -> void:
 	set_selected(false)
 	GameState.stat_add(faction, "buildings_lost")
 	GameState.world.on_building_changed(self, false)
-	if vis != null and zone.active:
-		FX.explosion(zone, position + Vector3(0, height * 0.4, 0), radius * 0.9)
-		FX.rubble(zone, position, radius)
+	GameState.world.debris.destroy(self)
+	if vis != null and zone.active and zone.is_visible_at(position):
+		Scars.collapse(self)
 		Audio.play("collapse", zone.id, position, 1.0)
 		# the structure buckles and sinks into its rubble instead of vanishing
 		var v: Node3D = vis
 		remove_child(v)
 		zone.fx_root.add_child(v)
 		v.position = position
-		var tilt: Vector3 = Vector3(randf_range(-9, 9), 0, randf_range(-9, 9))
+		var tilt := Vector3(sin(position.x)*8., 0, cos(position.z)*9.)
 		var tw: Tween = v.create_tween()
 		tw.set_parallel(true)
 		tw.tween_property(v, "position:y", position.y - height * 1.05, 1.8).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.tween_property(v, "rotation_degrees", v.rotation_degrees + tilt, 1.8)
 		tw.chain().tween_callback(v.queue_free)
-		for i: int in 3:
-			FX.dust(zone, position + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * radius * 0.6, radius * 0.8)
 	queue_free()

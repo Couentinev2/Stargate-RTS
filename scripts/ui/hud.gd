@@ -1,10 +1,16 @@
 class_name Hud
 extends CanvasLayer
+const French := preload("res://scripts/ui/french.gd")
 ## In-game HUD: top bar, minimap, selection panel, command card, alerts, subtitles and modal dialogs.
 
 var res_icons: Array = []
 var _bonus_t: int = 0
 var world: World
+var tour: Control
+var contact: Control
+var orion_bar: Control
+var missions: Control
+var briefing: Control
 var controller: PlayerController
 var root: Control
 var res_labels: Dictionary = {}
@@ -22,6 +28,12 @@ var sel_panel: SelectionPanel
 var group_bar: GroupBar
 var cmd_buttons: Array = []
 var cmds: Array = []
+var command_card: PanelContainer
+var command_nav: HBoxContainer
+var command_previous: Button
+var command_next: Button
+var command_page_label: Label
+var _command_page: int = 0
 var alerts_box: VBoxContainer
 var subtitle: Label
 var subtitle_t: float = 0.0
@@ -61,6 +73,11 @@ func setup(w: World, c: PlayerController) -> void:
 	_build_top_bar()
 	_build_bottom()
 	_build_alerts()
+	if GalaxyCampaign.enabled():
+		contact=preload("res://scripts/ui/local_contact.gd").new()
+		contact.setup(self)
+		orion_bar=preload("res://scripts/ui/orion_bar.gd").new()
+		orion_bar.setup(self)
 	dial = DialDialog.new()
 	root.add_child(dial)
 	dial.setup(self)
@@ -85,21 +102,30 @@ func setup(w: World, c: PlayerController) -> void:
 	age_panel = AgePanel.new()
 	age_panel.position = Vector2(300, 54)
 	root.add_child(age_panel)
-	age_panel.setup()
+	age_panel.setup(world)
 	_build_banner()
+	if w.living():
+		missions=preload("res://scripts/ui/mission_board.gd").new()
+		missions.setup(self)
+		briefing=preload("res://scripts/ui/sg1_briefing.gd").new()
+		briefing.setup(self)
 	EventBus.age_changed.connect(_on_age_changed)
 	menus = GameMenus.new()
 	root.add_child(menus)
 	menus.setup(self)
 	EventBus.alert.connect(_on_alert)
 	EventBus.subtitle.connect(_on_subtitle)
+	EventBus.selection_changed.connect(func() -> void: _command_page = 0)
 	EventBus.game_over.connect(func(_v: bool, _r: String) -> void: menus.show_end())
 	EventBus.planet_discovered.connect(func(id: String, stage: int) -> void:
 		if stage == GameState.STAGE_KNOWN:
 			galaxy.flash_planet(id))
+	if GameState.flags.has("sgc_visit_v1"):
+		tour=preload("res://scripts/ui/sgc_visit.gd").new()
+		tour.setup(self)
 
 func modal_open() -> bool:
-	return dial.visible or galaxy.visible or archive.visible or tech.visible or economy.visible or menus.any_open()
+	return (briefing!=null and briefing.visible) or (missions!=null and missions.visible) or dial.visible or galaxy.visible or archive.visible or tech.visible or economy.visible or menus.any_open()
 
 # ------------------------------------------------------------------ construction
 
@@ -117,7 +143,7 @@ func _build_top_bar() -> void:
 	var bar: PanelContainer = PanelContainer.new()
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	bar.custom_minimum_size = Vector2(0, 46)
-	var sb: StyleBoxFlat = UiTheme.box(UiTheme.NAVY, UiTheme.YELLOW, 0, 0, 6)
+	var sb: StyleBoxFlat = UiTheme.box(UiTheme.NAVY, UiTheme.LINE, 0, 0, 6)
 	sb.border_width_bottom = 2
 	sb.content_margin_left = 16
 	sb.content_margin_right = 12
@@ -126,28 +152,28 @@ func _build_top_bar() -> void:
 	var hb: HBoxContainer = HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 10)
 	bar.add_child(hb)
-	var cols: Dictionary = {"supplies": Color(0.95, 0.8, 0.45), "materials": Color(0.75, 0.62, 0.45), "naquadah": Color(0.4, 0.95, 0.8)}
+	var cols: Dictionary = {"supplies": UiTheme.GOLD, "materials": UiTheme.TEXT, "naquadah": PlayerController.SITE_CLEAR}
 	for k: String in ["supplies", "materials", "naquadah"]:
 		var ir: TextureRect = _icon_rect(k, 28, cols[k])
 		ir.mouse_filter = Control.MOUSE_FILTER_STOP
-		ir.tooltip_text = k.capitalize()
+		ir.tooltip_text = French.term(k.capitalize())
 		hb.add_child(ir)
 		res_icons.append(ir)
 		var l: Label = UiTheme.label("0", 22, UiTheme.TEXT, UiTheme.font_bold())
-		l.custom_minimum_size = Vector2(72, 0)
+		l.custom_minimum_size = Vector2(45, 0)
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 		hb.add_child(l)
 		res_labels[k] = l
 	hb.add_child(_icon_rect("population", 28, UiTheme.BLUE))
 	pop_label = UiTheme.label("0/0", 22, UiTheme.TEXT, UiTheme.font_bold())
-	pop_label.custom_minimum_size = Vector2(90, 0)
+	pop_label.custom_minimum_size = Vector2(58, 0)
 	hb.add_child(pop_label)
 	age_btn = Button.new()
 	age_btn.icon = Kit.icon("age")
 	age_btn.expand_icon = true
-	age_btn.custom_minimum_size = Vector2(120, 0)
+	age_btn.custom_minimum_size = Vector2(98, 0)
 	age_btn.focus_mode = Control.FOCUS_NONE
-	age_btn.tooltip_text = "Current age and what the next one needs."
+	age_btn.tooltip_text = "Âge actuel et conditions pour passer à l’âge suivant."
 	age_btn.pressed.connect(func() -> void:
 		age_panel.position = Vector2(maxf(age_btn.global_position.x, 440.0), age_btn.global_position.y + age_btn.size.y + 8.0)
 		age_panel.toggle())
@@ -156,7 +182,7 @@ func _build_top_bar() -> void:
 	sp1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sp1.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(sp1)
-	planet_label = UiTheme.heading("EARTH", 26)
+	planet_label = UiTheme.heading("TERRE", 26)
 	hb.add_child(planet_label)
 	owner_label = UiTheme.label("", 16, UiTheme.DIM)
 	hb.add_child(owner_label)
@@ -183,33 +209,34 @@ func _build_top_bar() -> void:
 	clock_label.custom_minimum_size = Vector2(70, 0)
 	hb.add_child(clock_label)
 	idle_btn = Button.new()
-	idle_btn.text = "Idle: 0"
-	idle_btn.tooltip_text = "Idle Engineers. Click (or press .) to cycle through them."
+	idle_btn.text = "Ingénieurs 0"
+	idle_btn.tooltip_text = "Cliquez pour rejoindre un ingénieur inoccupé. Raccourci [.]"
 	idle_btn.focus_mode = Control.FOCUS_NONE
 	idle_btn.pressed.connect(func() -> void: controller._cycle_idle_worker())
 	hb.add_child(idle_btn)
 	var gb: Button = Button.new()
-	gb.text = "GALAXY [Tab]"
+	gb.text = "ATLAS [Tab]"
 	gb.icon = Kit.icon("galaxy")
 	gb.expand_icon = true
-	gb.custom_minimum_size = Vector2(150, 0)
+	gb.custom_minimum_size = Vector2(128, 0)
+	gb.tooltip_text = "Afficher les mondes, les pistes et les routes de la flotte."
 	gb.focus_mode = Control.FOCUS_NONE
 	gb.pressed.connect(func() -> void: toggle_galaxy())
 	hb.add_child(gb)
 	var ab: Button = Button.new()
-	ab.text = "ARCHIVE [F6]"
+	ab.text = "ARCHIVES [F6]"
 	ab.icon = Kit.icon("archive")
 	ab.expand_icon = true
-	ab.custom_minimum_size = Vector2(150, 0)
+	ab.custom_minimum_size = Vector2(128, 0)
 	ab.focus_mode = Control.FOCUS_NONE
-	ab.tooltip_text = "Alien artifacts found and still to find."
+	ab.tooltip_text = "Consulter les artefacts de l’expédition."
 	ab.pressed.connect(func() -> void: toggle_archive())
 	hb.add_child(ab)
-	for spec: Array in [["TECH [F7]", "Tech tree: everything you can build, train and research, by age.", func() -> void: toggle_screen("tech")],
-			["ECONOMY [F8]", "Economy overview: income by source, production, staffing and planet bonuses.", func() -> void: toggle_screen("economy")]]:
+	for spec: Array in [["TECH [F7]", "Constructions, unités et recherches par âge.", func() -> void: toggle_screen("tech")],
+			["ÉCO [F8]", "Revenus, production et affectations.", func() -> void: toggle_screen("economy")]]:
 		var xb: Button = Button.new()
 		xb.text = str(spec[0])
-		xb.custom_minimum_size = Vector2(130, 0)
+		xb.custom_minimum_size = Vector2(92, 0)
 		xb.focus_mode = Control.FOCUS_NONE
 		xb.tooltip_text = str(spec[1])
 		xb.pressed.connect(spec[2])
@@ -246,15 +273,40 @@ func _build_bottom() -> void:
 	root.add_child(group_bar)
 	group_bar.setup(controller)
 	# command card
-	var cp: PanelContainer = PanelContainer.new()
-	cp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	cp.offset_left = -398; cp.offset_right = -10; cp.offset_top = -246; cp.offset_bottom = -10
-	root.add_child(cp)
+	command_card = PanelContainer.new()
+	command_card.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	command_card.offset_left = -398
+	command_card.offset_right = -10
+	command_card.offset_top = -246
+	command_card.offset_bottom = -10
+	root.add_child(command_card)
+	var command_body: VBoxContainer = VBoxContainer.new()
+	command_body.add_theme_constant_override("separation", 5)
+	command_card.add_child(command_body)
+	command_nav = HBoxContainer.new()
+	command_nav.hide()
+	command_body.add_child(command_nav)
+	command_previous = Button.new()
+	command_previous.text = "‹"
+	command_previous.tooltip_text = "Commandes précédentes"
+	command_previous.focus_mode = Control.FOCUS_NONE
+	command_previous.pressed.connect(func() -> void: _turn_command_page(-1))
+	command_nav.add_child(command_previous)
+	command_page_label = UiTheme.label("", 17, UiTheme.TEXT, UiTheme.font_bold())
+	command_page_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	command_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	command_nav.add_child(command_page_label)
+	command_next = Button.new()
+	command_next.text = "›"
+	command_next.tooltip_text = "Commandes suivantes"
+	command_next.focus_mode = Control.FOCUS_NONE
+	command_next.pressed.connect(func() -> void: _turn_command_page(1))
+	command_nav.add_child(command_next)
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
-	cp.add_child(grid)
+	command_body.add_child(grid)
 	for i: int in 15:
 		var b: CmdButton = CmdButton.new()
 		b.custom_minimum_size = Vector2(68, 68)
@@ -266,7 +318,10 @@ func _build_bottom() -> void:
 	hint_label = UiTheme.label("", 16, UiTheme.YELLOW, UiTheme.font_bold())
 	hint_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint_label.offset_left = -400; hint_label.offset_right = 400; hint_label.offset_top = -232; hint_label.offset_bottom = -204
+	hint_label.offset_left = -440
+	hint_label.offset_right = 440
+	hint_label.offset_top = -293
+	hint_label.offset_bottom = -244
 	hint_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	hint_label.add_theme_constant_override("outline_size", 6)
 	root.add_child(hint_label)
@@ -301,6 +356,7 @@ func _build_alerts() -> void:
 # ------------------------------------------------------------------ events
 
 func _on_alert(text: String, kind: String, zone_id: String, pos: Vector3) -> void:
+	text = French.message(text)
 	var col: Color = UiTheme.TEXT
 	var edge: Color = UiTheme.LINE
 	match kind:
@@ -308,6 +364,7 @@ func _on_alert(text: String, kind: String, zone_id: String, pos: Vector3) -> voi
 		"discovery": col = Color(0.8, 1.0, 0.9); edge = UiTheme.GREEN
 		"error": col = Color(1.0, 0.85, 0.6); edge = UiTheme.YELLOW
 		"info": edge = UiTheme.BLUE
+		"operation": edge = UiTheme.GOLD
 	# de-duplicate identical alerts
 	for c: Node in alerts_box.get_children():
 		if c.get_meta("text", "") == text:
@@ -327,7 +384,10 @@ func _on_alert(text: String, kind: String, zone_id: String, pos: Vector3) -> voi
 	p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	p.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and zone_id != "":
-			world.jump_to(zone_id, pos))
+			if kind=="operation" and missions!=null:
+				missions.open(zone_id)
+			else:
+				world.jump_to(zone_id, pos))
 	alerts_box.add_child(p)
 	while alerts_box.get_child_count() > 7:
 		var first: Node = alerts_box.get_child(0)
@@ -335,6 +395,7 @@ func _on_alert(text: String, kind: String, zone_id: String, pos: Vector3) -> voi
 		first.queue_free()
 
 func _on_subtitle(text: String, duration: float) -> void:
+	text = French.message(text)
 	subtitle.text = text
 	subtitle.modulate.a = 1.0
 	subtitle_t = duration
@@ -358,13 +419,13 @@ func _refresh_fleet() -> void:
 		b.text = "%s %d%%  %s" % [str(s["name"]).to_upper(), pct, where]
 		b.add_theme_font_size_override("font_size", 14)
 		b.add_theme_color_override("font_color", UiTheme.GREEN if pct > 60 else (UiTheme.YELLOW if pct > 30 else UiTheme.RED))
-		b.tooltip_text = "%s - %s\nHull %d / %d\nClick to select the ship." % [str(s["name"]), world.orbital.status_text(s), int(s["hp"]), int(s["max_hp"])]
+		b.tooltip_text = "%s · %s\nCoque %d / %d\nCliquez pour sélectionner le vaisseau." % [str(s["name"]), world.orbital.status_text(s), int(s["hp"]), int(s["max_hp"])]
 		var ref: Dictionary = s
 		b.pressed.connect(func() -> void: controller.select_ship(ref))
 		fleet_box.add_child(b)
 
-func open_dial_dialog(title: String, cb: Callable) -> void:
-	dial.open(title, cb)
+func open_dial_dialog(title: String, cb: Callable, troops: Array=[]) -> void:
+	dial.open(title, cb, troops)
 
 func _build_banner() -> void:
 	banner = PanelContainer.new()
@@ -395,8 +456,8 @@ func _on_age_changed(faction: String, n: int) -> void:
 	var ad: Dictionary = GameState.age_def(faction, n)
 	var ls: Array = banner.get_child(0).get_children()
 	var mine: bool = faction == "tauri"
-	(ls[0] as Label).text = "STARGATE COMMAND ENTERS" if mine else "THE GOA'ULD ENTER"
-	(ls[1] as Label).text = "AGE %s  -  %s" % [GameState.AGE_ROMAN[n], str(ad.get("name", "")).to_upper()]
+	(ls[0] as Label).text = "NOUVEL ÂGE DU SGC" if mine else "PROGRESSION DES GOA’ULDS"
+	(ls[1] as Label).text = "ÂGE %s  ·  %s" % [GameState.AGE_ROMAN[n], str(ad.get("name", "")).to_upper()]
 	(ls[1] as Label).add_theme_color_override("font_color", UiTheme.YELLOW if mine else UiTheme.RED)
 	(ls[2] as Label).text = "\"%s\"" % str(ad.get("quote", ""))
 	var sb: StyleBoxFlat = banner.get_theme_stylebox("panel")
@@ -433,20 +494,56 @@ func toggle_galaxy() -> void:
 	else:
 		dial.close()
 		archive.close()
+		tech.close()
+		economy.close()
+		age_panel.hide()
 		galaxy.open()
 
-func _cmd_pressed(i: int) -> void:
+func _cmd_pressed(slot: int) -> void:
+	var i: int = _command_page * cmd_buttons.size() + slot
 	if i < cmds.size() and bool(cmds[i].get("enabled", true)):
 		(cmds[i]["fn"] as Callable).call()
 		Audio.play_ui("click", 0.5)
 		_refresh()
+
+func _turn_command_page(direction: int) -> void:
+	_command_page = maxi(0, _command_page + direction)
+	_refresh_command_card()
+	Audio.play_ui("click", 0.5)
+
+func _refresh_command_card() -> void:
+	var capacity: int = cmd_buttons.size()
+	var pages: int = maxi(1, ceili(float(cmds.size()) / float(capacity)))
+	_command_page = clampi(_command_page, 0, pages - 1)
+	command_nav.visible = pages > 1
+	command_card.offset_top = -282 if command_nav.visible else -246
+	command_previous.disabled = _command_page == 0
+	command_next.disabled = _command_page == pages - 1
+	command_page_label.text = "%s  ·  %d / %d" % ["Constructions" if controller.menu == "build" else "Commandes", _command_page + 1, pages]
+	for slot: int in capacity:
+		var button: CmdButton = cmd_buttons[slot]
+		var command_index: int = _command_page * capacity + slot
+		button.set_cmd(cmds[command_index] if command_index < cmds.size() else {})
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey:
 		var ke: InputEventKey = ev
 		if not ke.pressed or ke.echo:
 			return
-		if ke.keycode == KEY_TAB or (ke.keycode == KEY_M and not controller.cam.blocked_keys.has(KEY_M)):
+		if missions!=null and missions.visible:
+			if ke.keycode in [KEY_O,KEY_ESCAPE]: missions.close()
+			elif ke.keycode in [KEY_P,KEY_PAUSE]: world.user_paused=not world.user_paused
+			get_viewport().set_input_as_handled()
+			return
+		if ke.keycode==KEY_O and missions!=null and galaxy.visible and galaxy.raid_button.is_visible_in_tree():
+			var selected:=galaxy.selected
+			galaxy.close()
+			missions.open(selected)
+			get_viewport().set_input_as_handled()
+		elif ke.keycode==KEY_O and missions!=null and not modal_open() and not world.paused and controller.mode=="normal" and not controller.cam.blocked_keys.has(KEY_O):
+			missions.open()
+			get_viewport().set_input_as_handled()
+		elif ke.keycode == KEY_TAB or (ke.keycode == KEY_M and not controller.cam.blocked_keys.has(KEY_M)):
 			toggle_galaxy()
 			get_viewport().set_input_as_handled()
 		elif ke.keycode == KEY_F6:
@@ -456,7 +553,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 			toggle_screen("tech" if ke.keycode == KEY_F7 else "economy")
 			get_viewport().set_input_as_handled()
 		elif ke.keycode == KEY_F9:
-			debug_label.visible = not debug_label.visible
+			if ke.shift_pressed or orion_bar==null: debug_label.visible = not debug_label.visible
+			elif orion_bar.visible: orion_bar.focus_team()
+			elif not modal_open() and not world.paused:
+				EventBus.alert.emit("SG-1 rejoindra le SGC après l’incursion.","info","",Vector3.ZERO)
+			get_viewport().set_input_as_handled()
 		elif ke.keycode == KEY_ESCAPE:
 			if age_panel.visible:
 				age_panel.visible = false
@@ -470,6 +571,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 				galaxy.close()
 			elif dial.visible:
 				dial.close()
+			elif orion_bar!=null and orion_bar.drawer.visible:
+				orion_bar.drawer.hide()
+			elif contact!=null and contact.card.visible:
+				contact.close()
 			elif world.cam.in_cinematic():
 				world.cam.skip_cinematic()
 			elif controller.mode != "normal" or controller.menu != "" or not controller.selection.is_empty() or controller.selected_gate:
@@ -493,12 +598,13 @@ func change_speed(step: int) -> void:
 	i = clampi((i if i >= 0 else 1) + step, 0, World.SPEEDS.size() - 1)
 	world.speed = float(World.SPEEDS[i])
 	Audio.play_ui("click")
-	EventBus.alert.emit("Game speed x%s" % str(world.speed), "info", "", Vector3.ZERO)
+	EventBus.alert.emit("Vitesse de jeu ×%s" % str(world.speed), "info", "", Vector3.ZERO)
 
 # ------------------------------------------------------------------ refresh
 
 func _process(delta: float) -> void:
 	if banner_t > 0.0:
+		banner.visible = not modal_open()
 		banner_t -= delta
 		banner.modulate.a = clampf(banner_t * 1.2, 0.0, 1.0) * clampf((7.3 - banner_t) * 2.0, 0.0, 1.0)
 		if banner_t <= 0.0:
@@ -527,14 +633,14 @@ func _process(delta: float) -> void:
 func _refresh() -> void:
 	var f: Dictionary = GameState.factions["tauri"]
 	var ag: int = GameState.age("tauri")
-	age_btn.text = "AGE %s" % GameState.AGE_ROMAN[ag]
-	age_btn.modulate = Color(1.0, 0.9, 0.4) if ag < GameState.MAX_AGE and GameState.age_locked("tauri") == "" and not GameState.flags.has("aging_tauri") else Color.WHITE
+	age_btn.text = "ÂGE %s" % GameState.AGE_ROMAN[ag]
+	age_btn.modulate = Color(1.0, 0.9, 0.4) if ag < GameState.max_age("tauri") and GameState.age_locked("tauri") == "" and not GameState.flags.has("aging_tauri") else Color.WHITE
 	for k: String in res_labels:
 		(res_labels[k] as Label).text = "∞" if GameState.is_infinite(k) else str(int(float(f["res"][k])))
 	_bonus_t -= 1
 	if _bonus_t <= 0:
 		_bonus_t = 30
-		var tip: String = "Supplies and Materials: unlimited (Earth's industry).\nNaquadah is not found on Earth: mine it off-world, trade with allies or take Goa'uld mines.\nNaquadah income, last minute: %d" % int(round(GameState.naq_per_min("tauri")))
+		var tip: String = "Vivres et matériaux illimités grâce à l’industrie terrestre.\nPour obtenir du naquadah, commercez avec vos alliés ou exploitez des mines sur d’autres planètes.\nRevenus de la dernière minute · %d" % int(round(GameState.naq_per_min("tauri")))
 		for line: String in GameState.bonus_lines("tauri"):
 			tip += "\n" + line
 		for ir: Control in res_icons:
@@ -544,31 +650,39 @@ func _refresh() -> void:
 	pop_label.text = "%d/%d" % [int(f["pop"]), int(f["pop_cap"])]
 	pop_label.add_theme_color_override("font_color", UiTheme.RED if int(f["pop"]) >= int(f["pop_cap"]) else UiTheme.TEXT)
 	var z: PlanetZone = world.active_zone
-	planet_label.text = str(z.def["name"]).to_upper()
+	planet_label.text = UiTheme.world_name(z.id).to_upper()
 	var o: String = GameState.owner_of(z.id)
 	var home: bool = z.id == "earth" or GameState.is_sub(z.id)
-	owner_label.text = "  %s  " % UiTheme.owner_text(o) if not home else ("  Stargate Command  " if z.id == "earth" else "  Earth surface  ")
+	owner_label.text = "  %s  " % UiTheme.owner_text(o) if not home else ("  SGC  " if z.id == "earth" else "  Nevada  ")
 	owner_label.add_theme_color_override("font_color", UiTheme.owner_color(o) if not home else UiTheme.BLUE)
 	var ts: Dictionary = world.transit_summary("tauri")
 	var tt: PackedStringArray = PackedStringArray()
 	for d: String in ts:
-		tt.append("  TRANSPORT -> %s: %d unit%s, %d s" % ["AREA 51" if d == "area51" else "SGC", int(ts[d][0]), "" if int(ts[d][0]) == 1 else "s", int(ceil(float(ts[d][1])))])
+		tt.append("  TRANSPORT → %s · %d unité%s, %d s" % ["ZONE 51" if d == "area51" else "SGC", int(ts[d][0]), "" if int(ts[d][0]) == 1 else "s", int(ceil(float(ts[d][1])))])
 	transit_label.text = "".join(tt)
 	_refresh_fleet()
 	var g: Stargate = z.gate
 	if g == null:
 		gate_label.text = ""
 	else:
-		gate_label.text = ("GATE: " + g.status_text()) if g.is_busy() else ""
+		match g.state:
+			Stargate.ST_DIAL: gate_label.text = "Porte · Composition"
+			Stargate.ST_INCOMING: gate_label.text = "Porte · Signal entrant"
+			Stargate.ST_KAWOOSH: gate_label.text = "Porte · Activation"
+			Stargate.ST_OPEN_IN: gate_label.text = "Porte · Connexion entrante"
+			Stargate.ST_OPEN_OUT: gate_label.text = "Porte · Ouverte"
+			Stargate.ST_CLOSING: gate_label.text = "Porte · Fermeture"
+			_: gate_label.text = ""
+		gate_label.tooltip_text = g.status_text()
 		gate_label.add_theme_color_override("font_color", UiTheme.RED if (g.state == Stargate.ST_INCOMING or g.state == Stargate.ST_OPEN_IN) else UiTheme.BLUE)
 	var t: int = int(GameState.time)
 	clock_label.text = "%02d:%02d" % [t / 60, t % 60]
 	if world.user_paused:
-		clock_label.text += "  PAUSED"
+		clock_label.text += "  PAUSE"
 	elif world.speed != 1.0:
 		clock_label.text += "  x%s" % str(world.speed)
 	var idle: int = controller.idle_worker_count()
-	idle_btn.text = "Idle: %d" % idle
+	idle_btn.text = "Ingénieurs %d" % idle
 	idle_btn.modulate = Color(1, 1, 1) if idle > 0 else Color(1, 1, 1, 0.45)
 	# research progress in the top bar
 	var rq: Dictionary = {}
@@ -586,31 +700,102 @@ func _refresh() -> void:
 		match str(rq["kind"]):
 			"research": nm = str(DataDB.research[str(rq["id"])]["name"])
 			"upgrade": nm = str(DataDB.upgrades[str(rq["id"])]["name"])
-			"age": nm = "Age %s" % GameState.AGE_ROMAN[int(rq["id"])]
-			_: nm = "Level %s" % str(rq["id"])
+			"age": nm = "Âge %s" % GameState.AGE_ROMAN[int(rq["id"])]
+			_: nm = "Niveau %s" % str(rq["id"])
 		research_label.text = nm
 	# command card
 	cmds = controller.get_commands()
-	for i: int in cmd_buttons.size():
-		var b2: CmdButton = cmd_buttons[i]
-		if i < cmds.size():
-			b2.set_cmd(cmds[i])
-		else:
-			b2.set_cmd({})
+	_refresh_command_card()
+	hint_label.add_theme_color_override("font_color", UiTheme.YELLOW)
 	match controller.mode:
-		"attack_move": hint_label.text = "ATTACK-MOVE: left-click a destination (right-click cancels)"
-		"place": hint_label.text = "Left-click to place  |  R rotate  |  Shift: place several  |  right-click / Esc cancel"
+		"patrol": hint_label.text = "PATROUILLE  ·  Clic gauche pour placer le point de demi-tour. Clic droit pour annuler."
+		"attack_move": hint_label.text = "MARCHE D’ATTAQUE · Clic gauche pour choisir la destination, clic droit pour annuler"
+		"place":
+			var bd: Dictionary = DataDB.buildings[controller.place_type]
+			var title: String = "Avant-poste" if controller.place_type == "fob" else str(bd["name"])
+			var site: String = "Site constructible" if controller.ghost_ok else _placement_issue(controller.place_issue, bd)
+			hint_label.text = "%s  •  %s\nClic placer  /  R pivoter  /  Maj enchaîner  /  Échap annuler" % [title, site]
+			hint_label.add_theme_color_override("font_color", PlayerController.SITE_CLEAR if controller.ghost_ok else PlayerController.SITE_BLOCKED)
 		_: hint_label.text = ""
+	subtitle.offset_top = -330 if hint_label.text.is_empty() else -380
+	subtitle.offset_bottom = -250 if hint_label.text.is_empty() else -300
 	sel_panel.queue_redraw()
 	if debug_label.visible:
 		debug_label.text = world.ai.debug_text()
+
+
+func _placement_issue(issue: String, bd: Dictionary) -> String:
+	if issue.begins_with("Must be within"):
+		return "Restez à %d m de la Porte" % int(bd["near_gate"])
+	if issue.begins_with("Must be built next to"):
+		return "Rapprochez-vous des cristaux de naquadah"
+	match issue:
+		"Out of bounds": return "Hors de la zone de construction"
+		"Road": return "Laissez la route libre"
+		"Blocked": return "Site encombré"
+		"Ground too uneven": return "Terrain trop accidenté"
+		"Unexplored": return "Zone à explorer"
+		"Sector sealed": return "Secteur verrouillé"
+		"Only one command post per planet": return "Un poste de commandement existe déjà"
+	return issue
 
 
 class DragOverlay extends Control:
 	var controller: PlayerController
 	func _process(_d: float) -> void:
 		queue_redraw()
+	# Draw only the lead unit's route, even for a large formation. Do not
+	# query paths for future orders or disclose detours in the fog.
+	func _routes() -> void:
+		if controller==null or controller.ui_block or controller.selection.is_empty(): return
+		var u:=controller.selection.front() as Unit
+		if not is_instance_valid(u) or not u.alive or u.in_transit or u.faction!="tauri" or u.zone!=controller.zone(): return
+		var cam:=controller.cam
+		if cam.in_cinematic(): return
+		var orders:=u.orders.duplicate()
+		if u.cur.get("type","")=="move":
+			orders.push_front(u.cur)
+		if orders.is_empty(): return
+		var n:=0
+		var color:=UiTheme.GREEN
+		for o: Dictionary in orders:
+			if not o.has("pos") or o.get("type")!="move": break
+			n+=1
+			var patrol:=o.has("patrol")
+			color=UiTheme.BLUE if patrol else (UiTheme.GOLD if o.get("amove",false) else UiTheme.GREEN)
+			if n==1 and u.state==Unit.S.MOVE:
+				var from:=u.position
+				for j in range(u.path_i,u.path.size()):
+					var point:=u.zone.snap(u.path[j])
+					# Stop drawing at the first unobserved cell.
+					var visible_leg:=true
+					var samples:=maxi(1,ceili(point.distance_to(from)/PlanetZone.FOG_CELL))
+					for k in range(1,samples+1):
+						if not u.zone.is_visible_at(from.lerp(point,float(k)/samples)):
+							visible_leg=false
+							break
+					if not visible_leg: break
+					if not cam.is_behind(from) and not cam.is_behind(point):
+						var a:=cam.to_screen(from)
+						var b:=cam.to_screen(point)
+						if a.distance_to(b)<3.*size.length():
+							draw_dashed_line(a,b,Color(UiTheme.NAVY,.6),3.8,7.)
+							draw_dashed_line(a,b,Color(color,.9),2.,7.)
+					from=point
+			if n==1 and o.has("origin") and cam.is_on_screen(o.origin):
+				draw_arc(cam.to_screen(o.origin),10.,0.,TAU,20,color,2.,true)
+			if cam.is_on_screen(o.pos):
+				var p:=cam.to_screen(o.pos)
+				var marked:=patrol or orders.size()>1
+				var radius:=13. if marked else 5.5
+				draw_circle(p,radius,UiTheme.NAVY)
+				draw_arc(p,radius,0.,TAU,24,color,1.7,true)
+				if marked:
+					draw_string(UiTheme.font_bold(),p+Vector2(-13,5),("R" if patrol else str(n)),HORIZONTAL_ALIGNMENT_CENTER,26,16,color)
+			if n>=12: break
+
 	func _draw() -> void:
+		_routes()
 		if controller != null and controller.dragging:
 			draw_rect(controller.drag_rect, Color(0.4, 1.0, 0.5, 0.12), true)
 			draw_rect(controller.drag_rect, Color(0.5, 1.0, 0.6, 0.9), false, 1.5)
@@ -650,8 +835,9 @@ class CmdButton extends Button:
 		var afford: bool = cost.is_empty() or GameState.can_afford("tauri", cost)
 		disabled = not en
 		modulate = Color(1, 1, 1, 1)
-		icon_rect.texture = Kit.icon(str(c["icon"]))
+		icon_rect.texture = Formation.icon(c["shape"]) if c.has("shape") else Kit.icon(str(c["icon"]))
 		var col: Color = Color(0.9, 0.94, 0.98)
+		if c.has("specialist"): col=PlayerController.Orion.COLORS[c.specialist]
 		if bool(c.get("active", false)):
 			col = UiTheme.YELLOW
 		if not en:
@@ -660,11 +846,14 @@ class CmdButton extends Button:
 			col = Color(0.95, 0.4, 0.3)
 		icon_rect.modulate = col
 		var hk: String = str(c.get("hotkey", ""))
-		key_label.text = "Esc" if hk == "Escape" else ("Bksp" if hk == "Backspace" else hk)
+		key_label.text = "Échap" if hk == "Escape" else ("Retour" if hk == "Backspace" else hk)
 		var tip: String = str(c["label"])
 		if hk != "":
 			tip += "  [%s]" % key_label.text
 		if not cost.is_empty():
-			tip += "\nCost: " + DataDB.cost_text(cost)
+			tip += "\nCoût · " + DataDB.cost_text(cost)
+		if int(c.get("remaining",0))>0:
+			key_label.text="%d s"%c.remaining
+			tip+=" · Disponible dans "+key_label.text
 		tip += "\n" + str(c["tip"])
 		tooltip_text = tip

@@ -1,6 +1,6 @@
 {
   "dialing_logs": {
-    "name": "Analyze Goa'uld Dialing Logs",
+    "name": "Registres goa’ulds",
     "icon": "research",
     "hotkey": "G",
     "cost": {
@@ -11,11 +11,11 @@
     "time": 120,
     "requires": "",
     "reveals": "chulak",
-    "desc": "Sift recovered Goa'uld gate records for the address of Apophis's stronghold. Reveals Chulak.",
+    "desc": "Retrouvez l’adresse de Chulak, la forteresse d’Apophis, dans les registres de la Porte.",
     "reveals_also": "nox"
   },
   "translate_cartouche": {
-    "name": "Translate the Cartouche",
+    "name": "Traduction du cartouche",
     "icon": "research",
     "hotkey": "T",
     "cost": {
@@ -26,11 +26,11 @@
     "time": 90,
     "requires": "cartouche",
     "reveals": "heliopolis",
-    "desc": "Decode the remaining cartouche panels from Abydos. Reveals Heliopolis. Needs a unit to have reached the cartouche.",
-    "requires_text": "Requires a unit to reach the Abydos cartouche"
+    "desc": "Déchiffrez les derniers panneaux du cartouche d’Abydos pour découvrir l’adresse d’Héliopolis.",
+    "requires_text": "Envoyez une unité au cartouche d’Abydos."
   },
   "plasma_analysis": {
-    "name": "Plasma Weapon Analysis",
+    "name": "Étude du plasma",
     "icon": "research",
     "hotkey": "L",
     "cost": {
@@ -40,12 +40,12 @@
     },
     "time": 90,
     "requires": "artifact_staff_weapon",
-    "requires_text": "Deliver a Staff Weapon",
+    "requires_text": "Livrez une lance jaffa.",
     "age": 3,
-    "desc": "Take a staff weapon apart and rebuild its plasma chamber as a fixed gun. Unlocks the Plasma Turret."
+    "desc": "L’étude de la technologie jaffa débloque la tourelle à plasma."
   },
   "zat_sidearms": {
-    "name": "Zat Sidearms",
+    "name": "Zats de service",
     "icon": "research",
     "hotkey": "Z",
     "cost": {
@@ -55,12 +55,12 @@
     },
     "time": 90,
     "requires": "artifact_zat",
-    "requires_text": "Deliver a Zat'nik'tel",
+    "requires_text": "Livrez un zat’nik’tel.",
     "age": 3,
-    "desc": "Issue captured and copied zats to the teams. Rifleman and Engineer hits stun the target for a moment."
+    "desc": "Les fusiliers et les ingénieurs étourdissent brièvement leur cible."
   },
   "field_medicine": {
-    "name": "Field Medicine",
+    "name": "Médecine de terrain",
     "icon": "research",
     "hotkey": "F",
     "cost": {
@@ -70,12 +70,12 @@
     },
     "time": 75,
     "requires": "artifact_healing_device",
-    "requires_text": "Deliver a Goa'uld Healing Device",
+    "requires_text": "Livrez un dispositif de guérison goa’uld.",
     "age": 1,
-    "desc": "What the medical staff learned from the healing device. Tau'ri infantry recover 1.5 HP/s out of combat."
+    "desc": "Grâce au dispositif de guérison, l’infanterie tau’ri récupère 1,5 PV/s hors combat."
   },
   "naq_generator": {
-    "name": "Naquadah Generator",
+    "name": "Générateur à naquadah",
     "icon": "research",
     "hotkey": "N",
     "cost": {
@@ -85,12 +85,12 @@
     },
     "time": 90,
     "requires": "artifact_naq_sample",
-    "requires_text": "Deliver a Naquadah Sample",
+    "requires_text": "Livrez un échantillon de naquadah.",
     "age": 2,
-    "desc": "Build a working naquadah reactor from the refined sample. Unlocks the Generator Room (Age III)."
+    "desc": "L’étude de l’échantillon raffiné débloque la salle du générateur à l’âge III."
   },
   "alien_languages": {
-    "name": "Alien Languages",
+    "name": "Langues extraterrestres",
     "icon": "research",
     "hotkey": "A",
     "cost": {
@@ -100,12 +100,12 @@
     },
     "time": 90,
     "requires": "artifact_repository_tablet",
-    "requires_text": "Deliver the Heliopolis tablet",
+    "requires_text": "Livrez la tablette d’Héliopolis.",
     "age": 1,
-    "desc": "The four-race alphabet as a key to every other script. Research and age advances 20% cheaper and faster."
+    "desc": "L’alphabet des quatre races réduit de 20 % le coût et la durée des recherches et des passages d’âge."
   },
   "x302_program": {
-    "name": "X-302 Program",
+    "name": "Programme X-302",
     "icon": "research",
     "hotkey": "X",
     "cost": {
@@ -115,12 +115,12 @@
     },
     "time": 150,
     "requires": "artifact_glider_wreckage",
-    "requires_text": "Deliver Death Glider Wreckage",
+    "requires_text": "Livrez les débris d’un planeur de la mort.",
     "age": 4,
-    "desc": "Marry glider parts to an Earth airframe. Needed for the X-302 at the Hangar."
+    "desc": "Les débris du planeur permettent de produire des chasseurs X-302 au hangar."
   },
   "prometheus_project": {
-    "name": "Prometheus Project",
+    "name": "Projet Prométhée",
     "icon": "research",
     "hotkey": "O",
     "cost": {
@@ -130,8 +130,8 @@
     },
     "time": 180,
     "requires": "artifact_hyperdrive_core",
-    "requires_text": "Deliver a Goa'uld Hyperdrive Core",
+    "requires_text": "Livrez un cœur d’hyperpropulsion goa’uld.",
     "age": 4,
-    "desc": "Earth's first hyperspace-capable warship. Needed for the Prometheus at the Shipyard."
+    "desc": "Débloque le premier croiseur terrien capable de voyager en hyperespace au chantier spatial."
   }
 }

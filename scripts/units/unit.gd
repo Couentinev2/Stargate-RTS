@@ -56,6 +56,9 @@ var gate_dest: String = ""
 var gate_phase: int = 0
 var gate_wait_t: float = 0.0
 var in_transit: bool = false
+var phase_until := 0.0
+var phase_zone := ""
+var phase_arrival := false
 
 var squad: RefCounted = null
 var vis: UnitVisual = null
@@ -101,7 +104,7 @@ func setup(z: PlanetZone, type: String, fac: String, p: Vector3) -> void:
 	radius = 1.6 if flying else 0.55
 	height = 2.4
 	alt = 9.0 if flying else 0.0
-	stance = STANCE_DEFENSIVE if worker else STANCE_AGGRESSIVE
+	stance = STANCE_DEFENSIVE if worker or type=="archaeologist" else STANCE_AGGRESSIVE
 	position = z.snap(p) + Vector3(0, alt, 0)
 	anchor = position
 	_acq_t = randf() * 0.3
@@ -122,6 +125,7 @@ const XP_RANKS: Array = [200.0, 600.0, 1400.0]   # per pop point
 var tier: int = 1
 var tier_name: String = ""
 var gather_mult: float = 1.0
+var march_until := 0.
 var build_mult: float = 1.0
 var repair_mult: float = 1.0
 var xp: float = 0.0
@@ -208,7 +212,8 @@ func show_team_tag(on: bool) -> void:
 		_team_tag.position = Vector3(0, 2.95, 0)
 		_team_tag.render_priority = 6
 		add_child(_team_tag)
-	_team_tag.text = team_name()
+	_team_tag.text = "SG-1" if def.get("hero",false) else team_name()
+	_team_tag.modulate=UiTheme.YELLOW if def.get("hero",false) else Color(0.75, 0.88, 1.0)
 	_team_tag.visible = true
 
 func gain_xp(amount: float) -> void:
@@ -230,6 +235,9 @@ func is_military() -> bool:
 
 func is_idle() -> bool:
 	return state == S.IDLE
+
+func in_phase() -> bool:
+	return phase_until > GameState.time and alive and not in_transit and zone != null and zone.id == phase_zone
 
 # ------------------------------------------------------------------ orders
 
@@ -262,6 +270,11 @@ func give(o: Dictionary, queue: bool = false) -> void:
 
 func order_move(p: Vector3, queue: bool = false, amove: bool = false) -> void:
 	give({"type": "move", "pos": p, "amove": amove}, queue)
+
+func order_patrol(p: Vector3, queue := false) -> void:
+	if not World.can_team(self) or worker or carrying!=null: return
+	var dest:=zone.nearest_free_pos(zone.clamp_pos(p,3.))
+	give({"type":"move","pos":dest,"amove":true,"patrol":true},queue)
 
 func order_attack(t: Entity, queue: bool = false) -> void:
 	give({"type": "attack", "target": t}, queue)
@@ -324,6 +337,9 @@ func order_hold() -> void:
 	anchor = position
 
 func _start(o: Dictionary) -> void:
+	# Queued work or combat breaks phase when it starts, not while walking to it.
+	if phase_until > 0.0 and (o["type"] != "move" or o.get("amove", false)):
+		GameState.world.phase.break_phase(self)
 	cur = o
 	resume_order = {}
 	_gspd = 0.0
@@ -331,6 +347,8 @@ func _start(o: Dictionary) -> void:
 		face_heading = NAN
 	match str(o["type"]):
 		"move":
+			if o.has("patrol") and not o.has("origin"):
+				o.origin=position
 			attack_moving = bool(o.get("amove", false))
 			target = null
 			state = S.MOVE
@@ -341,7 +359,7 @@ func _start(o: Dictionary) -> void:
 			_set_path(o["pos"])
 		"attack":
 			var t: Entity = o["target"]
-			if t == null or not is_instance_valid(t) or not t.alive or dmg <= 0.0 or not Entity.can_hurt(mods, t) or carrying != null:
+			if t == null or not is_instance_valid(t) or not t.alive or (t is Unit and t.in_phase()) or dmg <= 0.0 or not Entity.can_hurt(mods, t) or carrying != null:
 				_next()
 				return
 			target = t
@@ -448,6 +466,10 @@ func _next() -> void:
 
 func _approach_point(e: Node3D) -> Vector3:
 	var dir: Vector3 = position - e.position
+	# The level 28 control room's side walls sit outside the HQ's dropoff
+	# and repair range. Use the clear lanes in front of and behind it.
+	if e is Building and e.type_id == "sgc_command" and GameState.flags.has(World.BasePlan.FLAG):
+		return e.position + Vector3(clampf(dir.x, -2., 2.), 0., -7. if dir.z <= 0. else 7.)
 	dir.y = 0
 	if dir.length() < 0.1:
 		dir = Vector3(1, 0, 0)
@@ -499,6 +521,8 @@ func _follow(dt: float) -> bool:
 	# a group keeps the pace of its slowest member until it is close to the destination
 	if _gspd > 0.0 and state == S.MOVE and flat_dist(_gpos) > 12.0:
 		top = minf(top, _gspd)
+	if march_until>GameState.time:
+		top*=1.35
 	if flying:
 		heading = rotate_toward(heading, want, 2.4 * dt)
 		_spd = move_toward(_spd, top, ACCEL * dt)
@@ -628,7 +652,12 @@ func _tick_move(dt: float) -> void:
 	if attack_moving and _auto_acquire(dt):
 		return
 	if _follow(dt):
-		_next()
+		# A queued order exits patrol at the next endpoint. Combat pushes the
+		# interrupted leg onto the queue and resumes it with the same origin.
+		if cur.has("patrol") and orders.is_empty() and flat_dist(cur.pos)<3. and flat_dist(cur.origin)>3.:
+			_start({"type":"move","patrol":true,"pos":cur.origin,"origin":cur.pos,"amove":true})
+		else:
+			_next()
 		return
 	_check_stuck(dt)
 
@@ -652,10 +681,10 @@ func _valid_target(t: Variant) -> bool:
 	if t == null or not is_instance_valid(t):
 		return false
 	var e: Entity = t
-	return e.alive and e.zone == zone and e.attackable
+	return e.alive and e.zone == zone and e.attackable and not (e is Unit and e.in_phase())
 
 func _auto_acquire(dt: float) -> bool:
-	if carrying != null:
+	if carrying != null or in_phase():
 		return false
 	if dmg <= 0.0 or stance == STANCE_HOLD_FIRE:
 		return false
@@ -946,6 +975,8 @@ func _tick_build(dt: float) -> void:
 	var dzz: float = build_target.position.z - position.z
 	heading = rotate_toward(heading, atan2(dxx, dzz), 10.0 * dt)
 	var logi: float = 1.0 + (GameState.world.logistics(faction, "build") if GameState.world != null else 0.0)
+	if faction=="tauri" and GameState.flags.get("orion_order","")=="build" and GameState.time<float(GameState.flags.get("orion_until",0.)) and zone.id==GameState.flags.get("orion_zone",""):
+		logi*=1.5
 	build_target.add_work(dt * build_mult * logi * (repair_mult if build_target.built else 1.0))
 	if vis != null and zone.active:
 		vis.work(dt)
@@ -1076,6 +1107,7 @@ func _tick_gate(dt: float) -> void:
 
 ## Called by the gate after arriving on another planet.
 func arrived(new_zone: PlanetZone, rally: Vector3) -> void:
+	phase_arrival = cur.get("phase_route", false) and cur.get("dest", "") == new_zone.id
 	in_transit = false
 	state = S.IDLE
 	cur = {}
@@ -1089,6 +1121,8 @@ func arrived(new_zone: PlanetZone, rally: Vector3) -> void:
 # ------------------------------------------------------------------ damage / death
 
 func _on_damaged(attacker: Entity) -> void:
+	if in_phase():
+		GameState.world.phase.break_phase(self)
 	if vis != null and zone.active:
 		vis.hit()
 	if attacker == null or not is_instance_valid(attacker) or not attacker.alive:
@@ -1123,6 +1157,7 @@ func die(attacker: Entity) -> void:
 		return
 	alive = false
 	state = S.DEAD
+	show_team_tag(false)
 	_release_node()
 	_leave_staff()
 	zone.units.erase(self)

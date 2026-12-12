@@ -32,6 +32,34 @@ func rebuild() -> void:
 	_base_sun = world.sun.light_energy
 	_flash = 0.0
 	var d: float = _density()
+	match z.id:
+		"edora":
+			_add(_motes(int(180*d),Color("#ffe298"),Vector3(45,6,45),1.2,.091,.55,6.,Vector3(.6,-.24,.24)))
+			return
+		"kheb":
+			_add(_puffs(int(34*d),Color(.48,.77,.72,.22),Vector3(65,1.6,65),Vector3(.3,.03,1),.65,1.,9.,13.))
+			_add(_motes(int(165*d),Color("#ffdaad"),Vector3(40,6,40),.72,.089,1.24,6.,Vector3(0,.28,.17)))
+			return
+		"langara":
+			_add(_puffs(int(14*d),Color(.62,.67,.78,.19),Vector3(55,5,55),Vector3(1,.02,.11),1.1,1.7,8.,9.))
+			return
+		"cimmeria":
+			# Snow settles on the high coast. No storm flashes or thunder here.
+			_add(_motes(int(1480*d), Color("#ebf5ff"), Vector3(50,18,50), 2.7, .092, .46, 8., Vector3(.57,-1.3,.4)))
+			_add(_puffs(int(27*d),Color(.69,.81,.87,.18),Vector3(70,2,70), Vector3(1,0,.1), 2.3,3.5,9.,6.))
+			return
+		"nox":
+			_add(_puffs(int(42*d),Color(.47,.82,.72,.17),Vector3(58,1.45,58),Vector3(.6,.02,1),.42,.8,12.,15.))
+			_add(_motes(int(395*d),Color("#81ffdb"),Vector3(43,6.5,43),.68,.132,2.25,6.,Vector3(.12,.32,-.22)))
+			_add(_motes(int(160*d),Color("#ffbf6e"),Vector3(38,3.3,38),.46,.085,1.85,7.))
+			return
+		"tollana":
+			_add(_motes(int(195*d),Color("#ffd7ce"),Vector3(45,9,45),1.05,.16,.24,8.,Vector3(.48,-.55,.15)))
+			return
+		"heruur":
+			_add(_streaks(int(220*d),Color(.87,.49,.3,.27),Vector3(65,7,65), Vector3(1,.01,.4),18.,23.,Vector2(.06,1.2),2.2))
+			_add(_puffs(int(47*d),Color(.85,.46,.23,.21),Vector3(64,1.4,64),Vector3(1,.04,.2),4.3,7.3,8.,6.))
+			return
 	match biome:
 		"desert":
 			_add(_streaks(int(260 * d), Color(0.92, 0.78, 0.55, 0.38), Vector3(70, 10, 70), Vector3(1, 0.02, 0.35), 14.0, 22.0, Vector2(0.09, 1.6), 2.2))
@@ -211,7 +239,7 @@ func _process(delta: float) -> void:
 			var dir: Vector3 = s.get_meta("align")
 			s.global_basis = Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.9 else Vector3.RIGHT)
 			s.direction = Vector3(0, 0, -1)
-	if biome == "storm":
+	if biome == "storm" and z.id != "cimmeria":
 		_storm(delta, z)
 
 func _storm(delta: float, z: PlanetZone) -> void:

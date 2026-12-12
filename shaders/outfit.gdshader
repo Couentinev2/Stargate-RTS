@@ -15,6 +15,9 @@ uniform float keep_original = 0.0;
 // 1 = treat brown leather like cloth (robes)
 uniform float leather_as_cloth = 0.0;
 uniform float has_orm = 1.0;
+uniform bool fatigues = false;
+uniform sampler2D dapple : filter_linear_mipmap_anisotropic;
+uniform sampler2D weave : filter_linear_mipmap_anisotropic;
 
 vec3 rgb2hsv(vec3 c) {
 	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
@@ -39,6 +42,14 @@ void fragment() {
 	vec3 col_l = mix(leather * mix(0.7, 1.35, smoothstep(0.05, 0.35, lum)), col_c, leather_as_cloth);
 	vec3 col_m = metal * mix(0.6, 1.4, smoothstep(0.2, 0.8, lum));
 	vec3 col = col_c * green + col_l * brown + col_m * grey;
+	if (fatigues) {
+		float pattern = dot(texture(dapple, UV2 * 0.47).rgb, vec3(0.3,0.6,0.1));
+		float fabric = dot(texture(weave, UV2 * 2.75).rgb, vec3(0.3,0.6,0.1)) - 0.534;
+		float shade = mix(0.56, 1.02, smoothstep(.125,.168,pattern));
+		shade += 0.23 * smoothstep(.202,.214,pattern);
+		col *= max(0.24, shade + fabric * 1.32);
+		col = mix(col, col.g * vec3(1.05,0.94,0.74), smoothstep(0.23,0.317,pattern) * 0.57);
+	}
 	ALBEDO = mix(col, c, keep_original);
 	vec3 orm = texture(orm_tex, UV).rgb;
 	ROUGHNESS = mix(0.85, orm.g, has_orm) * mix(1.0, 0.55, grey);

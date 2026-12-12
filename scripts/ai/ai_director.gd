@@ -128,7 +128,7 @@ func _update_knowledge() -> void:
 		var observers: int = 0
 		if full and z.id != "earth":
 			for u: Unit in z.units:
-				if u.faction == ENEMY and u.alive:
+				if u.faction == ENEMY and u.alive and not u.in_phase():
 					seen[u.uid] = u
 			for b: Building in z.buildings:
 				if b.faction == ENEMY and b.alive:
@@ -867,7 +867,7 @@ func _sq_attack(s: AISquad, _dt: float) -> void:
 	if s.order_t > 0.0:
 		return
 	s.order_t = 2.5
-	if s.objective == null or not is_instance_valid(s.objective) or not (s.objective as Entity).alive:
+	if s.objective == null or not is_instance_valid(s.objective) or not (s.objective as Entity).alive or (s.objective is Unit and s.objective.in_phase()):
 		s.objective = _pick_objective(s, z, c, own)
 	if s.objective != null:
 		s.clear_t = 0.0

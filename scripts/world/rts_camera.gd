@@ -36,6 +36,8 @@ var _cine_from_focus: Vector3
 var _cine_from_dist: float
 var _cine_from_yaw: float
 var override_active: bool = false
+var _opening_cancelled:=false
+var _opening_blend:=0.
 
 func setup(w: World) -> void:
 	world = w
@@ -71,7 +73,10 @@ func set_zone(z: PlanetZone) -> void:
 	else:
 		_t_focus = z.gate_pos + z.gate_dir * 14.0
 		_t_yaw = 0.0
-		_t_dist = 46.0 if z.id != "earth" else 40.0
+		_t_dist = 46.0 if z.id != "earth" else 61.0
+		if z.id == "earth":
+			# Both the upper chevron and the starting squad must fit between the HUD panels.
+			_t_focus.z = 3.4
 	focus = _t_focus
 	yaw = _t_yaw
 	dist = _t_dist
@@ -82,12 +87,23 @@ func set_zone(z: PlanetZone) -> void:
 		fog_mat.set_shader_parameter("fog_tex", z.fog_tex)
 		fog_mat.set_shader_parameter("zone_origin", z.global_position)
 		fog_mat.set_shader_parameter("zone_size", z.size)
+		fog_mat.set_shader_parameter("silo", z.id == "earth")
 	_apply()
 
 func focus_on(p: Vector3) -> void:
 	_t_focus = Vector3(p.x, 0, p.z)
 	focus = _t_focus
 	_apply()
+
+func focus_sgc(north: bool) -> void:
+	follow=null
+	_pan_v=Vector3.ZERO
+	yaw=0.
+	_t_yaw=0.
+	# Keep both rows above the command card in the standard 16:9 view.
+	dist=83. if north else 61.
+	_t_dist=dist
+	focus_on(EarthSectors.NORTH_CENTER+Vector3(0.,0.,7.) if north else Vector3(0.,0.,3.4))
 
 func reset_view() -> void:
 	_t_yaw = 0.0
@@ -110,6 +126,8 @@ func in_cinematic() -> bool:
 func _unhandled_input(ev: InputEvent) -> void:
 	if not input_enabled or zone == null:
 		return
+	if (ev is InputEventKey or ev is InputEventMouseButton) and ev.pressed:
+		_opening_cancelled=true
 	if ev is InputEventMouseButton:
 		var mb: InputEventMouseButton = ev
 		if cine_t >= 0.0 and mb.pressed:
@@ -197,6 +215,29 @@ func _process(delta: float) -> void:
 	yaw = lerp_angle(yaw, _t_yaw, k)
 	dist = lerpf(dist, _t_dist, k)
 	_apply()
+	if world.with_ui and not world.headless and Settings.cinematic and world.living():
+		_opening_view(dt)
+
+## A closer look as the first visitors emerge. Preserve the tactical camera
+## targets underneath so panning or ordering troops always gives control back.
+func _opening_view(dt: float) -> void:
+	if zone.id!="earth" or GalaxyCampaign.prologue_stage()=="done":
+		_opening_blend=0.
+		return
+	if _drag or _rotating or _pan_v.length()>1. or follow or absf(_t_focus.z-3.4)>.1 or absf(_t_focus.x)>.1:
+		_opening_cancelled=true
+	var aim:=0.
+	var t:=GameState.time-float(GameState.flags.get(GalaxyCampaign.SIGNAL,GameState.time))
+	if not _opening_cancelled and input_enabled:
+		aim=smoothstep(.2,4.8,t)*(1.-smoothstep(9.4,11.25,t))
+	_opening_blend=move_toward(_opening_blend,aim,dt*2.5)
+	if _opening_blend<=0.: return
+	var base:=zone.global_position+zone.gate_pos
+	var emerge:=smoothstep(6.7,9.3,t)
+	var eye:=base+Vector3(5.5-minf(t,12.)*.42,10.5+2.*emerge,24.+5.5*emerge)
+	var aim_point:=base+Vector3(0,3.35-1.35*emerge,3.4+emerge)
+	var shot:=Transform3D(Basis.IDENTITY,eye).looking_at(aim_point,Vector3.UP)
+	camera.global_transform=camera.global_transform.interpolate_with(shot,_opening_blend)
 
 func _apply() -> void:
 	if zone == null:
@@ -206,7 +247,14 @@ func _apply() -> void:
 	var base: Vector3 = zone.global_position + Vector3(focus.x, gy, focus.z)
 	var off: Vector3 = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
 	camera.global_position = base + off
-	camera.look_at(base + Vector3(0, 1.0, 0), Vector3.UP)
+	var lift := 1.0
+	if zone.gate != null and zone.id != "earth":
+		# At the last turns of the wheel, see the skyline without losing the unit's feet.
+		lift += (1. - smoothstep(16.,29.,dist)) * smoothstep(9.,16.,dist) * 1.47
+		# Keep the upper chevron in view when centred on the ring.
+		var offset := Vector2(focus.x-zone.gate_pos.x,focus.z-zone.gate_pos.z)
+		lift += (1. - smoothstep(2.,10.,offset.length())) * (1. - smoothstep(17.,27.,dist)) * 1.53
+	camera.look_at(base + Vector3(0, lift, 0), Vector3.UP)
 	if shake_t > 0.0:
 		shake_t -= get_process_delta_time()
 		var a: float = shake_amp * clampf(shake_t, 0.0, 1.0) * dist * 0.01
@@ -220,7 +268,10 @@ func shake(amp: float, t: float) -> void:
 ## Zoom curve: low and close shows character detail, high and far shows the battlefield.
 func pitch_for(d: float) -> float:
 	var k: float = clampf((d - DIST_MIN) / (60.0 - DIST_MIN), 0.0, 1.0)
-	return deg_to_rad(lerpf(PITCH_CLOSE, PITCH_FAR, sqrt(k)))
+	var angle := lerpf(PITCH_CLOSE, PITCH_FAR, sqrt(k))
+	if zone != null and zone.gate != null and zone.id != "earth":
+		angle = lerpf(16.,angle,smoothstep(12.,33.,d))
+	return deg_to_rad(angle)
 
 func toggle_follow(n: Node3D) -> void:
 	follow = null if follow == n or n == null else n
