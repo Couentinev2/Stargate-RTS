@@ -263,6 +263,11 @@ static func build(n: Node3D, type: String, w: float, d: float) -> bool:
 		"glider_pad": _pad(n, w, d)
 		"staff_cannon": _staff_tower(n, w, d)
 		"jaffa_camp": _rebel_camp(n, w, d)
+		"naq_mine": _naq_mine(n, w, d)
+		"goauld_mine": _goauld_mine(n, w, d)
+		"plasma_turret": _plasma_turret(n, w, d)
+		"sky_cannon": _sky_cannon(n, w, d)
+		"infirmary": _infirmary(n, w, d)
 		_: return false
 	return true
 
@@ -599,3 +604,128 @@ static func _staff_tower(n: Node3D, w: float, d: float) -> void:
 		Kit.cyl(t, 0.07, 2.0, Vector3(sx, 0.75, 1.0), BuildingVisuals._gold(), 8, 0.8, Vector3(90, 0, 0))
 		Kit.sphere(t, 0.11, Vector3(sx, 0.75, 2.0), BuildingVisuals._plasma())
 	Kit.box(t, Vector3(0.5, 0.06, 0.4), Vector3(0, 0.62, -0.75), BuildingVisuals._dark())
+
+
+# ---- graphics pass 2: the remaining frequently seen buildings
+
+## Tau'ri naquadah mine: a steel headframe over the shaft, a corrugated winding shed, a conveyor to
+## a crusher, ore skips of glowing crystal, all inside a HESCO square.
+static func _naq_mine(n: Node3D, w: float, d: float) -> void:
+	var BV := BuildingVisuals
+	Kit.box(n, Vector3(w - 0.3, 0.2, d - 0.3), Vector3(0, 0.05, 0), BV._slab())
+	var hx: float = w * 0.5 - 0.6
+	var hz: float = d * 0.5 - 0.6
+	hesco(n, Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz), 1.1)
+	hesco(n, Vector3(-hx, 0, -hz), Vector3(-hx, 0, hz * 0.2), 1.1)
+	# headframe: four raked legs, two cross braces, the sheave wheel on top
+	var hf: Vector3 = Vector3(-0.8, 0, -0.6)
+	for sx: float in [-0.9, 0.9]:
+		for sz: float in [-0.9, 0.9]:
+			Kit.box(n, Vector3(0.16, 6.4, 0.16), hf + Vector3(sx * 0.75, 3.2, sz * 0.75), BV._steel(), Vector3(sz * 4.0, 0, -sx * 4.0))
+	for hy: float in [2.2, 4.4]:
+		Kit.box(n, Vector3(1.6, 0.1, 0.1), hf + Vector3(0, hy, 0.62), BV._steel())
+		Kit.box(n, Vector3(1.6, 0.1, 0.1), hf + Vector3(0, hy, -0.62), BV._steel())
+	Kit.box(n, Vector3(1.8, 0.2, 1.8), hf + Vector3(0, 6.4, 0), BV._steel())
+	Kit.torus(n, 0.45, 0.62, hf + Vector3(0, 7.0, 0), BV._yellow(), Vector3(90, 0, 0), 20)
+	Kit.box(n, Vector3(1.4, 0.3, 1.4), hf + Vector3(0, 0.25, 0), BV._dark())
+	# winding shed and conveyor
+	quonset(n, Vector3(w * 0.5 - 1.6, 0, -0.2), 2.6, 1.1, 0.0, BV._olive())
+	Kit.box(n, Vector3(0.6, 0.15, 3.2), Vector3(0.4, 1.0, 0.9), BV._steel(), Vector3(-18, 0, 0))
+	for i: int in 3:
+		var cx: float = -1.6 + float(i) * 0.9
+		Kit.box(n, Vector3(0.7, 0.45, 0.9), Vector3(cx, 0.4, d * 0.5 - 0.9), BV._olive_dk())
+		Kit.sphere(n, 0.26, Vector3(cx, 0.72, d * 0.5 - 0.9), BV._naq(), Vector3(1.0, 0.7, 1.0))
+	prop(n, "metal_jerrycan_green", Vector3(w * 0.5 - 0.7, 0, d * 0.5 - 0.6), 30.0, 1.0)
+	prop(n, "wooden_military_crate", Vector3(-w * 0.5 + 0.9, 0, d * 0.5 - 0.8), -15.0, 0.9)
+	floodlight(n, Vector3(w * 0.5 - 0.6, 0, -d * 0.5 + 0.6), 4.2, 225.0)
+	Kit.omni(n, Vector3(-0.8, 1.2, 0.8), Color(0.3, 1.0, 0.75), 1.2, 6.0)
+	BV._flag(n, Vector3(-w * 0.5 + 0.6, 0, d * 0.5 - 0.5), 3.4, BV._blue())
+
+## Goa'uld mine: a sunken sandstone pit behind a small pylon gate, a gold derrick over it, baskets of ore.
+static func _goauld_mine(n: Node3D, w: float, d: float) -> void:
+	var BV := BuildingVisuals
+	var st: Material = BV._gstone()
+	Kit.box(n, Vector3(w - 0.2, 0.3, d - 0.2), Vector3(0, 0.1, 0), _m_sand_floor())
+	# pit rim
+	for i: int in 10:
+		var a: float = TAU * float(i) / 10.0
+		Kit.box(n, Vector3(1.0, 0.5, 0.45), Vector3(cos(a) * 1.25, 0.35, sin(a) * 1.25 - 0.3), st, Vector3(0, -rad_to_deg(a) + 90.0, 0))
+	Kit.cyl(n, 1.05, 0.12, Vector3(0, 0.3, -0.3), BV._dark(), 16)
+	Kit.sphere(n, 0.5, Vector3(0, 0.3, -0.3), BV._naq(), Vector3(1.2, 0.35, 1.2))
+	# gold derrick
+	for k: int in 3:
+		var a2: float = TAU * float(k) / 3.0 + 0.5
+		var dv: Vector3 = Vector3(cos(a2), 0, sin(a2)) * 1.3
+		Kit.cyl(n, 0.1, 4.6, dv + Vector3(0, 2.2, -0.3), BV._gold(), 6, 0.6, Vector3(dv.z * 15.0, 0, -dv.x * 15.0))
+	Kit.sphere(n, 0.32, Vector3(0, 4.4, -0.3), BV._gold())
+	Kit.cyl(n, 0.02, 3.8, Vector3(0, 2.4, -0.3), BV._dark(), 4)
+	# a small pylon gateway at the front
+	for sx: float in [-1.0, 1.0]:
+		Kit.box(n, Vector3(0.7, 2.6, 0.7), Vector3(sx * (w * 0.5 - 0.7), 1.3, d * 0.5 - 0.6), st)
+		Kit.box(n, Vector3(0.9, 0.2, 0.9), Vector3(sx * (w * 0.5 - 0.7), 2.7, d * 0.5 - 0.6), BV._gold())
+	Kit.box(n, Vector3(w - 0.6, 0.35, 0.5), Vector3(0, 2.9, d * 0.5 - 0.6), st)
+	for i2: int in 3:
+		var bp: Vector3 = Vector3(-1.4 + float(i2) * 0.6, 0, d * 0.5 - 1.5)
+		Kit.cyl(n, 0.28, 0.45, bp + Vector3(0, 0.25, 0), BV._wood(), 8, 0.8)
+		Kit.sphere(n, 0.18, bp + Vector3(0, 0.55, 0), BV._naq())
+	jar(n, Vector3(1.3, 0, d * 0.5 - 1.4), 0.8)
+	BV._brazier(n, Vector3(-w * 0.4, 0.3, -d * 0.4))
+	Kit.omni(n, Vector3(0, 1.0, 0.2), Color(0.3, 1.0, 0.75), 1.0, 5.0)
+
+## Plasma turret: a reverse-engineered staff-cannon head on a Tau'ri pedestal inside a HESCO ring.
+static func _plasma_turret(n: Node3D, w: float, d: float) -> void:
+	var BV := BuildingVisuals
+	Kit.cyl(n, 1.8, 0.25, Vector3(0, 0.1, 0), BV._slab(), 14)
+	for i: int in 8:
+		var a: float = TAU * float(i) / 8.0
+		if i == 2:
+			continue
+		var g: Node3D = _grp(n, Vector3(cos(a) * 1.55, 0, sin(a) * 1.55), -rad_to_deg(a) + 90.0)
+		Kit.box(g, Vector3(1.1, 0.9, 0.7), Vector3(0, 0.45, 0), _m_sand_fill())
+		Kit.box(g, Vector3(1.14, 0.04, 0.74), Vector3(0, 0.9, 0), _m_frame())
+	Kit.cyl(n, 0.55, 1.7, Vector3(0, 1.0, 0), BV._steel(), 10)
+	Kit.box(n, Vector3(0.6, 0.5, 0.4), Vector3(0.6, 0.4, -0.5), BV._olive())
+	var t: Node3D = _grp(n, Vector3(0, 2.0, 0), 0.0, "turret")
+	Kit.box(t, Vector3(1.3, 0.7, 1.5), Vector3(0, 0.3, 0), BV._olive_dk())
+	Kit.box(t, Vector3(1.35, 0.1, 1.0), Vector3(0, 0.7, -0.2), BV._yellow())
+	Kit.cyl(t, 0.14, 2.2, Vector3(0, 0.35, 1.3), BV._gold(), 8, 0.7, Vector3(90, 0, 0))
+	for k: int in 3:
+		Kit.torus(t, 0.15, 0.24, Vector3(0, 0.35, 0.8 + float(k) * 0.5), BV._steel(), Vector3(90, 0, 0), 14)
+	Kit.sphere(t, 0.18, Vector3(0, 0.35, 2.42), BV._plasma(), Vector3(1, 1, 1.5))
+	Kit.box(t, Vector3(0.45, 0.45, 0.6), Vector3(0.72, 0.2, -0.4), BV._dark())
+	Kit.cyl(t, 0.03, 0.9, Vector3(-0.5, 1.0, -0.5), BV._dark(), 4)
+
+## Sky cannon: a battered stone platform with stairs, gold rails, the plasma mortar on a gimbal.
+static func _sky_cannon(n: Node3D, w: float, d: float) -> void:
+	var BV := BuildingVisuals
+	var st: Material = BV._gstone()
+	Kit.pyramid(n, w, 1.6, d, Vector3(0, 0.8, 0), st, 0.7)
+	stairs(n, Vector3(0, 0, d * 0.5 + 0.2), 1.4, 1.2, 1.6, 5, st)
+	for c: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(1, 0, 1)]:
+		obelisk(n, Vector3(c.x * (w * 0.5 - 0.6), 1.6, c.z * (d * 0.5 - 0.6)), 1.8)
+	Kit.cyl(n, 0.85, 2.0, Vector3(0, 2.6, 0), BV._gdark(), 10)
+	Kit.torus(n, 0.85, 1.0, Vector3(0, 3.55, 0), BV._gold(), Vector3.ZERO, 24)
+	var t: Node3D = _grp(n, Vector3(0, 3.6, 0), 0.0, "turret")
+	Kit.sphere(t, 0.85, Vector3(0, 0.3, 0), BV._gold(), Vector3(1, 0.8, 1))
+	Kit.cyl(t, 0.26, 3.6, Vector3(0, 1.6, 0.8), BV._gold(), 8, 0.55, Vector3(-55, 0, 0))
+	for k: int in 3:
+		Kit.torus(t, 0.24, 0.36, Vector3(0, 0.9 + float(k) * 0.6, 0.35 + float(k) * 0.42), BV._gdark(), Vector3(-55, 0, 0), 14)
+	Kit.sphere(t, 0.3, Vector3(0, 3.0, 1.8), BV._plasma())
+	BV._brazier(n, Vector3(w * 0.4, 1.6, d * 0.2))
+
+## Infirmary: white quonset with red-cross panels, a triage tent, stretchers and a generator.
+static func _infirmary(n: Node3D, w: float, d: float) -> void:
+	var BV := BuildingVisuals
+	Kit.box(n, Vector3(w - 0.3, 0.2, d - 0.3), Vector3(0, 0.05, 0), BV._slab())
+	quonset(n, Vector3(-0.6, 0, -0.5), d - 1.6, 1.6, 90.0, _m_white())
+	var red: Material = Kit.mat("a_redcross", Color(0.75, 0.08, 0.08), 0.7)
+	Kit.box(n, Vector3(1.0, 0.25, 0.05), Vector3(-0.6, 2.2, d * 0.5 - 0.75), red)
+	Kit.box(n, Vector3(0.25, 1.0, 0.05), Vector3(-0.6, 2.2, d * 0.5 - 0.75), red)
+	gable_tent(n, Vector3(w * 0.5 - 1.1, 0, 0.6), 1.8, 2.6, 1.0, 0.8, _m_white(), 0.0)
+	for i: int in 2:
+		var sp: Vector3 = Vector3(w * 0.5 - 1.6 + float(i) * 0.9, 0.35, d * 0.5 - 0.6)
+		Kit.box(n, Vector3(0.55, 0.06, 1.6), sp, BV._olive_dk())
+		for sz: float in [-0.7, 0.7]:
+			Kit.box(n, Vector3(0.5, 0.35, 0.05), sp + Vector3(0, -0.17, sz), BV._dark())
+	Kit.box(n, Vector3(0.9, 0.8, 0.6), Vector3(-w * 0.5 + 0.8, 0.4, d * 0.5 - 0.6), BV._olive())
+	Kit.omni(n, Vector3(0, 2.2, d * 0.5), Color(1.0, 0.95, 0.85), 1.2, 7.0)

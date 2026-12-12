@@ -226,3 +226,10 @@ The user's design: Earth is the Stargate program, so its base resources are unli
 - **Discovery chain**: the Heliopolis ruins reveal Cimmeria, the Cimmerians reveal Heru'ur, the Goa'uld dialing logs also reveal the Nox world, and the Nox reveal Tollana. The AI never targets sanctuaries.
 - Scanned "solid" rock dressing now skips nobuild landmarks, so the walls of villages and cities don't sprout boulders.
 - The save round-trip test now counts units stepping through a gate (a loaded game puts them back by their gate), and the win/loss test wording was updated. Test `worlds`: 17 checks.
+
+## Graphics pass 2 (post-M11)
+- Camera pitch is 24-50 deg (was 30-56) and the default distance 40 (was 48), so buildings and units are seen more from the side and less like a map.
+- Colour grade: the forest and desert saturation boosts are gone (0.96 / 0.98), and the grass tint is muted. Broad low-frequency hills were added to the forest and desert heights. The slopes stay gentle enough for placement and pathing (all tests pass).
+- Units: the KayKit rigs stay (CC0; the realistic CC0 rigged alternatives found so far sit behind Google Drive folders or download gates), but the proportions are changed: head bone at 0.5 and a (0.86, 1.24, 0.86) stretch on the model root. A stretch on the root does not shear joints, unlike scaling single bones. The result reads as stylised miniatures rather than chibi toys.
+- Stargate: off-world it now stands on a three-tier dais with stairs and raked buttresses; on Earth, on a steel ramp with rails.
+- New Arch models: Naquadah Mine (headframe, winding shed, conveyor, HESCO), Goa'uld Mine (pit, pylon gate, gold derrick), Plasma Turret (HESCO ring), Sky Cannon (stepped platform, obelisks, gimbal) and Infirmary (white quonset, red cross, triage tent). Requisitions, Fabrication, the Naquadah Generator and the Area 51 buildings keep their older models with the textured materials.
