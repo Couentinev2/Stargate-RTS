@@ -934,5 +934,31 @@
       }
     ],
     "desc": "Slaves dig naquadah for Apophis: 24/36/50 per minute until the deposit runs dry."
+  },
+  "jaffa_camp": {
+    "name": "Rebel Jaffa Camp",
+    "faction": "tauri",
+    "icon": "barracks",
+    "hotkey": "J",
+    "cost": {
+      "supplies": 0,
+      "materials": 150,
+      "naquadah": 50
+    },
+    "hp": 1100,
+    "size": [
+      4,
+      4
+    ],
+    "build_time": 35,
+    "trains": [
+      "free_jaffa"
+    ],
+    "sight": 18,
+    "offworld_only": true,
+    "jaffa_world": true,
+    "requires": "jaffa_freed",
+    "requires_text": "Liberate a Goa'uld world first: destroy its palace or garrison, then build a FOB there",
+    "desc": "Jaffa of a liberated world rally to the Tau'ri here. Trains Free Jaffa. Can only be built on a liberated Jaffa world of Apophis (Chulak or P3R-636)."
   }
 }

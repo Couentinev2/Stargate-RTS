@@ -257,18 +257,13 @@ func _done() -> bool:
 
 ## The First Prime turns his staff on the guards.
 func _defect() -> void:
-	var ch: PlanetZone = w.zones["chulak"]
 	var p: Vector3 = prime.position
-	prime.alive = false
-	ch.units.erase(prime)
-	prime.queue_free()
+	hero = w.convert_unit(prime, "jaffa", "tauri")
 	prime = null
-	hero = w.spawn_unit("jaffa", "tauri", ch, p)
 	hero.tier_name = "First Prime (defected)"
 	hero.max_hp *= 4.0
 	hero.hp = hero.max_hp
 	hero.dmg *= 1.6
-	w.recompute_pop("goauld")
 	EventBus.alert.emit("The First Prime of Apophis turns his staff weapon on the guards! He fights with you now.", "discovery", "chulak", p)
 	Audio.play_ui("discovery")
 

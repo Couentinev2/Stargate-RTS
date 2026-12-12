@@ -21,6 +21,7 @@ const RIG: Dictionary = {
 	"militia": {"model": "Rogue_Hooded", "tex": "abydos", "h": 0.97, "gear": ["staff"], "fire": "2H_Ranged_Shoot", "aim": "2H_Melee_Idle", "idle": "2H_Melee_Idle"},
 	"civilian": {"model": "Rogue_Hooded", "tex": "abydos_b", "h": 0.93, "gear": [], "fire": "", "aim": "", "work": "Interact", "idle": "Idle"},
 	"jaffa": {"model": "Knight", "tex": "jaffa", "h": 1.04, "gear": ["jaffa_mark", "staff"], "fire": "2H_Ranged_Shoot", "aim": "2H_Ranged_Aiming", "idle": "2H_Melee_Idle"},
+	"free_jaffa": {"model": "Knight", "tex": "jaffa_vet", "h": 1.04, "gear": ["jaffa_mark", "staff"], "fire": "2H_Ranged_Shoot", "aim": "2H_Ranged_Aiming", "idle": "2H_Melee_Idle"},
 	"serpent": {"model": "Knight", "tex": "serpent", "h": 1.1, "gear": ["serpent_helm", "staff"], "show": ["Knight_Cape"], "fire": "2H_Ranged_Shoot", "aim": "2H_Ranged_Aiming", "idle": "2H_Melee_Idle"},
 }
 
@@ -252,7 +253,7 @@ func set_tier(tier: int) -> void:
 	var variants: Dictionary = {
 		"rifleman": ["sgc", "sgc_vet", "sgc_sf"], "engineer": ["sgc_eng", "sgc_eng", "sgc_vet"],
 		"heavy": ["sgc_heavy", "sgc_heavy_vet", "sgc_heavy_vet"], "missile": ["sgc", "sgc_vet", "sgc_sf"],
-		"slave": ["slave", "slave_b", "slave_b"], "jaffa": ["jaffa", "jaffa_vet", "jaffa_elite"],
+		"slave": ["slave", "slave_b", "slave_b"], "jaffa": ["jaffa", "jaffa_vet", "jaffa_elite"], "free_jaffa": ["jaffa_vet", "jaffa_elite", "jaffa_elite"],
 		"serpent": ["serpent", "serpent_elite", "serpent_honor"]}
 	if variants.has(_type):
 		_apply_tex(str(variants[_type][clampi(tier - 1, 0, 2)]))

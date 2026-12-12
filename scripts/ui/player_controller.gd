@@ -4,7 +4,7 @@ extends Node
 
 const FACTION: String = "tauri"
 
-const BUILD_MENU: Array = ["fob", "quarters", "supply_depot", "naq_mine", "barracks", "armory", "research_lab", "mg_nest", "plasma_turret", "requisitions", "fabrication", "infirmary", "naq_generator", "research_complex", "hangar", "shipyard", "odb"]
+const BUILD_MENU: Array = ["fob", "quarters", "supply_depot", "naq_mine", "barracks", "armory", "research_lab", "jaffa_camp", "mg_nest", "plasma_turret", "requisitions", "fabrication", "infirmary", "naq_generator", "research_complex", "hangar", "shipyard", "odb"]
 var world: World
 var cam: RtsCamera
 var selection: Array = []
@@ -821,6 +821,8 @@ func get_commands() -> Array:
 				ok = false; why = "\n(Offworld only)"
 			if bd.get("area51_only", false) and z.id != "area51":
 				ok = false; why = "\n(Area 51 only)"
+			if bd.get("jaffa_world", false) and not GameState.is_liberated(z.id):
+				ok = false; why = "\n(Only on a liberated Jaffa world)"
 			if bd.get("not_sgc", false) and z.id == "earth":
 				ok = false; why = "\n(Not inside the mountain)"
 			if z.id == "area51" and (bd.get("earth_only", false) or bd.get("command", false)):

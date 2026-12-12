@@ -95,7 +95,8 @@
       ],
       "map_radius": 44,
       "summary": "Jaffa homeworld. Heavily defended palace near the gate.",
-      "design_size": 300
+      "design_size": 300,
+      "jaffa_world": true
     },
     "tollan": {
       "bonus": {
@@ -128,7 +129,8 @@
       ],
       "map_radius": 34,
       "summary": "Ash and lava. Slaves of the Goa'uld dig naquadah ore here and ship it out through the gate.",
-      "design_size": 220
+      "design_size": 220,
+      "jaffa_world": true
     },
     "heliopolis": {
       "bonus": {

@@ -262,6 +262,7 @@ static func build(n: Node3D, type: String, w: float, d: float) -> bool:
 		"storehouse": _store(n, w, d)
 		"glider_pad": _pad(n, w, d)
 		"staff_cannon": _staff_tower(n, w, d)
+		"jaffa_camp": _rebel_camp(n, w, d)
 		_: return false
 	return true
 
@@ -516,6 +517,38 @@ static func _huts(n: Node3D, w: float, d: float) -> void:
 	jar(n, Vector3(-1.8, 0, 2.0), 0.8)
 	jar(n, Vector3(2.4, 0, -1.4), 0.9)
 	prop(n, "stone_fire_pit", Vector3(0.4, 0, 2.2), 0.0, 0.6)
+
+## Rebel Jaffa Camp: a field camp, not a temple. Canvas, a staff-weapon rack, Tau'ri crates and banners
+## in the rebels' own colours (no gold, no Apophis red).
+static func _rebel_camp(n: Node3D, w: float, d: float) -> void:
+	var rebel: Material = Kit.tmat("a_rebel_cloth", "canvas", Color(0.2, 0.36, 0.42), 1.0)
+	Kit.cyl(n, minf(w, d) * 0.48, 0.08, Vector3(0, 0.04, 0), _m_sand_floor(), 20)
+	gable_tent(n, Vector3(-1.3, 0, -1.4), 3.4, 4.2, 1.3, 1.4, BuildingVisuals._tan(), 90.0)
+	gable_tent(n, Vector3(2.2, 0, -2.0), 2.4, 2.8, 1.0, 1.1, rebel, 0.0)
+	# low dry-stone ring with a gap facing front
+	var st: Material = BuildingVisuals._gstone()
+	for i: int in 14:
+		var a: float = TAU * float(i) / 18.0 + TAU * 2.0 / 18.0
+		Kit.box(n, Vector3(1.3, 0.55, 0.5), Vector3(cos(a) * (w * 0.46), 0.27, -sin(a) * (d * 0.46)) * Vector3(1, 1, 1), st, Vector3(0, rad_to_deg(a) + 90.0, 0))
+	# staff-weapon rack
+	var rack: Node3D = _grp(n, Vector3(2.4, 0, 1.0), -20.0)
+	Kit.box(rack, Vector3(2.0, 0.1, 0.1), Vector3(0, 1.1, 0), _m_beam())
+	for sx: float in [-0.95, 0.95]:
+		Kit.cyl(rack, 0.06, 1.3, Vector3(sx, 0.65, 0), _m_beam(), 5)
+	for i2: int in 5:
+		var x: float = -0.7 + float(i2) * 0.35
+		Kit.cyl(rack, 0.035, 2.0, Vector3(x, 1.0, 0.08), BuildingVisuals._dark(), 6, 1.0, Vector3(-12, 0, 0))
+		Kit.sphere(rack, 0.08, Vector3(x, 1.98, -0.12), BuildingVisuals._gold())
+	# camp life
+	prop(n, "stone_fire_pit", Vector3(-0.2, 0, 1.6), 0.0, 0.7)
+	prop(n, "old_military_crate", Vector3(-2.6, 0, 1.4), 25.0, 0.9)
+	prop(n, "wooden_military_crate", Vector3(-2.9, 0, 2.3), -10.0, 0.8)
+	jar(n, Vector3(0.9, 0, -0.2), 0.8)
+	jar(n, Vector3(1.3, 0, 0.2), 0.7)
+	for p: Vector3 in [Vector3(-3.3, 0, 3.0), Vector3(3.3, 0, 3.0)]:
+		Kit.cyl(n, 0.07, 4.2, p + Vector3(0, 2.1, 0), _m_beam(), 6)
+		Kit.box(n, Vector3(0.9, 0.06, 0.06), p + Vector3(0, 4.0, 0), _m_beam())
+		Kit.box(n, Vector3(0.8, 1.9, 0.03), p + Vector3(0, 2.95, 0), rebel)
 
 static func _store(n: Node3D, w: float, d: float) -> void:
 	var st: Material = BuildingVisuals._gstone()

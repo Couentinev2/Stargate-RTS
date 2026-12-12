@@ -436,5 +436,37 @@
     "dps": 32,
     "free_gliders": 4,
     "desc": "A pyramid-crowned Goa'uld mothership. Bombards from orbit, rings down Jaffa and launches Death Gliders."
+  },
+  "free_jaffa": {
+    "name": "Free Jaffa",
+    "faction": "tauri",
+    "icon": "jaffa",
+    "hotkey": "J",
+    "cost": {
+      "supplies": 60,
+      "materials": 30,
+      "naquadah": 25
+    },
+    "pop": 1,
+    "train_time": 18,
+    "hp": 150,
+    "armor": "medium",
+    "damage": 14,
+    "range": 14,
+    "cooldown": 1.6,
+    "speed": 4.2,
+    "sight": 22,
+    "weapon": "staff",
+    "projectile": "bolt",
+    "splash": 0,
+    "regen": 1.5,
+    "mods": {
+      "light": 1.0,
+      "medium": 1.0,
+      "heavy": 1.0,
+      "air": 0.0,
+      "building": 1.5
+    },
+    "desc": "A Jaffa who renounced the false gods. Fights with a staff weapon and still needs a symbiote: each one costs naquadah to supply. Free Jaffa near a badly wounded enemy Jaffa may talk him into joining."
   }
 }

@@ -79,7 +79,7 @@ func _run_all() -> void:
 		["gate", t_gate], ["iris", t_iris], ["kawoosh", t_kawoosh], ["discovery", t_discovery],
 		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
 		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
-		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ships", t_ships], ["ai_fleet", t_ai_fleet], ["save", t_save], ["ux", t_ux], ["tutorial", t_tutorial], ["ai_wins", t_ai_wins],
+		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ships", t_ships], ["ai_fleet", t_ai_fleet], ["save", t_save], ["ux", t_ux], ["jaffa", t_jaffa], ["tutorial", t_tutorial], ["ai_wins", t_ai_wins],
 	]
 	var t0: int = Time.get_ticks_msec()
 	for t: Array in tests:
@@ -1557,3 +1557,53 @@ func t_tutorial() -> void:
 	Settings.iris_auto = true
 	run_until(func() -> bool: return GameState.over, 5.0)
 	check(GameState.over and GameState.victory, "closing the iris ends the episode with a victory")
+
+
+## Capturing a Goa'uld world frees its slaves and opens Jaffa recruitment; Free Jaffa talk wounded Jaffa round.
+func t_jaffa() -> void:
+	fresh(false)
+	GameState.set_age("tauri", 2)
+	var tl: PlanetZone = z("tollan")
+	check(GameState.owner_of("tollan") == "goauld", "Tollan starts as a Goa'uld outpost")
+	check(GameState.building_locked("tauri", "jaffa_camp") != "", "Rebel Jaffa Camp locked before any world is liberated")
+	var slaves: int = count("tollan", "goauld", "slave")
+	# the assault: every Goa'uld soldier and building on Tollan falls
+	for u: Unit in tl.units.duplicate():
+		if u.faction == "goauld" and u.type_id != "slave":
+			u.die(null)
+	for b: Building in tl.buildings.duplicate():
+		if b.faction == "goauld" and b.alive:
+			b.die(null)
+	run(1.0)
+	check(GameState.owner_of("tollan") != "goauld", "Tollan is no longer Goa'uld once its garrison falls")
+	var fob: Building = world.place_near("fob", "tauri", tl, tl.gate_pos + tl.gate_dir * 20.0, true)
+	world.update_ownership(tl)  # a finished construction does this; prebuilt placement doesn't
+	check(fob != null and GameState.owner_of("tollan") == "tauri", "a FOB claims Tollan")
+	check(GameState.is_liberated("tollan") and GameState.flags.has("jaffa_freed"), "Tollan is liberated")
+	check(count("tollan", "goauld", "slave") == 0 and count("tollan", "tauri", "militia") >= slaves and slaves > 0, "its %d slaves are freed and join as militia" % slaves)
+	check(GameState.building_locked("tauri", "jaffa_camp") == "", "Rebel Jaffa Camp unlocked")
+	var cdef: Dictionary = DataDB.buildings["jaffa_camp"]
+	check(z("abydos").can_place(cdef, z("abydos").cell_of(z("abydos").gate_pos + Vector3(30, 0, 30)), "tauri").begins_with("Only on a liberated"), "the camp can't go on a world with no Jaffa")
+	var camp: Building = world.place_building("jaffa_camp", "tauri", tl, world.find_site("jaffa_camp", "tauri", tl, tl.gate_pos + tl.gate_dir * 34.0, true), true)
+	check(camp != null and camp.type_id == "jaffa_camp", "a Rebel Jaffa Camp stands on Tollan")
+	var naq0: float = GameState.res("tauri", "naquadah")
+	check(camp.queue_unit("free_jaffa") == "", "the camp trains Free Jaffa")
+	check(is_equal_approx(naq0 - GameState.res("tauri", "naquadah"), 25.0), "each Free Jaffa costs 25 naquadah (symbiote supply)")
+	var got: bool = run_until(func() -> bool: return count("tollan", "tauri", "free_jaffa") >= 1, 40.0)
+	check(got, "a Free Jaffa is trained")
+	# persuasion
+	var fj: Unit = null
+	for u2: Unit in tl.units:
+		if u2.type_id == "free_jaffa":
+			fj = u2
+	fj.stance = Unit.STANCE_HOLD_FIRE
+	var p: Vector3 = fj.position + Vector3(4, 0, 0)
+	var hurt: Unit = spawn("jaffa", "goauld", "tollan", p)
+	hurt.stance = Unit.STANCE_HOLD_FIRE
+	hurt.hp = hurt.max_hp * 0.2
+	var fit: Unit = spawn("jaffa", "goauld", "tollan", p + Vector3(0, 0, 3))
+	fit.stance = Unit.STANCE_HOLD_FIRE
+	var won: bool = run_until(func() -> bool: return not hurt.alive, 40.0)
+	check(won and count("tollan", "tauri", "free_jaffa") >= 2, "a badly wounded Jaffa next to a Free Jaffa joins the rebellion")
+	check(fit.alive and fit.faction == "goauld", "a healthy Jaffa keeps his loyalty")
+	check(GameState.flags.has("first_persuaded"), "the first defection is announced")

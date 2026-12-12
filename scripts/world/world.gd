@@ -36,6 +36,9 @@ var _attack_alert_t: Dictionary = {}
 var _iris_alert_t: float = -100.0
 var abydos_raid_seen: bool = false
 var abydos_raid_clear_t: float = 0.0
+const PERSUADE_HP: float = 0.35     # enemy Jaffa below this share of health can be talked round
+const PERSUADE_RANGE: float = 9.0
+const PERSUADE_CHANCE: float = 0.2  # per second, per wounded Jaffa in range of a Free Jaffa
 var orbital: Orbital = null
 var weather: Weather = null
 var load_data: Dictionary = {}   # set before add_child to rebuild a saved game
@@ -307,6 +310,7 @@ func _second() -> void:
 	else:
 		loss_timer = 0.0
 	_check_alliance()
+	_persuade()
 
 func _check_pois() -> void:
 	var ab: PlanetZone = zones["abydos"]
@@ -341,6 +345,66 @@ func _check_alliance() -> void:
 		abydos_raid_clear_t += 1.0
 		if abydos_raid_clear_t >= 8.0:
 			ally_abydos("You drove Apophis's raiders from Abydos.")
+
+## The Tau'ri took a world from the Goa'uld: its slaves are freed (they join as militia), and on a
+## Jaffa world the Jaffa may now rally to a Rebel Jaffa Camp.
+func liberate(z: PlanetZone) -> void:
+	if GameState.flags.has("freed_" + z.id):
+		return
+	GameState.flags["freed_" + z.id] = true
+	var freed: int = 0
+	for u: Unit in z.units.duplicate():
+		if u.alive and u.faction == "goauld" and u.type_id == "slave":
+			var m: Unit = convert_unit(u, "militia", "tauri")
+			m.tier_name = "Freed slave"
+			freed += 1
+	var pname: String = str(DataDB.planets[z.id]["name"])
+	var msg: String = "%s is liberated!" % pname
+	if freed > 0:
+		msg += " %d slaves are freed and take up arms with you." % freed
+	if bool(DataDB.planets[z.id].get("jaffa_world", false)):
+		GameState.flags["jaffa_freed"] = true
+		msg += " Its Jaffa may now join you: build a Rebel Jaffa Camp here (Engineers, J)."
+	EventBus.alert.emit(msg, "discovery", z.id, z.gate_pos)
+	Audio.play_ui("discovery")
+
+## Swap a unit for another type / faction in place (defection, freed slaves). Keeps its health ratio.
+func convert_unit(u: Unit, type: String, faction: String) -> Unit:
+	var z: PlanetZone = u.zone
+	var p: Vector3 = u.position
+	var ratio: float = clampf(u.hp / maxf(1.0, u.max_hp), 0.2, 1.0)
+	u.alive = false
+	u.set_selected(false)
+	z.units.erase(u)
+	u.queue_free()
+	var n: Unit = spawn_unit(type, faction, z, Vector3(p.x, 0, p.z))
+	n.hp = n.max_hp * ratio
+	recompute_pop("tauri")
+	recompute_pop("goauld")
+	return n
+
+## Free Jaffa (and the First Prime) talk badly wounded enemy Jaffa into joining: lore's "the gods are false".
+func _persuade() -> void:
+	for z: PlanetZone in zone_list:
+		var talkers: Array = []
+		for u: Unit in z.units:
+			if u.alive and u.faction == "tauri" and (u.type_id == "jaffa" or u.type_id == "free_jaffa"):
+				talkers.append(u)
+		if talkers.is_empty():
+			continue
+		for e: Unit in z.units.duplicate():
+			if not e.alive or e.faction != "goauld" or e.type_id != "jaffa" or e.hp > e.max_hp * PERSUADE_HP:
+				continue
+			for t: Unit in talkers:
+				if t.flat_dist(e.position) <= PERSUADE_RANGE:
+					if randf() < PERSUADE_CHANCE:
+						var n: Unit = convert_unit(e, "free_jaffa", "tauri")
+						n.order_stop()
+						GameState.factions["tauri"]["stats"]["recruited"] = int(GameState.factions["tauri"]["stats"].get("recruited", 0)) + 1
+						if not GameState.flags.has("first_persuaded"):
+							GameState.flags["first_persuaded"] = true
+							EventBus.alert.emit("A wounded Jaffa lowers his staff: \"Apophis did not save me.\" He joins the Free Jaffa.", "discovery", z.id, n.position)
+					break
 
 func ally_abydos(why: String) -> void:
 	if GameState.flags.has("abydos_allied"):
@@ -528,10 +592,14 @@ func update_ownership(z: PlanetZone, silent: bool = false) -> void:
 		o = "goauld"
 	elif z.id == "abydos":
 		o = "neutral"
+	if o == "goauld" or o == "contested":
+		GameState.flags["held_" + z.id] = true   # remembered so retaking it later counts as a liberation
 	var old: String = GameState.owner_of(z.id)
 	if old == o:
 		return
 	GameState.set_planet_owner(z.id, o)
+	if (o == "tauri" or o == "allied") and GameState.flags.has("held_" + z.id) and not silent:
+		liberate(z)
 	if silent or z.id == "earth":
 		return
 	var pname: String = str(DataDB.planets[z.id]["name"])

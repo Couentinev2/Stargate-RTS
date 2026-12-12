@@ -10,7 +10,7 @@ const DIFF: Array = [
 	{"name": "Normal", "ages": [10.5, 22.0, 39.0], "first_raid": 360.0, "decide": 1.0, "raid_gap": 170.0, "retreat": 0.6, "counter": true, "slaves": 11, "army_cap": 55, "pad_t": 300.0, "expand_t": 1200.0, "expand_gap": 360.0, "guard": 4, "two_fronts": false, "earth_gap": 480.0},
 	{"name": "Hard", "ages": [8.0, 19.0, 36.0], "first_raid": 240.0, "decide": 0.5, "raid_gap": 120.0, "retreat": 0.6, "counter": true, "slaves": 14, "army_cap": 90, "pad_t": 200.0, "expand_t": 540.0, "expand_gap": 300.0, "guard": 5, "two_fronts": true, "earth_gap": 360.0},
 ]
-const VALUE: Dictionary = {"engineer": 0.2, "rifleman": 1.0, "heavy": 1.8, "missile": 1.2, "militia": 0.6, "malp": 0.0,
+const VALUE: Dictionary = {"engineer": 0.2, "rifleman": 1.0, "heavy": 1.8, "missile": 1.2, "militia": 0.6, "free_jaffa": 1.4, "malp": 0.0,
 	"slave": 0.0, "jaffa": 1.3, "serpent": 2.4, "glider": 3.0, "mg_nest": 3.0, "staff_cannon": 3.0}
 
 var world: World

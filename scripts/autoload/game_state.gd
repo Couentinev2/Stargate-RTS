@@ -342,6 +342,10 @@ func train_mult(faction: String, type: String) -> float:
 		m /= 1.0 + world.logistics(faction, "train")
 	return m
 
+## A Jaffa world the Tau'ri took from the Goa'uld (see World.liberate).
+func is_liberated(planet: String) -> bool:
+	return flags.has("freed_" + planet) and DataDB.planets.has(planet) and bool(DataDB.planets[planet].get("jaffa_world", false))
+
 func stage(planet: String) -> int:
 	return int(planets[planet]["stage"])
 

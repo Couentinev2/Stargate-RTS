@@ -7,7 +7,7 @@ const HEIGHTS: Dictionary = {
 	"research_lab": 5.5, "mg_nest": 2.4, "palace": 17.0, "garrison": 5.6, "slave_quarters": 4.0, "storehouse": 4.0,
 	"slave_fields": 1.6, "training_grounds": 5.0, "glider_pad": 4.5, "staff_cannon": 5.0, "nagada_gate": 1.0,
 	"plasma_turret": 3.6, "requisitions": 4.0, "fabrication": 4.6, "infirmary": 4.0, "naq_generator": 5.0,
-	"naq_mine": 7.5, "goauld_mine": 4.5,
+	"naq_mine": 7.5, "goauld_mine": 4.5, "jaffa_camp": 4.2,
 }
 
 static func height_of(type: String) -> float:

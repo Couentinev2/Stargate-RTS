@@ -228,6 +228,8 @@ func can_place_sized(bdef: Dictionary, cell: Vector2i, faction: String, sz: Vect
 		return "Can only be built offworld"
 	if bdef.get("area51_only", false) and id != "area51":
 		return "Can only be built at Area 51"
+	if bdef.get("jaffa_world", false) and not GameState.is_liberated(id):
+		return "Only on a liberated Jaffa world"
 	if bdef.get("not_sgc", false) and id == "earth":
 		return "Cannot be built inside the mountain"
 	var hmin: float = 1e9

@@ -17,6 +17,7 @@ static func current(w: World, n: int = 4) -> Array:
 	if w.tutorial != null:
 		return w.tutorial.lines()
 	var ab: String = "abydos"
+	var age: int = GameState.age("tauri")
 	# defence first
 	for s: Dictionary in w.orbital.ships:
 		if str(s["faction"]) == "goauld" and str(s["state"]) == "orbit" and str(s["loc"]) == "earth":
@@ -32,8 +33,12 @@ static func current(w: World, n: int = 4) -> Array:
 	# naquadah: Earth has none
 	if GameState.stage(ab) >= GameState.STAGE_SCOUTED and w.count_buildings("tauri", "naq_mine") == 0:
 		out.append("Earth has no naquadah: build a Naquadah Mine (Engineers, K) next to the crystals on another world, and guard it.")
+	# Jaffa: take a Goa'uld world, then recruit
+	if age >= 2 and not GameState.flags.has("jaffa_freed") and GameState.stage("tollan") >= GameState.STAGE_KNOWN and GameState.owner_of("tollan") == "goauld":
+		out.append("Free the Jaffa: take %s from Apophis (destroy his garrison, then build a FOB there)." % str(DataDB.planets["tollan"]["name"]))
+	elif GameState.flags.has("jaffa_freed") and w.count_buildings("tauri", "jaffa_camp") == 0:
+		out.append("Jaffa will join you: build a Rebel Jaffa Camp on a liberated Jaffa world, and use Free Jaffa to talk wounded Jaffa into defecting.")
 	# next age
-	var age: int = GameState.age("tauri")
 	if age < GameState.MAX_AGE:
 		var todo: Array = []
 		for r: Dictionary in GameState.next_age_reqs("tauri"):

@@ -1032,7 +1032,9 @@ func _gallery() -> void:
 	w.enable_ai = false
 	await _wait(10)
 	var sets: Array = [["abydos", "tauri", ["fob", "barracks", "quarters", "supply_depot", "armory", "research_lab", "mg_nest", "naq_mine", "plasma_turret"]],
-		["chulak", "goauld", ["garrison", "training_grounds", "slave_quarters", "storehouse", "glider_pad", "staff_cannon", "goauld_mine", "sky_cannon"]]]
+		["chulak", "goauld", ["garrison", "training_grounds", "slave_quarters", "storehouse", "glider_pad", "staff_cannon", "goauld_mine", "sky_cannon"]],
+		["tollan", "tauri", ["jaffa_camp", "fob", "barracks"]]]
+	GameState.flags["freed_tollan"] = true
 	for st: Array in sets:
 		var z: PlanetZone = w.zones[st[0]]
 		z.reveal_all = true
