@@ -4,7 +4,7 @@ An open-source, unofficial fan-made real-time strategy game set in the Stargate 
 
 You run Stargate Command: gather resources under the mountain, dial other worlds, build forward bases, ally with Abydos and break the Goa'uld stronghold on Chulak before they break you.
 
-**Gameplay video (2 min):** [docs/media/gameplay.mp4](docs/media/gameplay.mp4): building the SGC, the four ages, dialing the gate, a forward base on Abydos, battles, ships in orbit.
+**Gameplay video (2 min 17 s):** [docs/media/gameplay.mp4](docs/media/gameplay.mp4): building the SGC, the four ages, dialing the gate, a forward base on Abydos, battles, ships in orbit, a Rebel Jaffa camp, and the new worlds (Thor's Hammer on Cimmeria, the Nox, Tollana, Heru'ur's fortress).
 
 ![SGC at Age IV](qa/showcase/03_sgc_age4.jpg)
 ![Battle on Abydos](qa/showcase/09_battle_abydos.jpg)

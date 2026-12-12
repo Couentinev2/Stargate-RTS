@@ -830,9 +830,9 @@ func _video() -> void:
 	w.hud.objectives.modulate.a = 0.0   # keep the frame clean for the video
 	for z: PlanetZone in w.zone_list:
 		z.reveal_all = true
-	for id: String in ["abydos", "chulak", "tollan", "heliopolis"]:
+	for id: String in ["abydos", "chulak", "tollan", "heliopolis", "cimmeria", "nox", "tollana", "heruur"]:
 		GameState.discover(id, GameState.STAGE_EXPLORED)
-	GameState.factions["tauri"]["res"] = {"supplies": 4000.0, "materials": 3500.0, "naquadah": 1200.0}
+	GameState.factions["tauri"]["res"] = {"supplies": GameState.INF_AMOUNT, "materials": GameState.INF_AMOUNT, "naquadah": 1200.0}
 	var e: PlanetZone = w.zones["earth"]
 	var sgc: Building = e.command_building("tauri")
 	# 2. build a base under the mountain
@@ -966,13 +966,30 @@ func _video() -> void:
 	w.set_active_zone("area51")
 	_cam(Vector3(-20, 0, 0), 100.0, -10.0)
 	await _glide(a51.poi["yard"] + Vector3(-10, 0, 0), 55.0, 30.0, 5.0)
-	# 11. other worlds and their weather
-	for spec3: Array in [["heliopolis", 0.0], ["tollan", 40.0]]:
+	# 11. Free Jaffa: a Rebel camp on a liberated world
+	var tl: PlanetZone = w.zones["tollan"]
+	GameState.flags["freed_tollan"] = true
+	var camp: Building = w.place_near("jaffa_camp", "tauri", tl, tl.gate_pos + tl.gate_dir * 30.0, true)
+	if camp != null:
+		for i5: int in 6:
+			w.spawn_unit("free_jaffa", "tauri", tl, camp.position + Vector3(-5.0 + float(i5) * 2.0, 0, 6.0))
+		w.set_active_zone("tollan")
+		_cam(camp.position + Vector3(0, 0, 4), 30.0, -20.0)
+		await _glide(camp.position + Vector3(0, 0, 3), 24.0, 15.0, 4.0)
+	# 12. new worlds: Thor's Hammer, the Nox, the Tollan, Heru'ur
+	var cz: PlanetZone = w.zones["cimmeria"]
+	w.set_active_zone("cimmeria")
+	_cam(cz.poi["village"], 44.0, 30.0)
+	await _glide(cz.poi["hammer"] + Vector3(0, 0, 6), 30.0, 160.0, 4.0)
+	for i6: int in 3:
+		w.spawn_unit("jaffa", "goauld", cz, cz.poi["hammer"] + Vector3(-3.0 + float(i6) * 3.0, 0, 12.0))
+	await _secs(2.5)
+	for spec3: Array in [["nox", "grove", 46.0, 20.0], ["tollana", "city", 64.0, 25.0], ["heruur", "fortress", 50.0, 10.0]]:
 		var zz: PlanetZone = w.zones[str(spec3[0])]
 		w.set_active_zone(zz.id)
-		_cam(zz.gate_pos + Vector3(0, 0, 26), 52.0, float(spec3[1]))
-		await _glide(zz.gate_pos + Vector3(0, 0, 18), 40.0, float(spec3[1]) + 25.0, 4.0)
-	# 12. screens
+		_cam(zz.poi[str(spec3[1])] + Vector3(0, 0, 14), float(spec3[2]) + 10.0, float(spec3[3]) - 20.0)
+		await _glide(zz.poi[str(spec3[1])] + Vector3(0, 0, 8), float(spec3[2]), float(spec3[3]) + 10.0, 3.6)
+	# 13. screens
 	w.set_active_zone("earth")
 	_cam(sgc.position + Vector3(0, 0, 8), 34.0, 25.0)
 	w.hud.toggle_screen("tech")
@@ -981,7 +998,7 @@ func _video() -> void:
 	w.hud.toggle_galaxy()
 	await _secs(3.0)
 	w.hud.toggle_galaxy()
-	# 13. victory
+	# 14. victory
 	GameState.end_game(true, "The Palace of Apophis lies in ruins and his garrisons are broken.")
 	await _secs(4.5)
 
