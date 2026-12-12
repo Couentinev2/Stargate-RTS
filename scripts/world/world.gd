@@ -36,6 +36,8 @@ var _attack_alert_t: Dictionary = {}
 var _iris_alert_t: float = -100.0
 var abydos_raid_seen: bool = false
 var abydos_raid_clear_t: float = 0.0
+const HAMMER_RANGE: float = 60.0   # Thor's Hammer covers the gate valley of Cimmeria
+const NOX_HEAL: float = 12.0       # hp per second for Tau'ri on the Nox world
 const PERSUADE_HP: float = 0.35     # enemy Jaffa below this share of health can be talked round
 const PERSUADE_RANGE: float = 9.0
 const PERSUADE_CHANCE: float = 0.2  # per second, per wounded Jaffa in range of a Free Jaffa
@@ -160,6 +162,20 @@ func _spawn_start() -> void:
 	for i: int in 6:
 		spawn_unit("jaffa", "goauld", tl, tl.poi["outpost"] + Vector3(-8.0 + float(i) * 2.5, 0, -12.0))
 	spawn_unit("serpent", "goauld", tl, tl.poi["outpost"] + Vector3(0, 0, -14.0))
+	# Heru'ur's domain: a rival System Lord's fortress, held for the Goa'uld side
+	if zones.has("heruur"):
+		var hz: PlanetZone = zones["heruur"]
+		place_near("garrison", "goauld", hz, hz.poi["fortress"], true)
+		place_near("slave_quarters", "goauld", hz, hz.poi["base1"], true)
+		place_near("storehouse", "goauld", hz, hz.poi["base2"], true)
+		place_near("goauld_mine", "goauld", hz, hz.poi["naq1"] + Vector3(10, 0, 4), true)
+		place_near("staff_cannon", "goauld", hz, hz.gate_pos + Vector3(-16, 0, -12), true)
+		place_near("staff_cannon", "goauld", hz, hz.gate_pos + Vector3(16, 0, -12), true)
+		for i: int in 4:
+			spawn_unit("slave", "goauld", hz, hz.poi["base1"] + Vector3(-4.0 + float(i) * 2.5, 0, 10.0))
+		for i: int in 8:
+			var hg: Unit = spawn_unit("horus_guard", "goauld", hz, hz.poi["fortress"] + Vector3(-9.0 + float(i) * 2.6, 0, 18.0))
+			hg.stance = Unit.STANCE_DEFENSIVE
 
 func spawn_unit(type: String, faction: String, z: PlanetZone, p: Vector3) -> Unit:
 	var u: Unit = Unit.new()
@@ -299,7 +315,7 @@ func _second() -> void:
 	# loss by Senator Kinsey: Goa'uld hold every offworld planet
 	var all_g: bool = true
 	for id: String in zones:
-		if id != "earth" and not GameState.is_sub(id) and GameState.owner_of(id) != "goauld":
+		if id != "earth" and not GameState.is_sub(id) and not GameState.is_sanctuary(id) and not bool(DataDB.planets[id].get("no_kinsey", false)) and GameState.owner_of(id) != "goauld":
 			all_g = false
 	if all_g:
 		loss_timer += 1.0
@@ -311,6 +327,7 @@ func _second() -> void:
 		loss_timer = 0.0
 	_check_alliance()
 	_persuade()
+	_world_powers()
 
 func _check_pois() -> void:
 	var ab: PlanetZone = zones["abydos"]
@@ -327,6 +344,7 @@ func _check_pois() -> void:
 			if u.faction == "tauri" and not u.probe:
 				GameState.flags["ruins"] = true
 				GameState.add_res("tauri", "naquadah", 200.0, false, "Heliopolis salvage")
+				GameState.discover("cimmeria", GameState.STAGE_KNOWN, "The meeting hall lists a world under Asgard protection.")
 				EventBus.alert.emit("The meeting hall of the four races! Salvaged +200 Naquadah from the ruins.", "discovery", "heliopolis", he.poi["ruins"])
 				Audio.play_ui("discovery")
 				break
@@ -525,6 +543,42 @@ func on_unit_arrived(u: Unit, z: PlanetZone, _src: String) -> void:
 			z.add_temp_reveal(z.gate_pos, 30.0, 60.0)
 		else:
 			GameState.discover(z.id, GameState.STAGE_EXPLORED)
+			_first_contact(z)
+
+## First Tau'ri boots on the new worlds: each one points to the next.
+func _first_contact(z: PlanetZone) -> void:
+	if GameState.flags.has("visited_" + z.id):
+		return
+	GameState.flags["visited_" + z.id] = true
+	match z.id:
+		"cimmeria":
+			EventBus.alert.emit("Cimmeria: the villagers call the stone arch Thor's Hammer. No Goa'uld soldier can stand near this gate. They fear Heru'ur, whose world they name.", "discovery", z.id, z.poi["hammer"])
+			GameState.discover("heruur", GameState.STAGE_KNOWN, "The Cimmerians gave us Heru'ur's address.")
+		"nox":
+			EventBus.alert.emit("The Nox world: weapons do nothing here and our wounded heal. The Nox tell us where the Tollan made their new home.", "discovery", z.id, z.poi["grove"])
+			GameState.discover("tollana", GameState.STAGE_KNOWN, "The Nox shared an address.")
+		"tollana":
+			GameState.flags["tollan_contact"] = true
+			EventBus.alert.emit("The Tollan Curia receives us. They will share no weapons, but their scientists will help ours: research 20% faster.", "discovery", z.id, z.poi["city"])
+	Audio.play_ui("discovery")
+
+## Thor's Hammer on Cimmeria and the Nox's healing.
+func _world_powers() -> void:
+	if zones.has("cimmeria"):
+		var cz: PlanetZone = zones["cimmeria"]
+		var hp: Vector3 = cz.poi["hammer"]
+		for u: Unit in cz.units.duplicate():
+			if u.alive and u.faction == "goauld" and not u.flying and u.flat_dist(hp) <= HAMMER_RANGE:
+				FX.spark(cz, u.position + Vector3(0, 1.2, 0), Color(0.6, 0.85, 1.0), 2.4)
+				u.die(null)
+				if not GameState.flags.has("hammer_seen"):
+					GameState.flags["hammer_seen"] = true
+					EventBus.alert.emit("Thor's Hammer! A beam of light takes the Goa'uld soldiers away.", "discovery", "cimmeria", hp)
+	for id: String in zones:
+		if GameState.is_pacifist(id):
+			for u2: Unit in (zones[id] as PlanetZone).units:
+				if u2.alive and u2.faction == "tauri" and u2.hp < u2.max_hp:
+					u2.hp = minf(u2.max_hp, u2.hp + NOX_HEAL)
 
 func threat_text(z: PlanetZone) -> String:
 	var mil: int = z.count_units("goauld", true)
@@ -618,7 +672,8 @@ func _check_victory(b: Building) -> void:
 		return
 	if b.faction == "goauld" and b.def.get("command", false):
 		for z: PlanetZone in zone_list:
-			if z.command_building("goauld") != null:
+			# Heru'ur is a rival System Lord: taking his domain is optional
+			if z.command_building("goauld") != null and not bool(z.def.get("rival", false)):
 				return
 		GameState.end_game(true, "The Palace of Apophis lies in ruins and his garrisons are broken.")
 

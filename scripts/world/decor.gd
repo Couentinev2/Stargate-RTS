@@ -455,7 +455,8 @@ static func scatter_scans(z: PlanetZone, ctx: Dictionary, biome: String) -> void
 			var i: int = c.y * z.n + c.x
 			match where:
 				"solid":
-					if z.solid[i] == 0:
+					# nobuild marks landmarks (villages, cities): their blocked cells are walls, not rock
+					if z.solid[i] == 0 or z.nobuild[i] != 0:
 						continue
 				"edge":
 					if z.solid[i] != 0 or z.nobuild[i] != 0 or not _near_solid(z, c, 3):

@@ -79,7 +79,7 @@ func _run_all() -> void:
 		["gate", t_gate], ["iris", t_iris], ["kawoosh", t_kawoosh], ["discovery", t_discovery],
 		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
 		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
-		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ships", t_ships], ["ai_fleet", t_ai_fleet], ["save", t_save], ["ux", t_ux], ["jaffa", t_jaffa], ["tutorial", t_tutorial], ["ai_wins", t_ai_wins],
+		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ships", t_ships], ["ai_fleet", t_ai_fleet], ["save", t_save], ["ux", t_ux], ["worlds", t_worlds], ["jaffa", t_jaffa], ["tutorial", t_tutorial], ["ai_wins", t_ai_wins],
 	]
 	var t0: int = Time.get_ticks_msec()
 	for t: Array in tests:
@@ -1130,7 +1130,7 @@ func t_winloss() -> void:
 	run(World.KINSEY_TIME - 10.0)
 	check(not GameState.over, "Kinsey countdown has not expired 10 s early")
 	run(15.0)
-	check(GameState.over and not GameState.victory, "Goa'uld holding all four worlds for 5 minutes is defeat")
+	check(GameState.over and not GameState.victory, "Goa'uld holding every contested world for 5 minutes is defeat")
 
 # ------------------------------------------------------------------ AI
 
@@ -1329,9 +1329,12 @@ func _fingerprint() -> Dictionary:
 		var ut: Dictionary = {}
 		var hp: float = 0.0
 		var xp: float = 0.0
+		var stepping: int = 0   # mid-wormhole units: a loaded game puts them back by their gate
 		for c: Node in zz.ent_root.get_children():
 			if c is Unit and (c as Unit).alive:
 				var u: Unit = c
+				if u.in_transit and u.zone == zz and not zz.units.has(u):
+					stepping += 1
 				var k: String = u.faction + ":" + u.type_id
 				ut[k] = int(ut.get(k, 0)) + 1
 				hp += u.hp
@@ -1352,7 +1355,7 @@ func _fingerprint() -> Dictionary:
 		for a: Artifact in zz.artifacts:
 			if is_instance_valid(a) and a.alive:
 				arts += 1
-		fp[zz.id] = [ut, roundi(hp), roundi(xp), bt, roundi(bhp), q, roundi(rs), zz.resources.size(), arts, zz.units.size()]
+		fp[zz.id] = [ut, roundi(hp), roundi(xp), bt, roundi(bhp), q, roundi(rs), zz.resources.size(), arts, zz.units.size() + stepping]
 	fp["ships"] = world.orbital.ships.size()
 	fp["transits"] = world.transits.size()
 	fp["ai"] = [world.ai.raids_done, world.ai.assaults_done, world.ai.squads.size(), snappedf(world.ai.next_raid_t, 0.1), world.ai.goal]
@@ -1607,3 +1610,49 @@ func t_jaffa() -> void:
 	check(won and count("tollan", "tauri", "free_jaffa") >= 2, "a badly wounded Jaffa next to a Free Jaffa joins the rebellion")
 	check(fit.alive and fit.faction == "goauld", "a healthy Jaffa keeps his loyalty")
 	check(GameState.flags.has("first_persuaded"), "the first defection is announced")
+
+
+## Cimmeria (Thor's Hammer), the Nox world (no fighting, healing), Tollana (contact bonus), Heru'ur's domain.
+func t_worlds() -> void:
+	fresh(false)
+	for id: String in ["cimmeria", "nox", "tollana", "heruur"]:
+		check(world.zones.has(id) and z(id).gate != null, "%s exists with a Stargate" % id)
+	check(GameState.owner_of("heruur") == "goauld" and count("heruur", "goauld", "horus_guard") == 8, "Heru'ur holds his domain with 8 Horus Guards")
+	# discovery chain: Heliopolis ruins -> Cimmeria -> Heru'ur; dialing logs -> Nox -> Tollana
+	var he: PlanetZone = z("heliopolis")
+	spawn("rifleman", "tauri", "heliopolis", he.poi["ruins"] + Vector3(4, 0, 4))
+	run(1.0)
+	check(GameState.stage("cimmeria") >= GameState.STAGE_KNOWN, "the Heliopolis ruins give Cimmeria's address")
+	var cz: PlanetZone = z("cimmeria")
+	var scout: Unit = spawn("rifleman", "tauri", "cimmeria", cz.gate_pos + cz.gate_dir * 6.0)
+	world.on_unit_arrived(scout, cz, "earth")
+	check(GameState.stage("heruur") >= GameState.STAGE_KNOWN, "the Cimmerians give Heru'ur's address")
+	# Thor's Hammer
+	var j: Unit = spawn("jaffa", "goauld", "cimmeria", cz.gate_pos + cz.gate_dir * 10.0)
+	run(2.0)
+	check(not j.alive, "Thor's Hammer beams a Jaffa away near the Cimmerian gate")
+	check(scout.alive, "the hammer spares the Tau'ri")
+	check(GameState.building_locked("tauri", "fob") == "" and cz.can_place(DataDB.buildings["fob"], cz.cell_of(cz.poi["fob"]), "tauri") != "Its people will not allow any base here", "the Tau'ri may build on Cimmeria")
+	# the Nox
+	var nz: PlanetZone = z("nox")
+	var r: Unit = spawn("rifleman", "tauri", "nox", nz.gate_pos + nz.gate_dir * 8.0)
+	var e: Unit = spawn("jaffa", "goauld", "nox", nz.gate_pos + nz.gate_dir * 12.0)
+	r.hp = r.max_hp * 0.4
+	world.on_unit_arrived(r, nz, "earth")
+	check(GameState.stage("tollana") >= GameState.STAGE_KNOWN, "the Nox give the Tollan's address")
+	var e_hp: float = e.hp
+	run(10.0)
+	check(r.alive and e.alive and is_equal_approx(e.hp, e_hp), "no one is harmed on the Nox world")
+	check(r.hp >= r.max_hp - 0.1, "wounded Tau'ri heal on the Nox world")
+	check(nz.can_place(DataDB.buildings["fob"], nz.cell_of(nz.poi["fob"]), "tauri") == "Its people will not allow any base here", "the Nox allow no base")
+	# Tollana
+	var tz: PlanetZone = z("tollana")
+	var rs0: float = GameState.research_speed("tauri")
+	var v: Unit = spawn("rifleman", "tauri", "tollana", tz.gate_pos + tz.gate_dir * 8.0)
+	world.on_unit_arrived(v, tz, "earth")
+	check(is_equal_approx(GameState.research_speed("tauri"), rs0 + 0.2), "contact with the Tollan speeds research by 20%")
+	check(tz.can_place(DataDB.buildings["fob"], tz.cell_of(tz.poi["fob"]), "tauri") != "", "Tollana allows no foreign base")
+	# Heru'ur is optional: Apophis falling is still victory
+	(z("tollan").command_building("goauld") as Building).take_damage(9999999.0, null)
+	(z("chulak").command_building("goauld") as Building).take_damage(9999999.0, null)
+	check(GameState.over and GameState.victory, "victory over Apophis does not need Heru'ur's fortress")

@@ -216,3 +216,13 @@ The user's design: Earth is the Stargate program, so its base resources are unli
 - **Persuasion**: once a second, every Goa'uld Jaffa under 35% health within 9 m of a Free Jaffa (or the tutorial's First Prime) has a 20% chance to defect, becoming a Free Jaffa with the same health ratio. Healthy Jaffa never defect: proof that the gods are false has to come from losing.
 - `World.convert_unit` swaps a unit in place (type, faction, health ratio). It is shared by liberation, persuasion and the tutorial defection.
 - Test `jaffa` (15 checks) covers capture, liberation, freed slaves, the camp rules, training cost and persuasion.
+
+## Four more worlds: Cimmeria, the Nox, Tollana, Heru'ur (post-M11, user request)
+- Each new world sits on an existing terrain biome, which handles heights, splat, weather and scanned props: Cimmeria on `storm` (northern coast), the Nox world and Tollana on `forest`, Heru'ur's domain on `desert`. A `layout` key in planets.json sends layout and populate to `NewWorlds` (`scripts/world/new_worlds.gd`), which also holds their landmarks: Thor's Hammer arch, Norse longhouses, Nox giant trees, the Tollan city and hawk statues. Sizes are 300-400 m to keep start-up and memory in check.
+- **Cimmeria**: Thor's Hammer beams away every Goa'uld ground unit within 60 m of the arch (once a second). Gliders and Al'kesh are not affected. The Tau'ri can build there, and it gives +15 naquadah/min when held. It is left out of the Kinsey defeat because the Goa'uld can never hold it.
+- **Nox world** (`sanctuary`, `pacifist`): `Entity.take_damage` does nothing there, no one may build, and Tau'ri units heal 12 HP/s.
+- **Tollana** (`sanctuary`): no foreign bases. First contact gives +20% research speed (`flags.tollan_contact`). Following the lore, they share no weapons.
+- **Heru'ur's domain** (`rival`, `jaffa_world`): a Goa'uld fortress (garrison, 2 staff cannons, mine) held by 8 **Horus Guards** (new elite Jaffa with a hawk helmet). Taking it liberates its Jaffa, but it is optional: victory still means Apophis's palace and his garrisons. A real second AI faction for Heru'ur would be a large refactor (two factions are assumed throughout), so for now he is a rival stronghold on the Goa'uld side.
+- **Discovery chain**: the Heliopolis ruins reveal Cimmeria, the Cimmerians reveal Heru'ur, the Goa'uld dialing logs also reveal the Nox world, and the Nox reveal Tollana. The AI never targets sanctuaries.
+- Scanned "solid" rock dressing now skips nobuild landmarks, so the walls of villages and cities don't sprout boulders.
+- The save round-trip test now counts units stepping through a gate (a loaded game puts them back by their gate), and the win/loss test wording was updated. Test `worlds`: 17 checks.

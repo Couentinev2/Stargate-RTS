@@ -59,6 +59,8 @@ func _run() -> void:
 		await _ux_test()
 	elif single == "gallery":
 		await _gallery()
+	elif single == "worlds":
+		await _worlds_shots()
 	elif single == "tutorial":
 		await _tutorial_shots()
 	elif single == "mines":
@@ -1096,3 +1098,19 @@ func _tutorial_shots() -> void:
 	_cam(tu.pen_pos, 26.0, 25.0)
 	await _wait(40)
 	await _save("tut_2_pen")
+
+
+## The post-M11 worlds: one close view per landmark.
+func _worlds_shots() -> void:
+	w = main.world
+	w.enable_ai = false
+	await _wait(10)
+	var views: Array = [["cimmeria", "village", 40.0, 30.0], ["cimmeria", "hammer", 26.0, 160.0], ["nox", "grove", 44.0, 20.0], ["tollana", "city", 60.0, 25.0], ["heruur", "fortress", 48.0, 15.0]]
+	for v: Array in views:
+		var zz: PlanetZone = w.zones[v[0]]
+		zz.reveal_all = true
+		w.set_active_zone(v[0])
+		await _wait(20)
+		_cam(zz.poi[v[1]], float(v[2]), float(v[3]))
+		await _wait(40)
+		await _save("world_%s_%s" % [v[0], v[1]])

@@ -166,6 +166,8 @@ func research_speed(faction: String) -> float:
 		m += 0.2
 	if faction == "tauri" and world != null and world.count_buildings("tauri", "research_complex", true) > 0:
 		m += 0.2
+	if faction == "tauri" and flags.has("tollan_contact"):
+		m += 0.2
 	for id: String in planets:
 		if bonus_faction(id) == faction:
 			m += float(DataDB.planets[id].get("bonus", {}).get("research_speed", 0.0))
@@ -341,6 +343,13 @@ func train_mult(faction: String, type: String) -> float:
 	if world != null and is_instance_valid(world):
 		m /= 1.0 + world.logistics(faction, "train")
 	return m
+
+## Worlds where no one may build or be attacked (Nox) / build (Tollana); the AI leaves them alone.
+func is_sanctuary(planet: String) -> bool:
+	return DataDB.planets.has(planet) and bool(DataDB.planets[planet].get("sanctuary", false))
+
+func is_pacifist(planet: String) -> bool:
+	return DataDB.planets.has(planet) and bool(DataDB.planets[planet].get("pacifist", false))
 
 ## A Jaffa world the Tau'ri took from the Goa'uld (see World.liberate).
 func is_liberated(planet: String) -> bool:

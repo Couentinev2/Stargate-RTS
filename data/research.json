@@ -11,7 +11,8 @@
     "time": 120,
     "requires": "",
     "reveals": "chulak",
-    "desc": "Sift recovered Goa'uld gate records for the address of Apophis's stronghold. Reveals Chulak."
+    "desc": "Sift recovered Goa'uld gate records for the address of Apophis's stronghold. Reveals Chulak.",
+    "reveals_also": "nox"
   },
   "translate_cartouche": {
     "name": "Translate the Cartouche",

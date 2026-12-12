@@ -53,6 +53,8 @@ func stun(_t: float) -> void:
 func take_damage(amount: float, attacker: Entity) -> void:
 	if not alive or amount <= 0.0 or not attackable:
 		return
+	if zone != null and GameState.is_pacifist(zone.id):
+		return  # the Nox let no one be harmed on their world
 	var dealt: float = minf(amount, hp)
 	hp -= amount
 	if attacker != null and is_instance_valid(attacker) and attacker.faction != faction and attacker.has_method("gain_xp"):

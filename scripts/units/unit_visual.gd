@@ -22,6 +22,7 @@ const RIG: Dictionary = {
 	"civilian": {"model": "Rogue_Hooded", "tex": "abydos_b", "h": 0.93, "gear": [], "fire": "", "aim": "", "work": "Interact", "idle": "Idle"},
 	"jaffa": {"model": "Knight", "tex": "jaffa", "h": 1.04, "gear": ["jaffa_mark", "staff"], "fire": "2H_Ranged_Shoot", "aim": "2H_Ranged_Aiming", "idle": "2H_Melee_Idle"},
 	"free_jaffa": {"model": "Knight", "tex": "jaffa_vet", "h": 1.04, "gear": ["jaffa_mark", "staff"], "fire": "2H_Ranged_Shoot", "aim": "2H_Ranged_Aiming", "idle": "2H_Melee_Idle"},
+	"horus_guard": {"model": "Knight", "tex": "jaffa_elite", "h": 1.08, "gear": ["horus_helm", "staff"], "show": ["Knight_Cape"], "fire": "2H_Ranged_Shoot", "aim": "2H_Ranged_Aiming", "idle": "2H_Melee_Idle"},
 	"serpent": {"model": "Knight", "tex": "serpent", "h": 1.1, "gear": ["serpent_helm", "staff"], "show": ["Knight_Cape"], "fire": "2H_Ranged_Shoot", "aim": "2H_Ranged_Aiming", "idle": "2H_Melee_Idle"},
 }
 
@@ -253,7 +254,7 @@ func set_tier(tier: int) -> void:
 	var variants: Dictionary = {
 		"rifleman": ["sgc", "sgc_vet", "sgc_sf"], "engineer": ["sgc_eng", "sgc_eng", "sgc_vet"],
 		"heavy": ["sgc_heavy", "sgc_heavy_vet", "sgc_heavy_vet"], "missile": ["sgc", "sgc_vet", "sgc_sf"],
-		"slave": ["slave", "slave_b", "slave_b"], "jaffa": ["jaffa", "jaffa_vet", "jaffa_elite"], "free_jaffa": ["jaffa_vet", "jaffa_elite", "jaffa_elite"],
+		"slave": ["slave", "slave_b", "slave_b"], "jaffa": ["jaffa", "jaffa_vet", "jaffa_elite"], "horus_guard": ["jaffa_elite", "jaffa_elite", "jaffa_elite"], "free_jaffa": ["jaffa_vet", "jaffa_elite", "jaffa_elite"],
 		"serpent": ["serpent", "serpent_elite", "serpent_honor"]}
 	if variants.has(_type):
 		_apply_tex(str(variants[_type][clampi(tier - 1, 0, 2)]))
@@ -302,6 +303,18 @@ func _build_gear(gear: Array) -> void:
 			"jaffa_mark":
 				var h3: Node3D = _att("head")
 				Kit.sphere(h3, 0.13, Vector3(0, 0.66, 0.5), gold, Vector3(1.0, 1.0, 0.35))
+			"horus_helm":
+				# hawk helmet: rounded crown, long hooked beak, swept-back feather plates
+				var hh: Node3D = _att("head")
+				var bronze: Material = Kit.mat("u_horus", Color(0.55, 0.42, 0.22), 0.3, 0.95)
+				Kit.sphere(hh, 0.64, Vector3(0, 0.6, -0.04), bronze, Vector3(0.92, 1.15, 1.08))
+				Kit.pyramid(hh, 0.26, 0.62, 0.22, Vector3(0, 0.92, 0.72), gold, 0.0)
+				Kit.box(hh, Vector3(0.2, 0.12, 0.3), Vector3(0, 0.66, 0.8), gold, Vector3(35, 0, 0))
+				for sx2: float in [-0.42, 0.42]:
+					Kit.box(hh, Vector3(0.08, 0.7, 0.55), Vector3(sx2, 0.55, -0.42), bronze, Vector3(-25, 0, 0))
+				var eye2: Material = Kit.mat("u_eye", Color(1, 0.2, 0.05), 0.3, 0.0, Color(1.0, 0.25, 0.05), 4.0)
+				for sx3: float in [-0.16, 0.16]:
+					Kit.sphere(hh, 0.06, Vector3(sx3, 0.95, 0.62), eye2)
 			"serpent_helm":
 				var h4: Node3D = _att("head")
 				Kit.sphere(h4, 0.66, Vector3(0, 0.55, 0.0), gold, Vector3(0.95, 1.2, 1.02))

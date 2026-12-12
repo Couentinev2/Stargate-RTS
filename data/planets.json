@@ -4,7 +4,11 @@
     "abydos",
     "chulak",
     "tollan",
-    "heliopolis"
+    "heliopolis",
+    "cimmeria",
+    "nox",
+    "tollana",
+    "heruur"
   ],
   "planets": {
     "earth": {
@@ -186,6 +190,140 @@
       ],
       "map_radius": 18,
       "summary": "Air Force test site in the Nevada desert. Research Complex, Hangar and Shipyard. Reached by transport from the SGC (30 s), not by Stargate. Opens in Age III."
+    },
+    "cimmeria": {
+      "bonus": {
+        "naquadah": 15
+      },
+      "bonus_text": "+15 Naquadah / min (Cimmerian trade)",
+      "name": "Cimmeria",
+      "subtitle": "Northern world under Asgard protection",
+      "designation": "P3X-974?",
+      "size": 320,
+      "biome": "storm",
+      "layout": "cimmeria",
+      "address": [
+        4,
+        21,
+        33,
+        9,
+        17,
+        25
+      ],
+      "start_stage": 0,
+      "funding_per_min": 40,
+      "map_pos": [
+        0.1,
+        0.3
+      ],
+      "map_color": [
+        0.55,
+        0.7,
+        0.85
+      ],
+      "map_radius": 32,
+      "design_size": 260,
+      "summary": "Cold coast, longhouses and a stone arch: Thor's Hammer. Any Goa'uld soldier who sets foot near the gate is beamed away by the Asgard device.",
+      "no_kinsey": true
+    },
+    "nox": {
+      "name": "Nox world",
+      "subtitle": "Old forest of a race that never fights",
+      "designation": "P3C-249?",
+      "size": 300,
+      "biome": "forest",
+      "layout": "nox",
+      "address": [
+        13,
+        35,
+        2,
+        24,
+        31,
+        6
+      ],
+      "start_stage": 0,
+      "funding_per_min": 0,
+      "map_pos": [
+        0.6,
+        0.12
+      ],
+      "map_color": [
+        0.35,
+        0.75,
+        0.45
+      ],
+      "map_radius": 28,
+      "design_size": 260,
+      "sanctuary": true,
+      "pacifist": true,
+      "summary": "The Nox allow no fighting and no building here: weapons do nothing, and wounded Tau'ri heal quickly. They know where the Tollan went."
+    },
+    "tollana": {
+      "name": "Tollana",
+      "subtitle": "New home of the Tollan",
+      "designation": "Tollana",
+      "size": 320,
+      "biome": "forest",
+      "layout": "tollana",
+      "address": [
+        19,
+        8,
+        29,
+        14,
+        3,
+        36
+      ],
+      "start_stage": 0,
+      "funding_per_min": 0,
+      "map_pos": [
+        0.47,
+        0.58
+      ],
+      "map_color": [
+        0.75,
+        0.88,
+        1.0
+      ],
+      "map_radius": 30,
+      "design_size": 260,
+      "sanctuary": true,
+      "summary": "A neutral, far more advanced people. They will not share weapons or allow foreign bases, but once you make contact their scientists speed up your research by 20%."
+    },
+    "heruur": {
+      "bonus": {
+        "naquadah": 30
+      },
+      "bonus_text": "+30 Naquadah / min (Heru'ur's mines)",
+      "name": "Domain of Heru'ur",
+      "subtitle": "Fortress of a rival System Lord",
+      "designation": "unknown",
+      "size": 400,
+      "biome": "desert",
+      "layout": "heruur",
+      "address": [
+        22,
+        11,
+        5,
+        34,
+        26,
+        15
+      ],
+      "start_stage": 0,
+      "funding_per_min": 50,
+      "map_pos": [
+        0.94,
+        0.18
+      ],
+      "map_color": [
+        0.85,
+        0.6,
+        0.25
+      ],
+      "map_radius": 34,
+      "design_size": 260,
+      "jaffa_world": true,
+      "summary": "Heru'ur, son of Ra, holds this desert with his Horus Guards. Take it to free its Jaffa.",
+      "rival": true
     }
   },
   "extra": [

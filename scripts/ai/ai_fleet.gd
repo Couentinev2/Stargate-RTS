@@ -97,7 +97,7 @@ func pick_target(capital: bool) -> String:
 	var best: String = ""
 	var bs: float = -1.0
 	for id: String in DataDB.planet_order:
-		if id == ai.home_id:
+		if id == ai.home_id or GameState.is_sanctuary(id):
 			continue
 		var zid: String = Orbital.orbit_zone_id_static(id)
 		if not world.zones.has(zid):

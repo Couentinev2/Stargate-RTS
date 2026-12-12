@@ -35,13 +35,11 @@ static func generate(z: PlanetZone) -> void:
 	rng.seed = seed_v
 	var ctx: Dictionary = {"roads": [], "rng": rng}
 	_k = z.size / float(z.def.get("design_size", z.size))
-	match z.biome:
-		"desert": _layout_desert(z, ctx)
-		"forest": _layout_forest(z, ctx)
-		"volcanic": _layout_volcanic(z, ctx)
-		"storm": _layout_storm(z, ctx)
-		"bunker": _layout_bunker(z, ctx)
-		"nevada": _layout_nevada(z, ctx)
+	var lay: String = str(z.def.get("layout", ""))
+	if NewWorlds.has_layout(lay):
+		NewWorlds.layout(z, ctx, lay)
+	else:
+		_layout_biome(z, ctx)
 	_scale_layout(z, ctx)
 	_compute_heights(z, ctx)
 	_compute_solids(z)
@@ -49,6 +47,22 @@ static func generate(z: PlanetZone) -> void:
 	z.gate_pos = z.snap(z.gate_pos)
 	if not GameState.is_sub(z.id):
 		_place_gate(z)
+	if NewWorlds.has_layout(lay):
+		NewWorlds.populate(z, ctx, lay)
+	else:
+		_populate_biome(z, ctx)
+	z.env_preset = make_env(z.biome)
+
+static func _layout_biome(z: PlanetZone, ctx: Dictionary) -> void:
+	match z.biome:
+		"desert": _layout_desert(z, ctx)
+		"forest": _layout_forest(z, ctx)
+		"volcanic": _layout_volcanic(z, ctx)
+		"storm": _layout_storm(z, ctx)
+		"bunker": _layout_bunker(z, ctx)
+		"nevada": _layout_nevada(z, ctx)
+
+static func _populate_biome(z: PlanetZone, ctx: Dictionary) -> void:
 	match z.biome:
 		"desert": _populate_desert(z, ctx)
 		"forest": _populate_forest(z, ctx)
@@ -56,7 +70,6 @@ static func generate(z: PlanetZone) -> void:
 		"storm": _populate_storm(z, ctx)
 		"bunker": _populate_bunker(z, ctx)
 		"nevada": _populate_nevada(z, ctx)
-	z.env_preset = make_env(z.biome)
 
 # ------------------------------------------------------------------ layouts (flats, roads, POIs)
 

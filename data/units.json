@@ -468,5 +468,37 @@
       "building": 1.5
     },
     "desc": "A Jaffa who renounced the false gods. Fights with a staff weapon and still needs a symbiote: each one costs naquadah to supply. Free Jaffa near a badly wounded enemy Jaffa may talk him into joining."
+  },
+  "horus_guard": {
+    "name": "Horus Guard",
+    "faction": "goauld",
+    "icon": "jaffa",
+    "hotkey": "H",
+    "cost": {
+      "supplies": 80,
+      "materials": 40,
+      "naquadah": 20
+    },
+    "pop": 1,
+    "train_time": 22,
+    "hp": 200,
+    "armor": "medium",
+    "damage": 16,
+    "range": 14,
+    "cooldown": 1.6,
+    "speed": 4.2,
+    "sight": 22,
+    "weapon": "staff",
+    "projectile": "bolt",
+    "splash": 0,
+    "regen": 1.5,
+    "mods": {
+      "light": 1.0,
+      "medium": 1.0,
+      "heavy": 1.0,
+      "air": 0.0,
+      "building": 1.5
+    },
+    "desc": "Elite Jaffa of Heru'ur, in hawk helmets. Tougher than Apophis's warriors."
   }
 }

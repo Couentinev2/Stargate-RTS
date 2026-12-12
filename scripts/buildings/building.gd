@@ -398,6 +398,8 @@ func _complete(q: Dictionary) -> void:
 			GameState.flags["research_" + str(q["id"])] = true
 			if rd.has("reveals"):
 				GameState.discover(str(rd["reveals"]), GameState.STAGE_KNOWN, "Research complete.")
+				if rd.has("reveals_also"):
+					GameState.discover(str(rd["reveals_also"]), GameState.STAGE_KNOWN, "The logs mention another world.")
 			else:
 				GameState.world.apply_research(str(q["id"]))
 			EventBus.research_done.emit(str(q["id"]))
