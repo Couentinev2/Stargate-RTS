@@ -23,6 +23,8 @@ var next_autosave_t: float = 0.0
 var sim_steps: int = 1
 var fixed_dt: float = 0.0
 var enable_ai: bool = true
+## Set for the guided "Episode 1" mission (GameState.flags["tutorial_mode"] before the world is created).
+var tutorial: Tutorial = null
 var with_ui: bool = true
 var dial_queue: Array = []      # [from, to, faction]
 var last_alert_zone: String = ""
@@ -65,8 +67,14 @@ func _ready() -> void:
 		zones[id] = z
 		zone_list.append(z)
 		idx += 1
+	if GameState.flags.has("tutorial_mode"):
+		tutorial = Tutorial.new(self)
+		enable_ai = false
 	if load_data.is_empty():
-		_spawn_start()
+		if tutorial != null:
+			tutorial.spawn_start()
+		else:
+			_spawn_start()
 	_spawn_artifact_sites(not load_data.is_empty())
 	orbital = Orbital.new()
 	orbital.name = "Orbital"
@@ -107,6 +115,11 @@ func _ready() -> void:
 	EventBus.age_changed.connect(_on_age_changed)
 	Settings.changed.connect(apply_graphics)
 	apply_graphics()
+
+func _exit_tree() -> void:
+	# the tutorial holds the auto-iris off until its last step; never leave the player's setting changed
+	if tutorial != null and tutorial._iris_saved:
+		Settings.iris_auto = true
 
 # ------------------------------------------------------------------ setup
 
@@ -246,6 +259,8 @@ func sim_tick(dt: float) -> void:
 		z.tick(dt, headless)
 	if enable_ai and ai != null:
 		ai.tick(dt)
+	if tutorial != null:
+		tutorial.tick(dt)
 	_sec_t += dt
 	if _sec_t >= 1.0:
 		_sec_t -= 1.0

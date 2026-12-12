@@ -14,6 +14,8 @@ static func current(w: World, n: int = 4) -> Array:
 	var out: Array = []
 	if w == null:
 		return out
+	if w.tutorial != null:
+		return w.tutorial.lines()
 	var ab: String = "abydos"
 	# defence first
 	for s: Dictionary in w.orbital.ships:

@@ -45,9 +45,13 @@ func _free_world() -> void:
 		GameState.world = null
 	Audio.loops_stop_all()
 
+var tutorial_mode: bool = false
+
 func _spawn_world(difficulty: int) -> void:
 	_free_world()
 	GameState.reset(difficulty)
+	if tutorial_mode:
+		GameState.flags["tutorial_mode"] = true
 	world = World.new()
 	world.name = "World"
 	add_child(world)
@@ -136,10 +140,18 @@ func show_main_menu() -> void:
 	GameMenus.build_settings(set_vb, func() -> void:
 		set_panel.visible = false
 		main_box.visible = true)
+	var tb: Button = GameMenus._btn(main_box, "EPISODE 1:  POINT OF ORIGIN  (tutorial)", func() -> void: start_tutorial())
+	tb.tooltip_text = "A guided first mission that follows the pilot: the gate room under attack, Abydos, Chulak and your first Jaffa ally."
+	tb.custom_minimum_size = Vector2(380, 52)
+	var sp0: Control = Control.new()
+	sp0.custom_minimum_size = Vector2(0, 10)
+	main_box.add_child(sp0)
 	main_box.add_child(UiTheme.label("NEW CAMPAIGN", 20, UiTheme.DIM, UiTheme.font_bold()))
 	var descs: Array = ["Easy - a slower, poorer enemy that seldom raids", "Normal - the intended experience", "Hard - a rich, aggressive System Lord"]
 	for d: int in 3:
-		var b: Button = GameMenus._btn(main_box, ["EASY", "NORMAL", "HARD"][d], func() -> void: start_game(d))
+		var b: Button = GameMenus._btn(main_box, ["EASY", "NORMAL", "HARD"][d], func() -> void:
+			tutorial_mode = false
+			start_game(d))
 		b.tooltip_text = descs[d]
 		b.custom_minimum_size = Vector2(380, 52)
 		if d == Settings.difficulty:
@@ -176,6 +188,10 @@ func show_main_menu() -> void:
 	Audio.set_ambient("bunker")
 
 # ------------------------------------------------------------------ loading + briefing
+
+func start_tutorial() -> void:
+	tutorial_mode = true
+	start_game(0)
 
 func start_game(difficulty: int, skip_intro: bool = false) -> void:
 	Settings.difficulty = difficulty
@@ -237,6 +253,14 @@ func _show_briefing() -> void:
 	vb.add_child(GameMenus._stencil("MISSION BRIEFING", 34))
 	vb.add_child(UiTheme.label("Stargate Command, Cheyenne Mountain  -  Level 28", 16, UiTheme.DIM))
 	var text: String = ""
+	if tutorial_mode:
+		text = "Episode 1  -  Point of Origin\n\nThe Stargate program was shut down after a single mission. Tonight a skeleton crew guards a dead gate under Cheyenne Mountain.\n\nThis guided mission teaches the basics step by step: camera, selecting and fighting, training troops, probing a world with a MALP, travelling through the Stargate, building, defending, rescuing and retreating home.\n\nFollow the objectives at the top right."
+		var lt: Label = UiTheme.label(text, 18)
+		lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lt.custom_minimum_size = Vector2(780, 0)
+		vb.add_child(lt)
+		GameMenus._btn(vb, "BEGIN EPISODE   [Enter]", _begin)
+		return
 	for line: Variant in (DataDB.lore.get("briefing", []) as Array):
 		text += "\"%s\"\n\n" % str(line)
 	text += "OBJECTIVES\n  -  Gather Supplies and Materials, raise an army.\n  -  Dial Abydos, secure its naquadah and win over its people.\n  -  Find the address of Chulak and destroy the Palace of Apophis.\n  -  Do not lose Stargate Command."

@@ -59,6 +59,8 @@ func _run() -> void:
 		await _ux_test()
 	elif single == "gallery":
 		await _gallery()
+	elif single == "tutorial":
+		await _tutorial_shots()
 	elif single == "mines":
 		await _mines_test()
 	elif single == "video":
@@ -1067,3 +1069,28 @@ func _gallery() -> void:
 	_cam(cmd.position + Vector3(0, 0, 4), 32.0, 15.0)
 	await _wait(30)
 	await _save("gal_tauri_sgc")
+
+
+## Episode 1: restart in tutorial mode, then shoot the gate-room attack and the Chulak holding pen.
+func _tutorial_shots() -> void:
+	main.set("tutorial_mode", true)
+	main.call("start_game", 0, true)
+	await _wait(10)
+	w = main.world
+	var tu: Tutorial = w.tutorial
+	var e: PlanetZone = w.zones["earth"]
+	_cam(e.gate_pos + e.gate_dir * 14.0, 34.0, 15.0)
+	await _wait(60)
+	await _save("tut_0_start")
+	tu.t_step = 50.0
+	while tu.id() == "camera":
+		await _wait(5)
+	await _wait(150)
+	await _save("tut_1_incoming")
+	var ch: PlanetZone = w.zones["chulak"]
+	ch.reveal_all = true
+	w.set_active_zone("chulak")
+	await _wait(20)
+	_cam(tu.pen_pos, 26.0, 25.0)
+	await _wait(40)
+	await _save("tut_2_pen")

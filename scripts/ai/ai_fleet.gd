@@ -59,7 +59,8 @@ func _alkesh(_step: float) -> void:
 	if GameState.time < next_alkesh_t:
 		return
 	# a raid: the bombers at home jump together to a Tau'ri world and hit its buildings
-	var ready: Array = have.filter(func(u: Unit) -> bool: return u.zone == ai.home() and not u.in_transit and u.hp > u.max_hp * 0.6)
+	# bombers count as ready on any Goa'uld-held world: _pick_home can move the home after they were built
+	var ready: Array = have.filter(func(u: Unit) -> bool: return (u.zone == ai.home() or (GameState.planets.has(u.zone.id) and GameState.owner_of(u.zone.id) == AIDirector.FACTION)) and not u.in_transit and u.hp > u.max_hp * 0.6)
 	if ready.size() < mini(2, want):
 		return
 	var target: String = pick_target(false)

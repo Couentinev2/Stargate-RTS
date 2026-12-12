@@ -14,6 +14,10 @@ You run Stargate Command: gather resources under the mountain, dial other worlds
 
 Phase 2 (tag `phase2-m10`): four ages per faction, artifacts and an Archive, Tier II/III unit lines with veterancy, a 200 m SGC with sectors, 400-500 m planets, Area 51, X-302s, Al'kesh, the Prometheus and Ha'taks in orbit, weather, save/load, game speed, a tech tree and an economy screen. See [PHASE2_REPORT.md](PHASE2_REPORT.md) for what's new, measurements and known issues. The v1 prototype is tagged `v1-prototype` ([MORNING_REPORT.md](MORNING_REPORT.md)).
 
+## New to the game?
+
+Pick **EPISODE 1: POINT OF ORIGIN** on the main menu. It's a guided first mission loosely following the show's pilot. The gate room comes under attack, you reactivate the program, probe Abydos with a MALP, find the raiders' address and free the captives on Chulak, where the First Prime of Apophis changes sides. One step at a time, it teaches the camera, selection, combat, training, gate travel, building, anti-air and the iris.
+
 ## Economy
 
 Supplies and Materials are unlimited (∞): Earth's industry backs the Stargate program. Naquadah is the scarce resource, and Earth has none. Mine it off-world (mines run dry, and the Goa'uld come for them), trade for it by allying with the Abydonians, or take the Goa'uld mines. Ages, techs, unit lines and ships cost naquadah.

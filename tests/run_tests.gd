@@ -79,7 +79,7 @@ func _run_all() -> void:
 		["gate", t_gate], ["iris", t_iris], ["kawoosh", t_kawoosh], ["discovery", t_discovery],
 		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
 		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
-		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ships", t_ships], ["ai_fleet", t_ai_fleet], ["save", t_save], ["ux", t_ux], ["ai_wins", t_ai_wins],
+		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ships", t_ships], ["ai_fleet", t_ai_fleet], ["save", t_save], ["ux", t_ux], ["tutorial", t_tutorial], ["ai_wins", t_ai_wins],
 	]
 	var t0: int = Time.get_ticks_msec()
 	for t: Array in tests:
@@ -595,6 +595,11 @@ func t_ai_fleet() -> void:
 	var fl: AIFleet = world.ai.fleet
 	fl.next_alkesh_t = 0.0
 	fl.next_hatak_t = 300.0
+	# this test is about the raids, not the build order: start with a pad and room to house the bombers
+	var chz: PlanetZone = z("chulak")
+	world.place_near("glider_pad", "goauld", chz, chz.poi["base1"] + Vector3(20, 0, 16), true)
+	for k3: int in 2:
+		world.place_near("slave_quarters", "goauld", chz, chz.poi["base2"] + Vector3(-14.0 - float(k3) * 10.0, 0, 8), true)
 	# a Tau'ri outpost on Abydos to hit
 	var ab: PlanetZone = z("abydos")
 	world.place_near("fob", "tauri", ab, ab.gate_pos + Vector3(30, 0, 30), true)
@@ -1182,6 +1187,7 @@ func t_ai_retreat() -> void:
 				return true
 		return sq.alive_units().is_empty(), 120.0)
 	check(got_home, "survivors fall back through the gate (or die trying)")
+	run(2.0)  # let the AI close the squad (that is when a failed raid raises fail_mult)
 	check(float(world.ai.fail_mult["abydos"]) > 1.0 or sq.alive_units().size() > 0, "AI adapts: target marked as tougher after a failed raid")
 
 func t_ai_recall() -> void:
@@ -1481,3 +1487,73 @@ func t_ux() -> void:
 
 func _test_slot() -> String:
 	return "test_%d" % OS.get_process_id()
+
+
+## Episode 1 played start to finish by scripted "player" orders: every step must be completable.
+func t_tutorial() -> void:
+	if world != null:
+		remove_child(world)
+		world.free()
+	GameState.reset(0)
+	GameState.flags["tutorial_mode"] = true
+	world = World.new()
+	world.with_ui = false
+	world.paused = true
+	add_child(world)
+	var tu: Tutorial = world.tutorial
+	check(tu != null and not world.enable_ai, "tutorial mode: scripted mission, Goa'uld AI off")
+	var at := func(sid: String, max_s: float) -> bool:
+		return run_until(func() -> bool: return tu.id() == sid, max_s)
+	check(at.call("incoming", 10.0), "camera step passes")
+	check(at.call("reinforce", 90.0), "the gate-room intruders are beaten by the starting soldiers")
+	var e: PlanetZone = z("earth")
+	var bar: Building = null
+	for b: Building in e.buildings:
+		if b.type_id == "barracks":
+			bar = b
+	GameState.add_res("tauri", "naquadah", 500.0, false)
+	var trained: bool = run_until(func() -> bool:
+		if bar.queue.size() < 2:
+			bar.queue_unit("rifleman")
+		return tu.id() == "malp", 300.0)
+	check(trained, "training soldiers at the Barracks completes the reinforce step (%s, %d soldiers)" % [tu.id(), tu._military("tauri", "earth", false)])
+	check(world.send_malp("earth", "abydos") == "", "the MALP can be sent to Abydos")
+	check(at.call("abydos", 90.0), "the MALP scouts Abydos")
+	var mil: Array = e.units.filter(func(u: Unit) -> bool: return u.alive and u.is_military() and not u.probe)
+	for u: Unit in mil:
+		u.order_gate("abydos")
+	check(at.call("nagada", 120.0), "the team reaches Abydos through the gate")
+	var ab: PlanetZone = z("abydos")
+	for u2: Unit in ab.units:
+		if u2.faction == "tauri" and not u2.probe:
+			u2.order_move(ab.snap(ab.poi["nagada"]))
+	check(at.call("fob", 180.0), "the team finds Nagada")
+	world.place_near("fob", "tauri", ab, ab.gate_pos + ab.gate_dir * 22.0, true)
+	for u3: Unit in ab.units:
+		if u3.faction == "tauri" and not u3.probe:
+			u3.order_move(ab.gate_pos + ab.gate_dir * 14.0)
+	check(at.call("raid", 10.0), "building a FOB on Abydos triggers the raid")
+	for i2: int in 4:
+		spawn("heavy", "tauri", "abydos", ab.gate_pos + ab.gate_dir * 16.0 + Vector3(float(i2) * 2.0, 0, 0))
+	check(at.call("chulak", 180.0), "the raid on Abydos is beaten")
+	check(GameState.stage("chulak") >= GameState.STAGE_KNOWN, "Chulak's address is learnt from the raiders")
+	for u4: Unit in ab.units:
+		if u4.faction == "tauri" and not u4.probe and u4.is_military():
+			u4.order_gate("chulak")
+	check(at.call("rescue", 150.0), "six soldiers reach Chulak")
+	var ch: PlanetZone = z("chulak")
+	for u5: Unit in ch.units:
+		if u5.faction == "tauri" and not u5.probe:
+			u5.order_move(tu.pen_pos + Vector3(0, 0, 12), false, true)
+	check(at.call("gliders", 180.0), "the pen guards are defeated")
+	check(tu.hero != null and tu.hero.alive and tu.hero.faction == "tauri", "the First Prime defects to the Tau'ri")
+	check(at.call("escape", 120.0), "the gliders are dealt with")
+	check(tu.captives.size() == 5, "five captives are freed")
+	for u6: Unit in ch.units.duplicate():
+		if u6.faction == "tauri" and not u6.probe:
+			u6.order_gate("earth")
+	var okx: bool = at.call("iris", 200.0)
+	check(okx, "everyone escapes through the gate to Earth (left %d)" % tu._left_on_chulak())
+	Settings.iris_auto = true
+	run_until(func() -> bool: return GameState.over, 5.0)
+	check(GameState.over and GameState.victory, "closing the iris ends the episode with a victory")

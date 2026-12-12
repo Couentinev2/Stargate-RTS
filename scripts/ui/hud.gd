@@ -270,10 +270,13 @@ func _build_bottom() -> void:
 	hint_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	hint_label.add_theme_constant_override("outline_size", 6)
 	root.add_child(hint_label)
-	subtitle = UiTheme.label("", 34, Color(0.95, 0.97, 1.0), UiTheme.font_stencil())
+	subtitle = UiTheme.label("", 28, Color(0.95, 0.97, 1.0), UiTheme.font_stencil())
 	subtitle.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.offset_left = -600; subtitle.offset_right = 600; subtitle.offset_top = 120; subtitle.offset_bottom = 170
+	subtitle.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	subtitle.offset_left = -640; subtitle.offset_right = 640; subtitle.offset_top = -330; subtitle.offset_bottom = -250
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subtitle.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	subtitle.add_theme_color_override("font_outline_color", Color(0, 0.05, 0.12, 0.95))
 	subtitle.add_theme_constant_override("outline_size", 10)
 	root.add_child(subtitle)

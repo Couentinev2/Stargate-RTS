@@ -29,7 +29,8 @@ func setup(h: Hud) -> void:
 	_btn(vb, "HOW TO PLAY", func() -> void:
 		pause_panel.visible = false
 		help_panel.visible = true)
-	_btn(vb, "SAVE GAME", func() -> void: _open_slots(true))
+	var sv: Button = _btn(vb, "SAVE GAME", func() -> void: _open_slots(true))
+	sv.disabled = hud != null and hud.world != null and hud.world.tutorial != null
 	_btn(vb, "LOAD GAME", func() -> void: _open_slots(false))
 	_btn(vb, "RESTART MISSION", func() -> void: _main().call("start_game", GameState.difficulty))
 	_btn(vb, "MAIN MENU", func() -> void: _main().call("show_main_menu"))
@@ -186,6 +187,10 @@ func show_end() -> void:
 	var tl: Label = UiTheme.label("Mission time  %02d:%02d   -   Difficulty: %s" % [t / 60, t % 60, ["Easy", "Normal", "Hard"][clampi(GameState.difficulty, 0, 2)]], 17, UiTheme.DIM)
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(tl)
+	if GameState.flags.has("tutorial_mode") and GameState.victory:
+		_btn(vb, "START THE CAMPAIGN (NORMAL)", func() -> void:
+			_main().set("tutorial_mode", false)
+			_main().call("start_game", 1))
 	_btn(vb, "PLAY AGAIN", func() -> void: _main().call("start_game", GameState.difficulty))
 	_btn(vb, "MAIN MENU", func() -> void: _main().call("show_main_menu"))
 	_btn(vb, "KEEP WATCHING", func() -> void:

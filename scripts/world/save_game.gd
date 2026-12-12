@@ -39,6 +39,8 @@ static func read(slot: String) -> Dictionary:
 	return v
 
 static func write(world: World, slot: String) -> bool:
+	if world.tutorial != null:
+		return false  # the guided episode is short and scripted: it is not saved
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	var data: Dictionary = capture(world)
 	var f: FileAccess = FileAccess.open(path(slot), FileAccess.WRITE)
