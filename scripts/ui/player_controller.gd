@@ -136,6 +136,8 @@ func action_at(screen: Vector2) -> Dictionary:
 			return {"icon": "attack", "text": "Attack"}
 	if t is Unit and (t as Unit).faction != FACTION and (t as Unit).faction != "neutral":
 		return {"icon": "attack", "text": "Attack"}
+	if t == null and workers and world.digs != null and not world.digs.site_at(zone(), cam.ground_at(screen)).is_empty():
+		return {"icon": "lab", "text": "Study the ruins"}
 	return {}
 
 static func _res_icon(r: ResourceNode) -> String:
@@ -518,9 +520,11 @@ func _box_select(rect: Rect2, shift: bool) -> void:
 					soldiers.append(u)
 	if found.is_empty():
 		return
-	# like AoE: a mixed box prefers the military units
-	if not soldiers.is_empty() and soldiers.size() != found.size() and not shift:
-		found = soldiers
+	# a box takes everyone in it: soldiers, Jaffa and scientists move out together as one team.
+	# Only probes (MALP) are left out of a mixed box.
+	var people: Array = found.filter(func(u: Unit) -> bool: return not u.probe)
+	if not people.is_empty() and people.size() != found.size() and not shift:
+		found = people
 	select(found, shift)
 
 func _key(ke: InputEventKey) -> void:
@@ -995,6 +999,12 @@ func get_commands() -> Array:
 	elif not us.is_empty():
 		var u0: Unit = us[0]
 		out.append(_cmd("amove", "Attack-Move", "attack_move", "A", "Move and engage anything on the way. Press A, then left-click the destination.", func() -> void: mode = "attack_move"))
+		if us.any(func(u: Unit) -> bool: return World.can_team(u)):
+			out.append(_cmd("team", "Form Team", "jaffa", "M", "Make the selected people one field team with its own SG number: soldiers, engineers, Free Jaffa and allies together. Alt+click any member to select the team.", func() -> void:
+				var n: int = world.form_team(own_units())
+				if n > 0:
+					EventBus.alert.emit("SG-%d formed (%d members)." % [n, world.team_members(n).size()], "info", "", Vector3.ZERO)
+					EventBus.selection_changed.emit()))
 		out.append(_cmd("stop", "Stop", "stop", "S", "Stop and cancel all orders.", func() -> void:
 			for u: Unit in own_units(): u.order_stop()))
 		out.append(_cmd("hold", "Hold Position", "hold", "H", "Stand ground: fire at targets in range without moving.", func() -> void:

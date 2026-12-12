@@ -65,6 +65,8 @@ func _run() -> void:
 		await _tutorial_shots()
 	elif single == "mines":
 		await _mines_test()
+	elif single == "digs":
+		await _digs_test()
 	elif single == "video":
 		await _video()
 	elif single != "":
@@ -1070,6 +1072,35 @@ func _video() -> void:
 
 
 ## M11 economy: Tau'ri mine with staff on Abydos, a Goa'uld mine on Chulak, the ∞ HUD and the economy screen. `-- --shot=mines`
+## A mixed team (soldiers, a Free Jaffa, engineers) walks to a dig site and studies it.
+func _digs_test() -> void:
+	w = main.world
+	w.enable_ai = false
+	await _wait(10)
+	var ab: PlanetZone = w.zones["abydos"]
+	ab.reveal_all = true
+	w.set_active_zone("abydos")
+	var s: Dictionary = w.digs.sites_of(ab)[0]
+	var from: Vector3 = s["pos"] + Vector3(0, 0, 16)
+	var team: Array = []
+	for t: String in ["rifleman", "rifleman", "heavy", "free_jaffa", "engineer", "engineer"]:
+		team.append(w.spawn_unit(t, "tauri", ab, from + Vector3(float(team.size()) * 1.8 - 4.5, 0, 0)))
+	w.form_team(team)
+	await _wait(10)
+	for u: Unit in team:
+		u.order_move(s["pos"] + Vector3((float(team.find(u)) - 2.5) * 1.6, 0, 3.0 if not u.worker else 1.0))
+	await _wait(45)
+	var mid: Vector3 = Vector3.ZERO
+	for u: Unit in team:
+		mid += u.position / float(team.size())
+	_cam(mid + Vector3(0, 0, -3), 13.0, 150.0)
+	await _wait(12)
+	await _save("dig_walk")
+	await _wait(150)
+	_cam(s["pos"], 15.0, 30.0)
+	await _wait(120)
+	await _save("dig_study")
+
 func _mines_test() -> void:
 	w = main.world
 	w.enable_ai = false

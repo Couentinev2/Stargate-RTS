@@ -562,10 +562,12 @@ func animate(dt: float, moving: bool, carrying: bool) -> void:
 	_shot_t = maxf(0.0, _shot_t - dt)
 	var ms: float = _base_scale
 	if moving and _vel > 0.3:
+		# soldiers and Jaffa move with the weapon at the ready; workers and civilians walk normally
+		var sfx: String = "_Armed" if str(_cfg["idle"]) == "Pistol_Idle" and not carrying else ""
 		if _vel < 2.4:
-			_play("Walk", 0.2, clampf(_vel / (WALK_NATIVE * ms), 0.5, 2.6))
+			_play("Walk" + sfx, 0.2, clampf(_vel / (WALK_NATIVE * ms), 0.6, 1.6))
 		else:
-			_play("Jog_Fwd", 0.2, clampf(_vel / (RUN_NATIVE * ms), 0.6, 2.4))
+			_play("Jog_Fwd" + sfx, 0.2, clampf(_vel / (RUN_NATIVE * ms), 0.7, 1.5))
 	elif _shot_t > 0.0:
 		pass  # the shot one-shot is playing
 	elif _work > 0.0:

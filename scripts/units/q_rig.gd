@@ -8,6 +8,7 @@ const DIR: String = "res://assets/characters/q/"
 const BODY_KEEP: Array = ["Head", "neck_01"]
 
 static var _templates: Dictionary = {}
+const LOW_READY: float = 0.3   # 0 = weapon level, 1 = pointed at the ground
 static var _anim_lib: AnimationLibrary
 static var _outfit_mats: Dictionary = {}
 static var _flat_mats: Dictionary = {}
@@ -36,6 +37,34 @@ static func anim_library() -> AnimationLibrary:
 				"Fixing_Kneeling", "Interact", "Crouch_Idle", "Idle_Talking", "Sitting_Idle", "Idle_Torch", "Walk_Formal", "PickUp_Table"]:
 			if _anim_lib.has_animation(an):
 				_anim_lib.get_animation(an).loop_mode = Animation.LOOP_LINEAR
+		# armed gaits: legs and hips from the walk or jog, upper body held in the weapon-ready stance,
+		# so soldiers advance with the weapon up instead of swinging it like a bag
+		var upper: Array = ["spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
+		# low ready: between aiming straight ahead and aiming down, as on patrol
+		var pose: Animation = _anim_lib.get_animation("Pistol_Aim_Neutral") if _anim_lib.has_animation("Pistol_Aim_Neutral") else null
+		var pose_dn: Animation = _anim_lib.get_animation("Pistol_Aim_Down") if _anim_lib.has_animation("Pistol_Aim_Down") else null
+		for base: String in ["Walk", "Jog_Fwd"]:
+			if pose == null or not _anim_lib.has_animation(base):
+				continue
+			var armed: Animation = _anim_lib.get_animation(base).duplicate(true)
+			for ti0: int in armed.get_track_count():
+				var bn0: String = str(armed.track_get_path(ti0)).get_slice(":", 1)
+				if armed.track_get_type(ti0) != Animation.TYPE_ROTATION_3D or not upper.has(bn0):
+					continue
+				var pi: int = pose.find_track(armed.track_get_path(ti0), Animation.TYPE_ROTATION_3D)
+				if pi < 0:
+					continue
+				var q: Quaternion = pose.rotation_track_interpolate(pi, 0.0)
+				var pd: int = pose_dn.find_track(armed.track_get_path(ti0), Animation.TYPE_ROTATION_3D) if pose_dn != null else -1
+				if pd >= 0:
+					q = q.slerp(pose_dn.rotation_track_interpolate(pd, 0.0), LOW_READY)
+				# keep a little of the gait's own motion in the spine so the torso is not rigid
+				var keep: float = 0.35 if bn0.begins_with("spine") else 0.0
+				for ki: int in armed.track_get_key_count(ti0):
+					var orig: Quaternion = armed.track_get_key_value(ti0, ki)
+					armed.track_set_key_value(ti0, ki, q.slerp(orig, keep) if keep > 0.0 else q)
+			armed.loop_mode = Animation.LOOP_LINEAR
+			_anim_lib.add_animation(base + "_Armed", armed)
 		# fingers and leaf bones are invisible at RTS distance: drop their tracks so the mixer does far less work
 		for an2: StringName in _anim_lib.get_animation_list():
 			var anim: Animation = _anim_lib.get_animation(an2)

@@ -81,6 +81,8 @@ func _ready() -> void:
 		else:
 			_spawn_start()
 	_spawn_artifact_sites(not load_data.is_empty())
+	digs = DigSites.new()
+	digs.setup(self)
 	orbital = Orbital.new()
 	orbital.name = "Orbital"
 	add_child(orbital)
@@ -186,6 +188,7 @@ func spawn_unit(type: String, faction: String, z: PlanetZone, p: Vector3) -> Uni
 		assign_team(u)
 	return u
 
+var digs: DigSites
 const TEAM_TYPES: Array = ["rifleman", "heavy", "missile"]
 const TEAM_SIZE: int = 4
 var _team_t: float = 0.0
@@ -210,6 +213,27 @@ func assign_team(u: Unit) -> void:
 			best += 1
 	u.team = best
 	_team_t = 0.0
+
+## Anyone on foot can serve in a team: soldiers, engineers, Free Jaffa, allied militia.
+static func can_team(u: Unit) -> bool:
+	return u.alive and u.faction == "tauri" and not u.probe and not bool(u.def.get("flying", false))
+
+## The player's own mix: the given people become one new team (lowest free number). Returns the number.
+func form_team(units: Array) -> int:
+	var members: Array = units.filter(func(u: Unit) -> bool: return can_team(u))
+	if members.is_empty():
+		return 0
+	var used: Dictionary = {}
+	for o: Unit in all_units("tauri"):
+		if o.alive and o.team > 0 and not members.has(o):
+			used[o.team] = true
+	var n: int = 1
+	while used.has(n):
+		n += 1
+	for m: Unit in members:
+		m.team = n
+	_refresh_team_tags()
+	return n
 
 func team_members(team: int) -> Array:
 	var out: Array = []
@@ -376,6 +400,7 @@ func _second() -> void:
 	_check_alliance()
 	_persuade()
 	_refresh_team_tags()
+	digs.tick()
 	_world_powers()
 
 func _check_pois() -> void:

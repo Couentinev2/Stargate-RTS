@@ -189,6 +189,7 @@ static func capture(world: World) -> Dictionary:
 		al.append({"type": a.type, "zone": a.zone.id, "pos": a.position, "site": a.site, "wreck": a.wreck, "p": _props(a, ids, ARTIFACT_SKIP)})
 	d["artifacts"] = al
 	d["orbital"] = {"ships": _enc(world.orbital.ships, ids), "uid": world.orbital._uid}
+	d["digs"] = world.digs.save()
 	if world.ai != null:
 		var sq: Array = []
 		for s: Variant in world.ai.squads:
@@ -301,6 +302,8 @@ static func restore(world: World, d: Dictionary) -> void:
 	for s: Variant in _dec(d["orbital"]["ships"], objs):
 		world.orbital.ships.append(s)
 	world.orbital._uid = int(d["orbital"]["uid"])
+	if d.has("digs"):
+		world.digs.restore(d["digs"])
 	if d.has("ai") and world.ai != null:
 		_apply(world.ai, d["ai"]["p"], objs)
 		if world.ai.fleet != null:

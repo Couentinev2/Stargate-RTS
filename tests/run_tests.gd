@@ -79,7 +79,7 @@ func _run_all() -> void:
 		["gate", t_gate], ["iris", t_iris], ["kawoosh", t_kawoosh], ["discovery", t_discovery],
 		["control", t_control], ["winloss", t_winloss], ["ai_progress", t_ai_progress],
 		["ai_retreat", t_ai_retreat], ["ai_recall", t_ai_recall], ["ai_counter", t_ai_counter],
-		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ships", t_ships], ["ai_fleet", t_ai_fleet], ["save", t_save], ["ux", t_ux], ["worlds", t_worlds], ["jaffa", t_jaffa], ["teams", t_teams], ["tutorial", t_tutorial], ["ai_wins", t_ai_wins],
+		["ai_focus", t_ai_focus], ["movement", t_movement], ["earth_economy", t_earth_economy], ["planet_bonus", t_planet_bonus], ["artifacts", t_artifacts], ["ages", t_ages], ["lines", t_lines], ["maps", t_maps], ["area51", t_area51], ["ships", t_ships], ["ai_fleet", t_ai_fleet], ["save", t_save], ["ux", t_ux], ["worlds", t_worlds], ["jaffa", t_jaffa], ["teams", t_teams], ["digs", t_digs], ["tutorial", t_tutorial], ["ai_wins", t_ai_wins],
 	]
 	var t0: int = Time.get_ticks_msec()
 	for t: Array in tests:
@@ -1644,6 +1644,43 @@ func t_teams() -> void:
 	var repl: Unit = spawn("rifleman", "tauri", "abydos", c + Vector3(0, 0, 6))
 	check(repl.team == first.team, "a replacement fills the gap left by a fallen soldier")
 	check(SaveGame.UNIT_SKIP.has("_team_tag") and not SaveGame.UNIT_SKIP.has("team"), "the team number is saved with the unit")
+	# the player's own mix: soldiers, an engineer and a Free Jaffa in one team
+	var fj: Unit = spawn("free_jaffa", "tauri", "abydos", c + Vector3(0, 0, 8))
+	var malp: Unit = spawn("malp", "tauri", "abydos", c + Vector3(0, 0, 10))
+	var n: int = world.form_team([us[0], us[4], eng, fj, malp])
+	check(n > 0 and eng.team == n and fj.team == n and (us[0] as Unit).team == n and (us[4] as Unit).team == n, "Form Team puts soldiers, an engineer and a Free Jaffa in one team (SG-%d)" % n)
+	check(malp.team == 0 and world.team_members(n).size() == 4, "a MALP is not a team member")
+
+func t_digs() -> void:
+	fresh(false)
+	var d: DigSites = world.digs
+	check(d.total() >= 8 and d.sites_of(z("earth")).is_empty(), "there are ruins to study on the worlds beyond the gate (%d), none on Earth" % d.total())
+	var ab: PlanetZone = z("abydos")
+	var sites: Array = d.sites_of(ab)
+	check(sites.size() == 2, "Abydos has two dig sites")
+	var s: Dictionary = sites[0]
+	var res0: float = GameState.res("tauri", "naquadah") + GameState.res("tauri", "materials") + GameState.res("tauri", "supplies")
+	var guard: Unit = spawn("rifleman", "tauri", "abydos", s["pos"] + Vector3(2, 0, 2))
+	guard.order_stop()
+	run(3.0)
+	check(float(s["progress"]) == 0.0, "soldiers alone cannot study the ruins")
+	var eng: Unit = spawn("engineer", "tauri", "abydos", s["pos"] + Vector3(-2, 0, 1))
+	eng.order_stop()
+	run(4.0)
+	check(float(s["progress"]) > 0.0 and not bool(s["done"]), "an engineer standing at the site studies it (%.0f / %.0f)" % [float(s["progress"]), DigSites.STUDY_TIME])
+	check(not world.digs.site_at(ab, s["pos"]).is_empty(), "the site is found under the cursor")
+	var done: bool = run_until(func() -> bool: return bool(s["done"]), 60.0)
+	var res1: float = GameState.res("tauri", "naquadah") + GameState.res("tauri", "materials") + GameState.res("tauri", "supplies")
+	check(done and d.found() == 1, "the study finishes and counts as a discovery")
+	check(res1 > res0 or ab.reveal_all or guard.xp > 0.0, "the discovery pays out (resources, a map or experience)")
+	var s2: Dictionary = sites[1]
+	var j0: int = count("abydos", "goauld", "jaffa")
+	var eng2: Unit = spawn("engineer", "tauri", "abydos", s2["pos"] + Vector3(1, 0, 1))
+	eng2.order_stop()
+	run_until(func() -> bool: return bool(s2["ambushed"]), 40.0)
+	check(bool(s2["ambushed"]) and count("abydos", "goauld", "jaffa") == j0 + 3, "the second site draws a Jaffa patrol while the team is busy")
+	var saved: Array = d.save()
+	check(saved.size() == d.total() and bool(saved[d.sites.find(s)][1]), "dig progress is saved")
 
 func t_worlds() -> void:
 	fresh(false)

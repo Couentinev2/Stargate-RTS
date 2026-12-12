@@ -84,7 +84,7 @@ func _draw_planet() -> void:
 	_text(Vector2(8, 26), str(z.def["name"]).to_upper(), 26, UiTheme.YELLOW, UiTheme.font_stencil())
 	_text(Vector2(8, 50), str(z.def.get("subtitle", "")), 17, UiTheme.DIM)
 	draw_multiline_string(UiTheme.font_regular(), Vector2(8, 78), str(z.def.get("summary", "")), HORIZONTAL_ALIGNMENT_LEFT, size.x - 16, 17, 3, UiTheme.TEXT)
-	_text(Vector2(8, size.y - 10), "Left-drag: select   Right-click: order   G: Stargate   Tab: galaxy map   F1-F5: planets   Space: last alert", 14, UiTheme.DIM)
+	_text(Vector2(8, size.y - 10), "Left-drag: select   Right-click: order   M: form team   Alt+click: select team   G: Stargate   Tab: galaxy map", 14, UiTheme.DIM)
 
 func _draw_gate() -> void:
 	var z: PlanetZone = world.active_zone
